@@ -1,5 +1,6 @@
-"""Money held for someone else (#107): a month where an expense or debt item that is usually quiet takes in a sum that is large
-for the household (over a share of its usual monthly income) is a finding, beside UNMAPPED and reconciliation; what went back out
+"""Money held for someone else (#107): a month where an expense or debt item that is usually quiet (its usual month small beside
+the item's inflow and beside the household's income) takes in a sum that is large for the household (over a share of its usual
+monthly income) is a finding, beside UNMAPPED and reconciliation; what went back out
 through the item after is shown as evidence, never a condition. Runs build_ledger.py standalone on the sample household (whose
 Venmo Pass-Through is mapped exclude, so the test maps it expense, as a household that has not set exclude yet would have it) and on
 a synthetic household that reproduces what a real back catalogue showed, then end to end through the build log and Close a month."""
@@ -52,6 +53,8 @@ def test_sample_households_pass_through_months_are_flagged(tmp_path):
     assert sep["items"] == ["Venmo Pass-Through"] and sep["inflow"] == 1140 and sep["median"] == 0 and sep["window"] == 3
     # the floor is a tenth of the household's usual monthly income over the 12 months before (pass_through_income_share 0.10)
     assert sep["floor"] == round(sep["income"] * 0.10, 2) and 500 < sep["floor"] < mar["inflow"] < sep["inflow"]
+    # usually quiet: its usual month is under a hundredth of that income (pass_through_quiet_share 0.01)
+    assert sep["quiet"] == round(sep["income"] * 0.01, 2) and sep["median"] < sep["quiet"]
     # evidence, not a condition: the present, plus the dinner splits of the months after
     assert sep["later_outflows"] >= 1140 and sep["months_after"] == 3
 
@@ -70,29 +73,44 @@ def eating_out(day: str, amount: str) -> list[str]:
 
 def test_a_refund_on_an_item_spent_every_month_is_not_flagged(tmp_path):
     """Eating Out is spent every month (median about 140): a refund there nets about 500, over the dollar floor but under five usual
-    months, so its usual month is what keeps it out, whatever the income floor; at twice usual it would be listed."""
+    months, so its usual month is what keeps it out, whatever the income floor; at twice usual, with the quiet share off, it would
+    be listed."""
     extra = {JUNE: [eating_out("06/16/2025", "650.00")]}
     assert hits(build(tmp_path / "default", venmo="exclude", extra=extra)) == []
-    assert hits(build(tmp_path / "no-income-floor", {"pass_through_income_share": 0}, venmo="exclude", extra=extra)) == []
-    assert hits(build(tmp_path / "m2", {"pass_through_income_share": 0, "pass_through_multiple": 2}, venmo="exclude", extra=extra)) == [("2025-06", "Eating Out")]
+    assert hits(build(tmp_path / "no-income-floor", {"pass_through_income_share": 0, "pass_through_quiet_share": None},
+                      venmo="exclude", extra=extra)) == []
+    assert hits(build(tmp_path / "m2", {"pass_through_income_share": 0, "pass_through_multiple": 2, "pass_through_quiet_share": None},
+                      venmo="exclude", extra=extra)) == [("2025-06", "Eating Out")]
 
 
-def test_a_large_refund_on_an_item_spent_every_month_is_flagged(tmp_path):
-    """The known trade-off (README), kept as the earlier test's case: a 1,200 refund on Eating Out (usual month about 140) or on
-    Household Supplies (about 93) is more than five usual months and over the household's floor, so it is listed; leave it."""
-    supplies = ["Household", "Household Supplies", "Income", "06/16/2025", "Bywater Hardware", "Bywater Checking", "1200.00", ""]
-    found = build(tmp_path / "eat", venmo="exclude", extra={JUNE: [eating_out("06/16/2025", "1200.00")]})
+SUPPLIES = ["Household", "Household Supplies", "Income", "06/16/2025", "Bywater Hardware", "Bywater Checking", "1200.00", ""]
+
+
+def test_a_large_refund_on_an_item_spent_every_month_is_not_flagged(tmp_path):
+    """A 1,200 refund on Eating Out (usual month about 140) or on Household Supplies (about 93) is more than five usual months and
+    over the household's floor (about 590), but neither item is usually quiet: its usual month is over a hundredth of the
+    household's usual monthly income (about 59), so neither is listed."""
+    assert build(tmp_path / "eat", venmo="exclude", extra={JUNE: [eating_out("06/16/2025", "1200.00")]}) == []
+    assert build(tmp_path / "sup", venmo="exclude", extra={JUNE: [SUPPLIES]}) == []
+
+
+def test_with_the_quiet_share_off_a_large_refund_on_an_item_spent_every_month_is_flagged(tmp_path):
+    """pass_through_quiet_share null leaves only the multiple, as before it: both refunds are listed again."""
+    off = {"pass_through_quiet_share": None}
+    found = build(tmp_path / "eat", off, venmo="exclude", extra={JUNE: [eating_out("06/16/2025", "1200.00")]})
     assert hits(found) == [("2025-06", "Eating Out")] and 5 * found[0]["median"] < found[0]["inflow"] < 10 * found[0]["median"]
-    assert hits(build(tmp_path / "eat10", {"pass_through_multiple": 10}, venmo="exclude",
-                      extra={JUNE: [eating_out("06/16/2025", "1200.00")]})) == []   # a household that minds raises the multiple
-    assert hits(build(tmp_path / "sup", venmo="exclude", extra={JUNE: [supplies]})) == [("2025-06", "Household Supplies")]
+    assert found[0]["quiet"] is None
+    assert hits(build(tmp_path / "sup", off, venmo="exclude", extra={JUNE: [SUPPLIES]})) == [("2025-06", "Household Supplies")]
+    # with the default share each usual month is over the quiet limit, which is what keeps them out
+    assert hits(build(tmp_path / "pad", {"pass_through_quiet_share": 0.05}, venmo="exclude",
+                      extra={JUNE: [eating_out("06/16/2025", "1200.00")]})) == [("2025-06", "Eating Out")]
 
 
 REFUND = ["Vehicle", "Cart Registration", "Income", "06/16/2025", "Hobbiton Cart Office", "Bywater Checking", "1200.00", "refund"]
 
 
 def test_a_large_refund_on_an_item_that_is_usually_empty_is_flagged(tmp_path):
-    """The known trade-off (README): Cart Registration is paid once a year, so its usual month is 0, and a refund over the household's
+    """A refund on an item usually empty (README): Cart Registration is paid once a year, so its usual month is 0, and a refund over the household's
     floor looks like money held for someone else. Nothing went back out through it, and the finding says so."""
     found = build(tmp_path, venmo="exclude", extra={JUNE: [REFUND]})
     assert hits(found) == [("2025-06", "Cart Registration")] and found[0]["median"] == 0 and found[0]["later_outflows"] == 0
@@ -115,6 +133,11 @@ def test_the_window_rule_moves_the_evidence_not_the_finding(tmp_path):
 @pytest.mark.parametrize("key", ["pass_through_multiple", "pass_through_income_share", "pass_through_floor"])
 def test_emptying_a_threshold_rule_turns_the_finding_off(tmp_path, key):
     assert build(tmp_path, {key: None}) == []
+
+
+def test_emptying_the_quiet_share_turns_only_that_part_off(tmp_path):
+    found = build(tmp_path, {"pass_through_quiet_share": None})
+    assert hits(found) == HELD and all(h["quiet"] is None for h in found)
 
 
 def test_the_rules_are_the_thresholds(tmp_path):
@@ -172,16 +195,38 @@ def test_sinking_fund_inflows_on_quiet_items_are_not_flagged_and_a_donation_left
     found = run_build(quiet_household(tmp_path))
     assert hits(found) == [DONATION[::-1]]
     d = found[0]
-    assert d["inflow"] == 20000 and d["median"] == 0 and d["income"] == 9000 and d["floor"] == 900
+    assert d["inflow"] == 20000 and d["median"] == 0 and d["income"] == 9000 and d["floor"] == 900 and d["quiet"] == 90
     # most of it left by the transfer, which the ledger leaves out: only what left through the envelope is evidence
     assert d["later_outflows"] == 4000 and d["months_after"] == 3
     assert "4,000.00 more than usual went back out through it in the 3 months after" in describe_pass_through(found)[0]
 
 
-def test_the_quiet_items_are_kept_out_by_the_income_floor_alone(tmp_path):
-    """Every one of the five passes the usual-month test and the dollar floor: only the income floor keeps them out."""
-    found = run_build(quiet_household(tmp_path, {"pass_through_income_share": 0}))
+def test_the_quiet_items_are_kept_out_by_the_income_floor(tmp_path):
+    """Every one of the five passes the multiple and the dollar floor, and four are under the quiet limit (90, a hundredth of 9,000):
+    the income floor is what keeps those four out. Tithe (usually 90, not under 90) is kept out by the quiet share as well."""
+    found = run_build(quiet_household(tmp_path / "share0", {"pass_through_income_share": 0}))
+    assert sorted(hits(found)) == sorted([DONATION[::-1]] + [(at, item) for item, (_, at, _, _) in QUIET.items() if item != "Tithe"])
+    found = run_build(quiet_household(tmp_path / "both-off", {"pass_through_income_share": 0, "pass_through_quiet_share": None}))
     assert sorted(hits(found)) == sorted([DONATION[::-1]] + [(at, item) for item, (_, at, _, _) in QUIET.items()])
+
+
+def test_money_held_for_someone_else_in_an_envelope_used_every_month_is_missed(tmp_path):
+    """The known trade-off (README): gift money collected for someone else in a Gifts envelope the household also spends from
+    every month (usually 150, over the quiet limit of 90) is not listed, though it is far over the floor; with the quiet share off
+    it would be."""
+    def gifts(wd: Path) -> Path:
+        with open(wd / "item_mapping.csv", "a", newline="") as f:
+            csv.writer(f, lineterminator="\n").writerow(["Gifts", "Gifts", "Giving", "expense", ""])
+        for m in MONTHS:
+            rows = [["Giving", "Gifts", "Expense", f"{m}-14", "Gift Shop", "Checking", "-150.00", ""]]
+            if m == "2025-06":
+                rows += [["Giving", "Gifts", "Income", f"{m}-{d:02d}", "Friends", "Checking", "1000.00", "for the wedding gift"] for d in (2, 4, 6)]
+            with open(wd / "txns" / f"{m}-transactions.csv", "a", newline="") as f:
+                csv.writer(f, lineterminator="\n").writerows(rows)
+        return wd
+    assert hits(run_build(gifts(quiet_household(tmp_path / "default")))) == [DONATION[::-1]]
+    found = run_build(gifts(quiet_household(tmp_path / "off", {"pass_through_quiet_share": None})))
+    assert hits(found) == [DONATION[::-1], ("2025-06", "Gifts")] and found[1]["median"] == 150
 
 
 def test_a_loan_from_family_is_not_flagged(tmp_path):

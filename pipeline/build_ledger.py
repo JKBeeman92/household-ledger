@@ -51,12 +51,14 @@ RULES = {
   "offbudget_since": None,             # "YYYY-MM": count unpaired off-budget outflows from here (exclusions table)
   # ---- money held for someone else (#107): a month's net inflow on an expense or debt item that is usually quiet, more than
   # pass_through_multiple times its usual month and more than a floor: pass_through_income_share of the household's usual monthly
-  # income, and never under pass_through_floor dollars. The pass_through_window budget months after it are shown as evidence, never
-  # a condition. Empty (null) in rules.json turns the check off (the window: the evidence), unlike the other rules, where null keeps
-  # the default ----
+  # income, and never under pass_through_floor dollars; the item's usual month must also be under pass_through_quiet_share of that
+  # income. The pass_through_window budget months after it are shown as evidence, never a condition. Empty (null) in rules.json
+  # turns the check off (the window: the evidence; the quiet share: only that part), unlike the other rules, where null keeps the
+  # default ----
   "pass_through_multiple": 5,
   "pass_through_income_share": 0.10,
   "pass_through_floor": 250,
+  "pass_through_quiet_share": 0.01,
   "pass_through_window": 3,
   "merchant_rules": [                  # [regex, display name]; household extras go in rules.json and are tried first
     [r"^(amzn|amazon)", "Amazon"], [r"^wal-?mart|^wm supercenter", "Walmart"], [r"^sams ?club", "Sam's Club"], [r"^costco", "Costco"],
@@ -71,7 +73,7 @@ if os.path.exists("rules.json"):
     _r = json.load(open("rules.json"))
     if _r.get("merchant_rules"): _r["merchant_rules"] = list(_r["merchant_rules"]) + RULES["merchant_rules"]
     RULES.update({k: v for k, v in _r.items() if v is not None})
-for _k in ("pass_through_multiple", "pass_through_income_share", "pass_through_floor", "pass_through_window"):   # #107: here an empty value means off, not the default
+for _k in ("pass_through_multiple", "pass_through_income_share", "pass_through_floor", "pass_through_quiet_share", "pass_through_window"):   # #107: here an empty value means off, not the default
     if _k in _r and _r[_k] in (None, ""): RULES[_k] = None
 CPI_BASE_MONTH = RULES["cpi_base_month"] or max(cpi); CPI_BASE = cpi[CPI_BASE_MONTH]
 PAYCHECK_ITEMS, INCOME_GROUPS, DEBT_GROUPS = set(RULES["paycheck_items"]), set(RULES["income_groups"]), set(RULES["debt_groups"])
@@ -184,13 +186,15 @@ with open("ledger.csv","w",newline="") as f:
 # loan_categories category: a loan from family comes in and is paid back by design, and the Method tab counts it), both must hold:
 #   1. the item is usually quiet: the month's net inflow is more than pass_through_multiple times the item's usual month, the median
 #      absolute monthly net over the trailing 12 budget months (a month with no rows counts as 0; months before the first export
-#      are not counted, and the first export month, with none before it, is not judged);
+#      are not counted, and the first export month, with none before it, is not judged), and that usual month is under
+#      pass_through_quiet_share times the household's usual monthly income (null leaves only the multiple);
 #   2. the inflow is large for this household: more than pass_through_income_share times its usual monthly income (the median, over
 #      the same months, of income as the ledger counts it: Flow income, not transfers or plugs), and more than pass_through_floor.
-# A refund stays out when it is small beside the item's usual month; a refund more than pass_through_multiple usual months and over
-# the floor is listed (the known trade-off), on an item spent every month (a returned appliance on Household Supplies) as on one
-# that is usually empty (a yearly bill refunded). The sinking-fund kind of inflow (a few hundred dollars back into a
-# fund) stays out because it is small beside the household's income.
+# Money held for someone else in practice goes through an envelope kept for it, normally empty. A refund on an item the household
+# spends from every month (a returned appliance on Household Supplies, a large refund on Eating Out) stays out by the quiet share;
+# one on an item that is usually empty (a yearly bill refunded) is listed. The known trade-off: money held for someone else that
+# passes through an envelope the household also uses regularly (gift money in a Gifts envelope) is missed. The sinking-fund kind
+# of inflow (a few hundred dollars back into a fund) stays out because it is small beside the household's income.
 # What went back out is evidence, shown with the finding and never a condition: the item's outflows in the pass_through_window budget
 # months after, counting in each only what is above the usual month. Money handed over by a transfer never shows there.
 # Items already excluded never reach here.
@@ -199,9 +203,10 @@ def add_months(m, n):
     k = int(m[:4]) * 12 + int(m[5:7]) - 1 + n
     return f"{k // 12}-{k % 12 + 1:02d}"
 
-def pass_through(out, first_month, multiple, income_share, floor, window, loan_categories=()):
+def pass_through(out, first_month, multiple, income_share, floor, window, loan_categories=(), quiet_share=None):
     if multiple is None or income_share is None or floor is None: return []
     multiple, income_share, floor = float(multiple), float(income_share), float(floor)
+    quiet_share = None if quiet_share is None else float(quiet_share)
     window, loans = None if window is None else int(window), set(loan_categories or ())
     net, spent, raw, income = collections.defaultdict(float), collections.defaultdict(float), collections.defaultdict(set), collections.defaultdict(float)
     for o in out:
@@ -220,9 +225,11 @@ def pass_through(out, first_month, multiple, income_share, floor, window, loan_c
         usual = statistics.median(abs(net.get((b, ci), 0.0)) for b in months)
         usual_income = statistics.median(income.get(b, 0.0) for b in months)
         bar = max(floor, income_share * usual_income)
-        if inflow > multiple * usual and inflow > bar:
+        quiet = None if quiet_share is None else quiet_share * usual_income
+        if inflow > multiple * usual and inflow > bar and (quiet is None or usual < quiet):
             h = {"m": m, "item": ci, "items": sorted(raw[(m, ci)]), "inflow": round(inflow, 2), "median": round(usual, 2),
-                 "floor": round(bar, 2), "income": round(usual_income, 2), "later_outflows": None, "window": window, "months_after": 0}
+                 "quiet": None if quiet is None else round(quiet, 2), "floor": round(bar, 2), "income": round(usual_income, 2),
+                 "later_outflows": None, "window": window, "months_after": 0}
             if window:
                 after = [add_months(m, i) for i in range(1, window + 1) if add_months(m, i) <= last_month]
                 h["later_outflows"] = round(sum(max(0.0, spent.get((a, ci), 0.0) - usual) for a in after), 2)
@@ -231,7 +238,8 @@ def pass_through(out, first_month, multiple, income_share, floor, window, loan_c
     return hits
 
 _pt = pass_through(out, min((r["BudgetMonth"] for r in rows), default="0000-01"), RULES["pass_through_multiple"],
-                   RULES["pass_through_income_share"], RULES["pass_through_floor"], RULES["pass_through_window"], RULES["loan_categories"])
+                   RULES["pass_through_income_share"], RULES["pass_through_floor"], RULES["pass_through_window"], RULES["loan_categories"],
+                   RULES["pass_through_quiet_share"])
 json.dump(_pt, open("pass_through.json", "w"))   # read back by run_pipeline into the build's findings, beside UNMAPPED and reconciliation
 print(f"pass-through findings: {len(_pt)}")   # worded once, by run_pipeline.describe_pass_through, in the build log and the CLI
 

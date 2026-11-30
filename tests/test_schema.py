@@ -82,6 +82,11 @@ def test_maximum_is_checked_as_well_as_minimum():
     assert schema.validate({"pass_through_income_share": 0, "pass_through_floor": None}, s) == []
     assert schema.validate({"pass_through_income_share": 1.5}, s) == ["pass_through_income_share: must be at most 1"]
     assert schema.validate({"pass_through_income_share": -0.1}, s) == ["pass_through_income_share: must be at least 0"]
+    assert schema.validate({"pass_through_quiet_share": 0, "pass_through_window": None}, s) == []
+    assert schema.validate({"pass_through_quiet_share": 1, "pass_through_multiple": 5}, s) == []
+    assert schema.validate({"pass_through_quiet_share": None}, s) == []
+    assert schema.validate({"pass_through_quiet_share": 1.01}, s) == ["pass_through_quiet_share: must be at most 1"]
+    assert schema.validate({"pass_through_quiet_share": -0.01}, s) == ["pass_through_quiet_share: must be at least 0"]
 
 
 # ---- the app: save validates, help text renders, schema is published ----
