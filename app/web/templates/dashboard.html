@@ -188,17 +188,17 @@
     </div>
     <div class="card" id="lm-ahead-card">
       <h2 id="lm-ahead">Where the current pace leads</h2>
-      <ul class="key row"><li>estimates, if the household keeps the pace it has: not a plan</li><li>the pace (the last twelve months, or since the new normal), with the 3-month pace beside it</li></ul>
-      <div class="tbl" role="region" tabindex="0" aria-labelledby="lm-ahead"><table><thead><tr><th scope="col">In</th><th scope="col" class="num">Kept, at the pace</th><th scope="col" class="num">Kept, 3-month pace</th><th scope="col" class="num">Net worth</th></tr></thead><tbody data-draw="ahead-rows" data-source="look_ahead"></tbody></table></div>
+      <ul class="key row"><li>estimates, if the household keeps the pace it has: not a plan</li><li>the pace (the last 12 budget months, or since the new normal), with the 3-month pace beside it</li></ul>
+      <div class="tbl" role="region" tabindex="0" aria-labelledby="lm-ahead"><table><thead><tr><th scope="col">In</th><th scope="col" class="num" data-draw="ahead-head" data-source="look_ahead">Kept, at the pace</th><th scope="col" class="num">Kept, 3-month pace</th><th scope="col" class="num">Net worth</th></tr></thead><tbody data-draw="ahead-rows" data-source="look_ahead"></tbody></table></div>
       <p class="note" data-draw="ahead-since" data-source="look_ahead"></p>
       <h3 class="sub" id="lm-ahead-dates">Dates at this pace, 12 months on</h3>
       <dl class="dti" data-draw="ahead-facts" data-source="look_ahead" aria-labelledby="lm-ahead-dates"></dl>
-      <details class="how"><summary>How it is worked out</summary><p>The pace is the monthly net (income less living spend and debt payments) averaged over the last twelve budget months, or over the months since a life event the household marked as its new normal (Settings → Life events). Kept adds the payments each debt frees once it is paid off. Net worth is today's, plus what is kept, plus what the debt payments take off the balances. No investment return is assumed unless a yearly growth is set (Settings → Pipeline rules → All rules as JSON: assumed_growth_pct), and no change in income or spending.</p><dl class="dti" data-draw="ahead-inputs" data-source="look_ahead"></dl></details>
+      <details class="how"><summary>How it is worked out</summary><p>The pace is the monthly net (income less living spend and debt payments) averaged over the last 12 budget months, this one included, or over the months since a life event the household marked as its new normal (Settings → Life events), once six budget months after it are loaded and until twelve months have passed. The same months give the emergency fund’s outgo and the suggested plan. Kept adds the payments each debt frees once it is paid off. Net worth is today's, plus what is kept, plus what the debt payments take off the balances. No investment return is assumed unless a yearly growth is set (Settings → Pipeline rules → All rules as JSON: assumed_growth_pct), and no change in income or spending.</p><dl class="dti" data-draw="ahead-inputs" data-source="look_ahead"></dl></details>
     </div>
     <div class="card" id="lm-ef-card">
       <h2 id="lm-ef">{{ glyph('emergency-fund') }} Emergency fund</h2>
       <ul class="key row"><li>if income stopped: months of outgo the emergency savings would cover</li></ul>
-      <details class="how"><summary>How to read this</summary><p>Emergency money is the month-end balance of the asset accounts marked Emergency (Settings → Accounts; cash and savings accounts are, unless you switch one off, such as a holiday fund). Outgo is living spend plus debt payments, averaged over the last twelve budget months (or since the household's new normal, when it marked one), so one heavy month does not swing it. Total outgo is used, not a bare-bones budget: it is the honest figure. A target shows when you set one on Settings → Goals: a goal with the key emergency_months, in months.</p></details>
+      <details class="how"><summary>How to read this</summary><p>Emergency money is the month-end balance of the asset accounts marked Emergency (Settings → Accounts; cash and savings accounts are, unless you switch one off, such as a holiday fund). Outgo is living spend plus debt payments, averaged over the last 12 budget months (or since the household's new normal, once six budget months after it are loaded and until twelve months have passed: the months the pace and the suggested plan use), so one heavy month does not swing it. Total outgo is used, not a bare-bones budget: it is the honest figure. A target shows when you set one on Settings → Goals: a goal with the key emergency_months, in months.</p></details>
       <dl class="dti" data-draw="lm-ef" data-source="emergency_fund goals"></dl>
     </div>
     <div class="card" id="lm-dti-card">
@@ -237,7 +237,7 @@
         <p class="finding" data-draw="fd-lm-avg" data-source="lm_cats"></p>
         <p class="note" data-draw="lm-avg-since" data-source="plan_suggestions"></p>
         <ul class="key row"><li><span class="bar" style="--k: var(--danger)"></span>worse than usual</li><li><span class="bar" style="--k: var(--success)"></span>better than usual</li><li>a bar to the right is above its average, to the left below it</li><li>for savings, giving and debt, more is better</li><li>a bar far from zero, either way, is a plan to look at again</li></ul>
-        <details class="how"><summary>How to read this</summary><p>Spent this month minus the average of the twelve months before it (or of the months since a life event the household marked as its new normal), by category. This compares the month with its own recent history rather than with the plan. A category that is over plan but at its average has a plan problem; one that is at plan but far above its average had an unusual month.</p></details>
+        <details class="how"><summary>How to read this</summary><p>Spent this month minus the average of the last 12 budget months, this one included (or of the months since a life event the household marked as its new normal, once six budget months after it are loaded: the months the pace and the suggested plan use), by category. Because the month is part of its own average, a gap reads a little smaller than against the other months alone: by a twelfth over twelve months, by a seventh over seven. This compares the month with its own recent history rather than with the plan. A category that is over plan but at its average has a plan problem; one that is at plan but far above its average had an unusual month.</p></details>
         <div class="chart" data-draw="lm-avg" data-source="lm_cats"></div>
         <details class="datatable"><summary>Show the figures as a table</summary><div class="tbl short" role="region" tabindex="0" aria-label="Against the recent average, figures"><table><thead><tr><th scope="col">Category</th><th scope="col">Average</th><th scope="col">Spent</th><th scope="col">vs average</th></tr></thead><tbody data-draw="dt-lm-avg" data-source="lm_cats"></tbody></table></div></details>
       </div>
@@ -251,7 +251,7 @@
         <p class="note" data-draw="lm-since" data-source="plan_suggestions"></p>
         <ul class="key row" data-draw="lm-cats-key" data-source="lm_cats goal_config"></ul>
         <div class="tbl short" role="region" tabindex="0" aria-labelledby="lm-table"><table data-source="lm_cats" data-row-key="category"><thead><tr>
-          <th data-field="category">Category</th><th data-field="planned">Planned</th><th data-field="actual">Spent</th><th data-field="vs_plan">vs plan</th><th data-field="avg12">Average</th><th data-field="vs_avg">vs avg</th><th data-field="suggest">Suggested plan</th>
+          <th data-field="category">Category</th><th data-field="planned">Planned</th><th data-field="actual">Spent</th><th data-field="vs_plan">vs plan</th><th data-field="avg12">Average</th><th data-field="vs_avg">vs average</th><th data-field="suggest">Suggested plan</th>
         </tr></thead><tbody data-draw="lm-cats"></tbody></table></div>
       </div>
       <div id="lm-t-items" hidden>
@@ -290,10 +290,11 @@
     <div class="card">
       <h2 id="ef-chart">{{ glyph('emergency-fund') }} Emergency fund coverage, month by month</h2>
         <p class="finding" data-draw="fd-ef" data-source="emergency_fund goals"></p>
+        <p class="note" data-draw="ef-since" data-source="emergency_fund"></p>
         <ul class="key row"><li><span class="key-mark fix" aria-hidden="true"></span>months of outgo the emergency savings cover</li><li><span class="key-mark wp" aria-hidden="true"></span>your target, when set</li><li><span class="key-mark" aria-hidden="true">↑</span>higher is safer</li></ul>
       <div class="chart" data-draw="ef-lines" data-source="emergency_fund goals"></div>
         <details class="datatable"><summary>Show the figures as a table</summary><div class="tbl short" role="region" tabindex="0" aria-label="Emergency fund coverage, figures"><table><thead><tr><th scope="col">Month</th><th scope="col">Emergency money</th><th scope="col">Outgo a month</th><th scope="col">Months covered</th></tr></thead><tbody data-draw="dt-ef" data-source="emergency_fund"></tbody></table></div></details>
-      <details class="how"><summary>How to read this</summary><p>Each month-end's emergency money (accounts marked Emergency on Settings → Accounts) divided by the average monthly living spend plus debt payments over the twelve budget months to then. The waypoint, with its dotted level, is emergency_months from Settings → Goals.</p></details>
+      <details class="how"><summary>How to read this</summary><p>Each month-end's emergency money (accounts marked Emergency on Settings → Accounts) divided by that month's outgo: living spend plus debt payments, averaged over the last 12 budget months to then (or over the months since the household's new normal, once six budget months after it are loaded and until twelve months have passed: the months the pace and the suggested plan use). The waypoint, with its dotted level, is emergency_months from Settings → Goals.</p></details>
     </div>
     <div class="card">
       <h2 id="dti-chart">Debt against income, month by month</h2>
@@ -423,12 +424,12 @@
     </div>
     <div class="card" id="q-ahead-card">
       <h2 id="q-ahead">Where the current pace leads</h2>
-      <ul class="key row"><li>estimates, if the household keeps the pace it has: not a plan</li><li>the pace (the last twelve months, or since the new normal), with the 3-month pace beside it</li></ul>
-      <div class="tbl" role="region" tabindex="0" aria-labelledby="q-ahead"><table><thead><tr><th scope="col">In</th><th scope="col" class="num">Kept, at the pace</th><th scope="col" class="num">Kept, 3-month pace</th><th scope="col" class="num">Net worth</th></tr></thead><tbody data-draw="ahead-rows" data-source="look_ahead"></tbody></table></div>
+      <ul class="key row"><li>estimates, if the household keeps the pace it has: not a plan</li><li>the pace (the last 12 budget months, or since the new normal), with the 3-month pace beside it</li></ul>
+      <div class="tbl" role="region" tabindex="0" aria-labelledby="q-ahead"><table><thead><tr><th scope="col">In</th><th scope="col" class="num" data-draw="ahead-head" data-source="look_ahead">Kept, at the pace</th><th scope="col" class="num">Kept, 3-month pace</th><th scope="col" class="num">Net worth</th></tr></thead><tbody data-draw="ahead-rows" data-source="look_ahead"></tbody></table></div>
       <p class="note" data-draw="ahead-since" data-source="look_ahead"></p>
       <h3 class="sub" id="q-ahead-dates">Dates at this pace, 12 months on</h3>
       <dl class="dti" data-draw="ahead-facts" data-source="look_ahead" aria-labelledby="q-ahead-dates"></dl>
-      <details class="how"><summary>How it is worked out</summary><p>The pace is the monthly net (income less living spend and debt payments) averaged over the last twelve budget months, or over the months since a life event the household marked as its new normal (Settings → Life events). Kept adds the payments each debt frees once it is paid off. Net worth is today's, plus what is kept, plus what the debt payments take off the balances. No investment return is assumed unless a yearly growth is set (Settings → Pipeline rules → All rules as JSON: assumed_growth_pct), and no change in income or spending.</p><dl class="dti" data-draw="ahead-inputs" data-source="look_ahead"></dl></details>
+      <details class="how"><summary>How it is worked out</summary><p>The pace is the monthly net (income less living spend and debt payments) averaged over the last 12 budget months, this one included, or over the months since a life event the household marked as its new normal (Settings → Life events), once six budget months after it are loaded and until twelve months have passed. The same months give the emergency fund’s outgo and the suggested plan. Kept adds the payments each debt frees once it is paid off. Net worth is today's, plus what is kept, plus what the debt payments take off the balances. No investment return is assumed unless a yearly growth is set (Settings → Pipeline rules → All rules as JSON: assumed_growth_pct), and no change in income or spending.</p><dl class="dti" data-draw="ahead-inputs" data-source="look_ahead"></dl></details>
     </div>
   </section>
   <section id="position" class="page" role="tabpanel" aria-labelledby="tab-position" tabindex="0" hidden>
@@ -597,7 +598,7 @@ window.HL = (() => {
   const revealed = (chart) => !!((dash.params().reveal || {})[chart]);
   const shown = (chart, dimension, name) => !dimension || revealed(chart) || !dash.hidden(dimension, name);
   // "2 hidden · show" (DS-CHART-6): drawn inside the chart, so a redraw replaces it with the chart; focus comes back to it after a press
-  // names: what is hidden (a name, or a life-event kind as "Family (event kind)"), for the button's title; a count is still taken
+  // names: what is hidden, for the button's title; a count is still taken. Life-event kinds are never hidden (#235): a colour only
   const hiddenNote = (el, chart, names) => {
     const list = Array.isArray(names) ? names : null, n = list ? list.length : names;
     if (!n) return;
@@ -611,17 +612,14 @@ window.HL = (() => {
     p.append(b); el.append(p);
   };
   // ---- life events on the timelines (#140) ----
-  // A timeline draws an event when both display switches let it: the event is on the chart (Settings → Life events, one per event)
-  // AND its kind is not hidden (Settings → Chart appearance, #132) or this viewer pressed that chart's "show". "show" reveals hidden
-  // kinds only, never an event switched off the chart: that is the household saying it is not a chart event. Either way the event
-  // stays in the list under the chart, the review and the check-in, and no total or table changes.
+  // A timeline draws an event when it is on the chart (Settings → Life events, one switch per event, for the household; #140 and #235)
+  // and, on "Income against outgo", this viewer's Kind and Person chips pick it. A kind has a colour in Chart appearance and no hide
+  // switch, so no "N hidden · show" counts events. An event off the chart stays in the list under it, the review and the check-in,
+  // and no total or table changes.
   const REF = 'var(--chart-reference)';
   const onChart = (e) => e.on_chart !== false;
   // markers coloured by kind: an assigned colour, else the reference colour they always had
   const evColor = (e) => (e.kind && dash.assigned('event_kind', e.kind)) || REF;
-  const evShown = (chart) => (e) => onChart(e) && (!e.kind || shown(chart, 'event_kind', e.kind));
-  const evHiddenKinds = (evs) => [...new Set(evs.filter((e) => onChart(e) && e.kind && dash.hidden('event_kind', e.kind)).map((e) => e.kind))].map((k) => `${KIND_WORDS[k] || k} (event kind)`);   // kinds, not events; shown or not
-  const evHidden = (evs) => evHiddenKinds(evs).length;
   const KIND_WORDS = { job: 'Job', move: 'Move', family: 'Family', health: 'Health', purchase: 'Purchase', debt: 'Debt', other: 'Other' };   // event kinds as chips name them (db/migrations/0109): a label, not a role
   const mIdx = (m) => { const [y, mo] = String(m).split('-').map(Number); return y * 12 + mo - 1; };
   // A marker's button is the tap and pointer target: 44 px tall (DS-LAYOUT-2) and EV_TARGET wide, WCAG 2.5.8's 24 px, so a phone's
@@ -692,7 +690,7 @@ window.HL = (() => {
     const series = opts.order || Array.from(d3.rollup(rows, (v) => d3.sum(v, (r) => r[keyVal]), (r) => r[keySeries])).sort((a, b) => b[1] - a[1]).map((d) => d[0]);
     const byX = d3.rollup(rows, (v) => Object.fromEntries(v.map((r) => [r[keySeries], r[keyVal]])), (r) => r[keyX]);
     const data = xs.map((x) => ({ x, ...Object.fromEntries(series.map((s) => [s, (byX.get(x) || {})[s] || 0])) }));
-    const drawn = series.filter((s) => shown(chart, dim, s)), hiddenNames = (dim ? series.filter((s) => dash.hidden(dim, s)) : []).concat(opts.hiddenAlso || []);
+    const drawn = series.filter((s) => shown(chart, dim, s)), hiddenNames = dim ? series.filter((s) => dash.hidden(dim, s)) : [];
     const stacked = d3.stack().keys(drawn)(data);
     const W = el.clientWidth || 600, H = 260, mt = 8, mb = 28;
     const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('width', '100%');
@@ -763,7 +761,7 @@ window.HL = (() => {
     const list = items.filter((w) => w && Number.isFinite(w.y)).sort((a, b) => a.y - b.y); let last = -Infinity;
     for (const w of list) { const ty = Math.max(w.y - 7, last + 15); last = ty; waypoint(svg, x1, x2, w.y, w.label, ty); } };
   return { money, pct, basis, fld, parseM, fmtM, mo, day, empty, fixes, waypoint, waypoints, WP_ROOM, colors, tip, esc, margins, stackChart, legend, fillTable, usd0, edgeTicks,
-           revealed, shown, hiddenNote, evColor, evShown, evHidden, evHiddenKinds, evGroups, EV_TARGET, evText, eventMarks, onChart, KIND_WORDS, mIdx, REF };
+           revealed, shown, hiddenNote, evColor, evGroups, EV_TARGET, evText, eventMarks, onChart, KIND_WORDS, mIdx, REF };
 })();
 // ---- period filter (issue #116): one range for every timeline, resolved against the LOADED months, not today's date ----
 (() => {
@@ -841,14 +839,14 @@ dash.calc('lm_totals', { inputs: ['budget_items'], title: 'Last month totals vs 
   const net = inc - sp - db, anet = ainc - asp - adb;
   return [{ row: 'last', month: last, income_actual: inc, income_planned: incp, income_vs_plan: inc - incp, spend_actual: sp, spend_planned: spp, spend_vs_plan: sp - spp, debt_actual: db, debt_planned: dbp, debt_vs_plan: db - dbp, net_actual: net, net_avg: anet, net_vs_avg: net - anet, income_avg: ainc, spend_avg: asp, debt_avg: adb }];
 } });
-dash.calc('lm_cats', { inputs: ['budget_items', 'goal_config'], title: 'Last month by category vs plan and trailing average', description: 'For the latest budget month, per category: planned, spent, gap to plan, average of the twelve months before (from the household\u2019s new normal when it marked one, as plan_suggestions.avg_from says), gap to that average, and a suggested plan (that average rounded up to the nearest 10; the plan_keep_categories rule\u2019s categories keep the current plan, and kept is true for them).', fn: (budget_items, goal_config) => {
+dash.calc('lm_cats', { inputs: ['budget_items', 'goal_config'], title: 'Last month by category vs plan and trailing average', description: 'For the latest budget month, per category: planned, spent, gap to plan, average over the averaging window (the last 12 budget months up to and including the latest, or from the household\u2019s new normal once six budget months after it are loaded, as plan_suggestions.avg_from says: the months the look ahead\u2019s pace and the emergency fund use), gap to that average, and a suggested plan (that average rounded up to the nearest 10; the plan_keep_categories rule\u2019s categories keep the current plan, and kept is true for them).', fn: (budget_items, goal_config) => {
   const gc = (goal_config && goal_config[0]) || {}, saveGroups = new Set(gc.savings_groups || []), giveCats = new Set(gc.giving_categories || ['Giving']);   // role default
-  const months = [...new Set(budget_items.map((r) => r.m))].sort(); const last = months[months.length - 1]; const prev = months.slice(-13, -1);
+  const months = [...new Set(budget_items.map((r) => r.m))].sort(); const last = months[months.length - 1];
   const keep = gc.plan_keep_categories || ['Housing', 'Debt', 'Insurance'];   // role default, until a rebuild emits plan_keep_categories
   const cats = [...new Set(budget_items.map((r) => r.category))];
   const psd = dash.data('plan_suggestions'), ps = psd.status === 'ok' ? psd.data : [];   // read, not an input: an install not yet rebuilt still draws
-  const base = ps.find((r) => r.m === last && r.avg_from);   // the new normal (#159): the window the pipeline averaged, so the average and the suggestion agree
-  const win = base ? prev.filter((m) => m >= base.avg_from) : prev, nw = win.length || 1;
+  const base = ps.find((r) => r.m === last && r.avg_from);   // the averaging window (#236): the months the pipeline averaged, so the average and the suggestion agree
+  const win = base ? months.filter((m) => m >= base.avg_from && m <= last) : months.slice(-12), nw = win.length || 1;   // before a rebuild: the last 12, this one included
   return cats.map((c) => {
     const cur = budget_items.filter((r) => r.m === last && r.category === c); const flow = cur[0] ? cur[0].flow : (budget_items.find((r) => r.category === c) || {}).flow;
     const planned = d3.sum(cur, (r) => Number(r.planned)), actual = d3.sum(cur, (r) => Number(r.actual));
@@ -1009,7 +1007,7 @@ HL.comingUp = () => {
 const mAdd = (m, n) => { const t = HL.mIdx(m) + n; return `${Math.floor(t / 12)}-${String(t % 12 + 1).padStart(2, '0')}`; };
 const CU_WORDS = { payoff: 'payoff', yearly_bill: 'yearly bill', tax_deadline: 'tax deadline', goal: 'planned purchase', event: 'life event' };
 HL.cuText = (c) => c.event ? HL.evText(c.event) : `${c.label} (${CU_WORDS[c.kind] || c.kind}${c.amount != null ? ', ' + HL.usd0(c.amount) : ''})`;
-HL.cuDrawn = (chart) => { const picked = HL.evPicked(), seen = HL.evShown(chart); return (c) => !c.event || (seen(c.event) && picked(c.event)); };
+HL.cuDrawn = () => { const picked = HL.evPicked(); return (c) => !c.event || (HL.onChart(c.event) && picked(c.event)); };
 // ---- monthly income vs outgo line chart with event markers ----
 dash.draw('monthly', (el) => {
   const g = HL.rd('monthly'), ev = HL.rd('events');
@@ -1018,7 +1016,7 @@ dash.draw('monthly', (el) => {
   const f = HL.fld; const rows = [...g.data].sort((a, b) => a.m < b.m ? -1 : 1).map((r) => ({ d: HL.parseM(r.m), m: r.m, income: Number(r[f('income')]), spend: Number(r[f('spend')]), outgo: Number(r[f('spend')]) + Number(r[f('debt')]) }));
   const W = el.clientWidth || 600, H = 300, mt = 10, mb = 28;
   // the Coming up strip (#140) takes the right of the plot, after the last loaded month: never markers off the end of the axis
-  const cu = HL.comingUp(), ahead = cu ? cu.rows.filter((c) => c.m <= cu.until).filter(HL.cuDrawn('monthly')) : [];
+  const cu = HL.comingUp(), ahead = cu ? cu.rows.filter((c) => c.m <= cu.until).filter(HL.cuDrawn()) : [];
   // the gap keeps the plot's last marker and the strip's first a whole target apart, so their buttons never overlap
   const stripW = ahead.length ? Math.round(Math.max(84, Math.min(200, W * 0.2))) : 0, gapW = ahead.length ? Math.max(14, HL.EV_TARGET - 10) : 0, xEnd = W - 8 - stripW - gapW;
   const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('width', '100%');
@@ -1038,8 +1036,8 @@ dash.draw('monthly', (el) => {
   svg.append('g').attr('class', 'line-ends').attr('aria-hidden', 'true').selectAll('text').data(ends).join('text').attr('x', x(last.d) - 10).attr('y', (e) => e.y).attr('text-anchor', 'end')
     .attr('fill', 'var(--ink)').attr('paint-order', 'stroke').attr('stroke', 'var(--surface-200)').attr('stroke-width', 4).attr('stroke-linejoin', 'round').text((e) => e.name);
   const t = HL.tip(el);
-  // drawn: on the chart, of a kind not hidden (or shown here), and picked by the chips; the list below keeps every event (#132, #140)
-  const evs = ev.status === 'ok' ? ev.data.filter(HL.evShown('monthly')).filter(HL.evPicked()).filter((e) => e.m >= rows[0].m && e.m <= last.m) : [];   // a later one is in the strip
+  // drawn: on the chart and picked by the chips; the list below keeps every event (#140, #235)
+  const evs = ev.status === 'ok' ? ev.data.filter(HL.onChart).filter(HL.evPicked()).filter((e) => e.m >= rows[0].m && e.m <= last.m) : [];   // a later one is in the strip
   const hover = svg.append('g').attr('display', 'none');
   hover.append('line').attr('y1', mt).attr('y2', H - mb).attr('stroke', 'var(--chart-axis)');
   const dots = hover.selectAll('circle').data([0, 1, 2]).join('circle').attr('r', 3.5).attr('fill', (i) => c[i]);
@@ -1059,7 +1057,6 @@ dash.draw('monthly', (el) => {
     const sx = (m) => xs(HL.mIdx(m));
     HL.eventMarks(el, svg, HL.evGroups(items, sx), t, { cx: (gr) => sx(gr.m), top: mt, bottom: H - mb, dotted: true, what: 'Coming up, ', noun: ['item', 'items'] });
   }
-  HL.hiddenNote(el, 'monthly', ev.status === 'ok' ? HL.evHiddenKinds(ev.data) : []);
 });
 
 })();</script>
@@ -1070,12 +1067,12 @@ dash.draw('monthly', (el) => {
 dash.draw('event-list', (ul) => {
   // closed by default: a dozen events would otherwise push the next chart off the screen (#139); hover a marker for its label. It
   // follows the period filter and the chips (#140), and keeps the events no marker shows, each said why as the Coming up list says
-  // it: switched off the chart, of a hidden kind, or before the first month the chart draws. An event after the last loaded month
+  // it: switched off the chart, or before the first month the chart draws. An event after the last loaded month
   // is in the Coming up list instead, when that list is there; otherwise it stays here, so no event drops out of both.
   const box = ul.closest('details'), g = HL.rd('events'), mm = HL.rd('monthly'), cu = HL.comingUp(); ul.replaceChildren();
-  const ms = mm.status === 'ok' ? mm.data.map((r) => r.m).sort() : [], firstM = ms[0], lastM = ms[ms.length - 1], seen = HL.evShown('monthly');
+  const ms = mm.status === 'ok' ? mm.data.map((r) => r.m).sort() : [], firstM = ms[0], lastM = ms[ms.length - 1];
   const evs = g.status === 'ok' ? g.data.filter(HL.evPicked()).filter((e) => !cu || e.m <= cu.last) : [];
-  const why = (e) => !HL.onChart(e) ? ' · not on the chart' : !seen(e) ? ' · hidden kind' : firstM && e.m < firstM ? ' · before the chart’s first month'
+  const why = (e) => !HL.onChart(e) ? ' · not on the chart' : firstM && e.m < firstM ? ' · before the chart’s first month'
     : lastM && e.m > lastM ? ' · after the chart’s last month' : '';
   const n = evs.length;
   // display, not the hidden attribute: dash-shim skips draws inside [hidden], so a hidden box could never show itself again
@@ -1085,11 +1082,11 @@ dash.draw('event-list', (ul) => {
     li.append(gl, `${HL.fmtM(HL.parseM(e.m))}: ${HL.evText(e)}${why(e)}`); ul.append(li); }
 });
 // the Coming up strip's items as words (DS-CHART-5), and every later one the strip's AHEAD months do not reach; the ones it leaves
-// out (switched off, a hidden kind, or later than the strip) are said so
+// out (switched off the chart, or later than the strip) are said so
 dash.draw('coming-list', (ul) => {
   const box = ul.closest('details'), cu = HL.comingUp(); ul.replaceChildren();
-  const picked = HL.evPicked(), rows = cu ? cu.rows.filter((c) => !c.event || picked(c.event)) : [], drawn = HL.cuDrawn('monthly');
-  const why = (c) => c.m > cu.until ? ` · after the chart’s ${HL.AHEAD} months` : drawn(c) ? '' : c.event && !HL.onChart(c.event) ? ' · not on the chart' : ' · hidden kind';
+  const picked = HL.evPicked(), rows = cu ? cu.rows.filter((c) => !c.event || picked(c.event)) : [], drawn = HL.cuDrawn();
+  const why = (c) => c.m > cu.until ? ` · after the chart’s ${HL.AHEAD} months` : drawn(c) ? '' : ' · not on the chart';
   if (box) { box.style.display = rows.length ? '' : 'none'; box.querySelector('summary').textContent = `Coming up (${rows.length})`; }
   for (const c of rows) { const li = document.createElement('li'); const gl = document.createElement('span'); gl.className = 'key-mark'; gl.setAttribute('aria-hidden', 'true'); gl.textContent = '┊';
     li.append(gl, `${HL.fmtM(HL.parseM(c.m))}: ${HL.cuText(c)}${why(c)}`); ul.append(li); }
@@ -1191,8 +1188,8 @@ dash.draw('employer', (el) => {
   const rows = g.data.map((r) => ({ m: r.m, employer: r.employer, amount: Number(r.amount) }));
   const ev = HL.rd('events');   // job changes, plus events with no kind so nothing disappears on upgrade (#109)
   const jobs = ev.status === 'ok' ? ev.data.filter((e) => !e.kind || e.kind === 'job') : [];
-  const events = jobs.filter(HL.evShown('employer'));   // coloured and hidden by kind (#132), switched off per event and merged within a month (#140)
-  employerOrder = HL.stackChart(el, rows, 'm', 'employer', 'amount', { order: [...d3.rollup(rows, (v) => d3.sum(v, (r) => r.amount), (r) => r.employer)].filter((d) => d[0] !== 'Unknown').sort((a, b) => b[1] - a[1]).map((d) => d[0]).concat(rows.some((r) => r.employer === 'Unknown') ? ['Unknown'] : []), xfmt: (m) => dash.fmt.month(HL.parseM(m)), events, dimension: 'employer', hiddenAlso: HL.evHiddenKinds(jobs) });
+  const events = jobs.filter(HL.onChart);   // coloured by kind (#132), switched off per event (#140, the one way since #235), merged within a month
+  employerOrder = HL.stackChart(el, rows, 'm', 'employer', 'amount', { order: [...d3.rollup(rows, (v) => d3.sum(v, (r) => r.amount), (r) => r.employer)].filter((d) => d[0] !== 'Unknown').sort((a, b) => b[1] - a[1]).map((d) => d[0]).concat(rows.some((r) => r.employer === 'Unknown') ? ['Unknown'] : []), xfmt: (m) => dash.fmt.month(HL.parseM(m)), events, dimension: 'employer' });
 });
 dash.draw('employer-legend', (el) => { const g = dash.data('employer'); if (g.status !== 'ok') { el.replaceChildren(); return; } HL.legend(el, employerOrder, { dimension: 'employer', chart: 'employer' }); });
 
@@ -1458,7 +1455,8 @@ dash.draw('y-facts', (el) => { el.replaceChildren(); const r = yr(); if (!r) ret
   if (r.events.length) add('Life events', r.events.map((e) => `${m(e.m)}: ${e.label}`).join('; '));
   if (r.withholding) { const w = r.withholding; for (const o of w.outcomes.slice(-4)) add(`Tax year ${o.year}`, `${o.amount >= 0 ? 'a refund of' : 'a bill of'} ${HL.usd0(Math.abs(o.amount))}`);
     if (w.adjust) add('Withholding', `${w.adjust_kind === 'refund' ? 'A refund' : w.adjust_kind === 'owed' ? 'A bill' : 'A refund or a bill'} of ${HL.usd0(w.note_at)} or more two years running: consider adjusting withholding, the tax taken out of each paycheck`); }
-  if (r.ahead) add('Where next year leads', `at the pace ${r.ahead.pace_since ? `of the ${r.ahead.pace_months} months since ${r.ahead.pace_since}, the household's new normal` : "of the last twelve months"}, about ${ySigned(r.ahead.cash)} kept by ${m(r.ahead.until)}` + (r.ahead.net_worth != null ? `, net worth about ${HL.usd0(r.ahead.net_worth)}` : '') + ' (an estimate, not a plan)'); });
+  if (r.ahead) { const w = HL.window(r.ahead, 'pace');
+    add('Where next year leads', `at the pace of ${HL.windowMonths(w)}, about ${ySigned(r.ahead.cash)} kept by ${m(r.ahead.until)}` + (r.ahead.net_worth != null ? `, net worth about ${HL.usd0(r.ahead.net_worth)}` : '') + ' (an estimate, not a plan)' + (w.sw ? '. ' + HL.windowSwitch(w) : '')); } });
 dash.draw('y-movers', (tb) => { tb.replaceChildren(); const r = yr(), mv = r && r.movers;
   if (!mv) { const tr = document.createElement('tr'), td = document.createElement('td'); td.colSpan = 4; td.textContent = r ? 'The year before is not loaded.' : '—'; tr.append(td); tb.append(tr); return; }
   for (const x of (HL.basis() === 'real' ? mv.real : mv.nominal)) { const tr = document.createElement('tr');
@@ -1475,15 +1473,24 @@ dash.draw('ahead-rows', (tb) => { tb.replaceChildren(); const rows = ahead();
     [`${r.h} months, to ${aheadMonth(r.until)}`, aheadSigned(r.cash), aheadSigned(r.cash_3), r.net_worth == null ? '—' : HL.usd0(r.net_worth)].forEach((c, i) => {
       const td = document.createElement(i ? 'td' : 'th'); if (!i) td.scope = 'row'; else td.className = 'num'; td.textContent = c; tr.append(td); });
     tb.append(tr); } });
-// the new normal (#159): a window cut at a life event the household marked says so where the figure is
-HL.sinceNote = (label, from, n, what) => label ? `${what} the ${n} budget month${n === 1 ? '' : 's'} since ${label} (${aheadMonth(from)}), the household's new normal, not the last twelve.` : '';
+// the averaging window (#236, pipeline/averaging.py): one rule for the pace, the emergency fund's outgo and the suggested plan, read from
+// the fields each row carries (<p>_from, _months, _since, _switch*), and one wording (DS-WORD-3), as the check-in's _window.html says it
+HL.window = (r, p) => ({ from: r[p + '_from'], n: r[p + '_months'], since: r[p + '_since'], sw: r[p + '_switch'], swSince: r[p + '_switch_since'], swEvent: r[p + '_switch_event'] });
+HL.windowMonths = (w) => w.since ? `the ${w.n} budget month${w.n === 1 ? '' : 's'} since ${w.since} (${aheadMonth(w.from)}), the household's new normal` : `the last ${w.n} budget month${w.n === 1 ? '' : 's'}`;
+HL.windowSwitch = (w) => w.sw ? `From ${aheadMonth(w.sw)} averages move to the new normal: ${w.swSince} (${aheadMonth(w.swEvent)}).` : '';
+// said only when a new normal moves the window or is about to; the plain last twelve need no note
+HL.windowNote = (w, what) => w && (w.since || w.sw) ? [`${what} ${HL.windowMonths(w)}.`, HL.windowSwitch(w)].filter(Boolean).join(' ') : '';
+dash.draw('ahead-head', (el) => { const r = ahead()[0], w = r && HL.window(r, 'pace');   // the header names its window
+  el.replaceChildren('Kept, at the pace'); if (w && w.n) el.append(document.createElement('br'), w.since ? `(since ${aheadMonth(w.from)})` : `(last ${w.n} budget month${w.n === 1 ? '' : 's'})`); });   // on its own line, so the column stays narrow on a phone
 dash.draw('ahead-since', (el) => { const r = ahead()[0]; el.replaceChildren(); if (!r) return;   // and, under the table, what the Net worth column leaves out or assumes
-  const parts = [HL.sinceNote(r.pace_since, r.pace_from, r.pace_months, 'The pace is the average net kept a month over'), r.net_worth == null ? 'Net worth needs month-end balances:' : r.growth_pct ? `Net worth includes an assumed ${r.growth_pct}% a year growth on assets.` : ''].filter(Boolean);
+  const parts = [HL.windowNote(HL.window(r, 'pace'), 'The pace is the average net kept a month over'), r.net_worth == null ? 'Net worth needs month-end balances:' : r.growth_pct ? `Net worth includes an assumed ${r.growth_pct}% a year growth on assets.` : ''].filter(Boolean);
   el.append(parts.join(' ')); if (r.net_worth == null) el.append(' ', Object.assign(document.createElement('a'), { href: '/settings#accounts', textContent: 'add them on Settings → Accounts' }), '.'); });
-const lmSince = () => { const g = dash.data('plan_suggestions'); return g.status === 'ok' ? g.data.find((x) => x.avg_since) : null; };
-dash.draw('lm-since', (el) => { const r = lmSince(); el.textContent = r ? HL.sinceNote(r.avg_since, r.avg_from, r.avg_months, 'The averages and the suggested plan use') : ''; });
-dash.draw('lm-avg-since', (el) => { const r = lmSince();   // the Average card has no suggested plan: its own, shorter line
-  el.textContent = r ? `Averages use the ${r.avg_months} budget month${r.avg_months === 1 ? '' : 's'} since ${r.avg_since} (${aheadMonth(r.avg_from)}), the household's new normal.` : ''; });
+const lmWin = () => { const g = dash.data('plan_suggestions'), r = g.status === 'ok' ? g.data[0] : null; return r ? HL.window(r, 'avg') : null; };   // every row has the one window
+dash.draw('lm-since', (el) => { el.textContent = HL.windowNote(lmWin(), 'The averages and the suggested plan use'); });
+dash.draw('lm-avg-since', (el) => { const w = lmWin();   // the Average card has no suggested plan: its own, shorter line, the window now first
+  el.textContent = (w && (w.since || w.sw) ? [`Averages use ${HL.windowMonths(w)}.`, HL.windowSwitch(w)].filter(Boolean).join(' ') : ''); });   // empty, the note takes no room (app.css)
+dash.draw('ef-since', (el) => { const g = dash.data('emergency_fund'), r = g.status === 'ok' ? g.data[g.data.length - 1] : null;   // the chart's latest outgo, said as the Emergency fund card says it
+  el.textContent = r ? HL.windowNote(HL.window(r, 'outgo'), 'The latest outgo is the average of') : ''; });
 dash.draw('ahead-facts', (el) => { el.replaceChildren(); const rows = ahead(); if (!rows.length) return; const r = rows.find((x) => x.h === 12) || rows[0];
   const add = (dt, dd) => { el.append(Object.assign(document.createElement('dt'), { textContent: dt }), Object.assign(document.createElement('dd'), { textContent: dd })); };
   add('Debt-free (mortgage excluded)', r.debt_free === r.m ? 'already' : r.debt_free ? aheadMonth(r.debt_free) : `no date yet: ${r.debt_free_open} ${r.debt_free_open === 1 ? 'debt has' : 'debts have'} no payoff date at the current payment`);
@@ -1491,7 +1498,7 @@ dash.draw('ahead-facts', (el) => { el.replaceChildren(); const rows = ahead(); i
   if (r.growth_pct) add('Growth assumed', `${r.growth_pct}% a year on assets, in the net worth above`); });
 dash.draw('ahead-inputs', (el) => { el.replaceChildren(); const rows = ahead(); if (!rows.length) return; const r0 = rows[0];
   const add = (dt, dd) => { el.append(Object.assign(document.createElement('dt'), { textContent: dt }), Object.assign(document.createElement('dd'), { textContent: dd })); };
-  add('The pace', `${aheadSigned(r0.pace)} a month, the average net of ${r0.pace_months} budget month${r0.pace_months === 1 ? '' : 's'} from ${aheadMonth(r0.pace_from)}`);   // the line under the table says when that is the new normal
+  add('The pace', `${aheadSigned(r0.pace)} a month, the average net of ${HL.windowMonths(HL.window(r0, 'pace'))}`);   // DS-WORD-3, as the line under the table says it
   add('3-month pace', `${aheadSigned(r0.pace_3)} a month`);
   add('Net worth now', r0.net_worth_now == null ? 'needs month-end balances (Settings → Accounts)' : HL.usd0(r0.net_worth_now));
   for (const r of rows) {
@@ -1988,7 +1995,7 @@ dash.draw('lm-ef', (el) => {
   add(`End of ${HL.fmtM(HL.parseM(r.m))}`, months1(r.months) + (target != null ? ` (target ${Number.isInteger(target) ? `${target} month${target === 1 ? '' : 's'}` : months1(target)})` : ''),
     (r.change != null ? (Math.abs(r.change) < 0.05 ? 'About the same as last month. ' : `${r.change >= 0 ? '+' : '−'}${months1(Math.abs(r.change))} since last month. `) : '') + (short ? `${months1(aim - shown)} short of the target.` : target == null ? 'No target set.' : 'At or above the target.'),
     target == null ? 'none' : r.months == null ? null : short ? 'off' : 'good', target == null ? ['Set one on Settings → Goals', '/settings#goals'] : null);
-  add('Emergency savings', HL.usd0(r.emergency), `in ${r.accounts} account${r.accounts === 1 ? '' : 's'}, over ${HL.usd0(r.outgo)} a month of outgo (the ${r.outgo_months}-month average${r.outgo_since ? `, since ${r.outgo_since}, the household's new normal` : ''})` + (r.unconfirmed ? `; ${r.unconfirmed} balance${r.unconfirmed === 1 ? '' : 's'} not yet confirmed` : ''));
+  add('Emergency savings', HL.usd0(r.emergency), `in ${r.accounts} account${r.accounts === 1 ? '' : 's'}, over ${HL.usd0(r.outgo)} a month of outgo (the average of ${HL.windowMonths(HL.window(r, 'outgo'))})` + (r.unconfirmed ? `; ${r.unconfirmed} balance${r.unconfirmed === 1 ? '' : 's'} not yet confirmed` : '') + (r.outgo_switch ? '. ' + HL.windowSwitch(HL.window(r, 'outgo')) : ''));
 });
 dash.draw('ef-lines', (el) => {   /* series 4: series 2 is Planned savings in the chart above (DS-CHART-4) */
   const g = HL.rd('emergency_fund'), G = dash.data('goals'); el.replaceChildren();

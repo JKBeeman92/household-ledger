@@ -31,7 +31,6 @@ var FMT = (function () {   // the household's locale and currency, as the server
     return e;
   }
   var flowHelp = {}; try { var fh = document.getElementById && document.getElementById("flow-help"); if (fh) flowHelp = JSON.parse(fh.textContent); } catch (e) {}
-  var hiddenKinds = []; try { var hk = document.getElementById && document.getElementById("hidden-kinds"); if (hk) hiddenKinds = JSON.parse(hk.textContent); } catch (e) {}   // event kinds hidden in Chart appearance
   var cats = {}; (function () { var dl = document.getElementById && document.getElementById("settings-categories"); if (dl) Array.prototype.forEach.call(dl.querySelectorAll("option"), function (o) { cats[o.value.toLowerCase()] = 1; }); })();
   function needRebuild(res) { var b = document.getElementById("rebuild-banner"); if (b && res.rebuild_needed) b.hidden = false; }
   function status(msg, bad) {
@@ -61,11 +60,11 @@ var FMT = (function () {   // the household's locale and currency, as the server
       if (kind === "goals" && f === "value" && isFinite(n)) { if (u.indexOf("share") === 0) return FMT.share(n); if (u.indexOf("usd") === 0) return FMT.money0(n); }
       if (kind === "accounts" && f === "escrow" && isFinite(n)) return FMT.money2(n);
       if (kind === "events" && f === "m" && /^\d{4}-\d{2}$/.test(String(v))) return FMT.month(String(v));
-      if (kind === "events" && f === "on_chart" && String(v) === "yes" && hiddenKinds.indexOf(String(row.kind || "")) >= 0) return "yes, hidden kind";   // as the grid macro says it
       return null;
     }
+    function dropOffer(tr) { if (tr.offerRow) { tr.offerRow.remove(); tr.offerRow = null; } }   // the new-normal offer's row (#236)
     function show(tr, row) {
-      tr.className = ""; tr.textContent = "";
+      dropOffer(tr); tr.className = ""; tr.textContent = "";
       fields.forEach(function (f) { var th = table.querySelector('th[data-sort="' + f + '"]'), at = { "data-f": f }, empty = row[f] == null || row[f] === "", s = empty ? null : shown(f, row); if (th && th.classList.contains("num")) at["class"] = "num"; if (empty) at["data-v"] = ""; else if (s != null) at["data-v"] = String(row[f]); tr.appendChild(el("td", at, empty ? "\u2014" : s != null ? s : String(row[f]))); });   // the stored value stays in data-v for the editor and the sort   // a missing figure is a dash, the stored value kept in data-v (DS-WORD-6)   // a figure column stays right-aligned (DS-TYPE-3)
       var td = el("td", { "class": "acts" });
       var what = whatOf(row);   // a button names its row to a screen reader (DS-A11Y-2)
@@ -76,7 +75,7 @@ var FMT = (function () {   // the household's locale and currency, as the server
     function rowOf(tr) { var r = {}; fields.forEach(function (f) { var td = tr.querySelector('td[data-f="' + f + '"]'); r[f] = td.hasAttribute("data-v") ? td.getAttribute("data-v") : td.textContent; }); return r; }   // data-v: the stored value behind a formatted figure
     function edit(tr, blank) {
       Array.prototype.forEach.call(document.querySelectorAll("tr.editing"), function (o) { if (o !== tr && o.cancelEdit) o.cancelEdit(); });   // one editor open at a time, so one primary Save (DS-BTN-1)
-      var row = blank ? {} : rowOf(tr); tr.className = "editing"; tr.textContent = "";
+      var row = blank ? {} : rowOf(tr); dropOffer(tr); tr.className = "editing"; tr.textContent = "";
       fields.forEach(function (f) {
         var td = el("td", { "data-f": f }), inp;
         if (f === "flow") {
@@ -126,16 +125,22 @@ var FMT = (function () {   // the household's locale and currency, as the server
       if (kind === "events") {   // #159: a move or a new family member is offered as the new normal, never chosen for the household; new or edited
         var kindSel = tr.querySelector('select[name="kind"]'), nnSel = tr.querySelector('select[name="new_normal"]');
         if (kindSel && nnSel) {   // a polite live region, described by the select from the start, so the offer is heard when it appears
-          var offer = el("div", { "class": "hint", id: "new-normal-hint", role: "status", "aria-live": "polite" }); nnSel.parentNode.insertBefore(offer, nnSel.nextSibling);
+          // in a full-width row of its own under the edit row (#236 review): New normal is the last column, off-screen on a phone
+          var offer = el("div", { "class": "hint", id: "new-normal-hint", role: "status", "aria-live": "polite" }), cell = el("td", { colspan: String(fields.length + 1) });
+          var offerTr = el("tr", { "class": "editing offer" }); cell.appendChild(offer); offerTr.appendChild(cell); offerTr.owner = tr;
+          tr.parentNode.insertBefore(offerTr, tr.nextSibling); tr.offerRow = offerTr;
           nnSel.setAttribute("aria-describedby", "new-normal-hint");
-          var offerNow = function () { var on = (kindSel.value === "family" || kindSel.value === "move") && nnSel.value !== "yes";
-            offer.textContent = on ? "If this month changed what a normal month costs, set New normal to yes: the pace, the emergency fund and the suggested plan will average from here once three months are loaded." : ""; };
+          var offerNow = function () { var on = (kindSel.value === "family" || kindSel.value === "move") && nnSel.value !== "yes"; offer.textContent = "";
+            if (!on) return;
+            var why = el("a", { href: "#events" }, "What New normal does");   // #events keeps this tab; the click opens the help under the table
+            why.onclick = function (e) { var d = document.getElementById("events-columns"); if (!d) return; e.preventDefault(); d.open = true; d.scrollIntoView({ block: "nearest" }); var su = d.querySelector("summary"); if (su) su.focus(); };
+            offer.appendChild(document.createTextNode("Did this change what a normal month costs? Set New normal to yes. ")); offer.appendChild(why); };
           kindSel.onchange = offerNow; nnSel.onchange = offerNow; offerNow();
         }
       }
       tr.cancelEdit = function () { cn.click(); };
       sv.onclick = function () { save(tr); };
-      cn.onclick = function () { if (tr.dataset.new) { var a = tr.closest("section, .panel, body").querySelector("[data-act=add]"); tr.remove(); if (a) a.focus(); } else { show(tr, row); back(tr); } };
+      cn.onclick = function () { if (tr.dataset.new) { var a = tr.closest("section, .panel, body").querySelector("[data-act=add]"); dropOffer(tr); tr.remove(); if (a) a.focus(); } else { show(tr, row); back(tr); } };
       tr.onkeydown = function (e) { if (e.key === "Enter" && e.target.tagName === "INPUT") { e.preventDefault(); save(tr); } else if (e.key === "Escape") cn.click(); };
       var first = tr.querySelector("input,select"); if (first) first.focus();
     }
@@ -183,14 +188,14 @@ var FMT = (function () {   // the household's locale and currency, as the server
         var idx = fields.indexOf(th.dataset.sort), dir = th.getAttribute("aria-sort") === "ascending" ? -1 : 1;
         table.querySelectorAll("th").forEach(function (o) { o.removeAttribute("aria-sort"); });
         th.setAttribute("aria-sort", dir === 1 ? "ascending" : "descending");
-        var trs = Array.prototype.slice.call(tbody.rows), val = function (tr) { var c = tr.cells[idx]; var i = c.querySelector("input,select"); return (i ? i.value : c.hasAttribute("data-v") ? c.getAttribute("data-v") : c.textContent).trim(); };   // data-v: the stored figure behind a formatted one
+        var trs = Array.prototype.slice.call(tbody.rows).filter(function (tr) { return !tr.owner; }), val = function (tr) { var c = tr.cells[idx]; var i = c.querySelector("input,select"); return (i ? i.value : c.hasAttribute("data-v") ? c.getAttribute("data-v") : c.textContent).trim(); };   // data-v: the stored figure behind a formatted one
         var num = trs.every(function (tr) { var v = val(tr); return v === "" || !isNaN(parseFloat(v)) && isFinite(v); });
         trs.sort(function (a, b) {
           var x = val(a), y = val(b);
           if (num) return dir * ((x === "" ? Infinity : parseFloat(x)) - (y === "" ? Infinity : parseFloat(y)) || 0);
           return dir * x.localeCompare(y, undefined, { sensitivity: "base" });
         });
-        trs.forEach(function (tr) { tbody.appendChild(tr); });
+        trs.forEach(function (tr) { tbody.appendChild(tr); if (tr.offerRow) tbody.appendChild(tr.offerRow); });   // an offer row stays under its edit row
       }
       if (btn) btn.onclick = go; else th.onclick = go;
     });
@@ -202,5 +207,37 @@ var FMT = (function () {   // the household's locale and currency, as the server
     // ?find=<item> (Close a month links a flagged item here, #107): open with the list filtered to it
     var find = kind === "mapping" && filter && new URLSearchParams(location.search).get("find");
     if (find) { filter.value = find; filter.oninput(); }
+  });
+})();
+/* Settings → Chart appearance → Not in the data: Delete without reloading the page, so focus stays with the list (DS-A11Y-5), as del()
+   above keeps it for the other lists: on the next row's Delete, else the one before, else (the list now empty, so its tab goes) the
+   first Chart appearance tab. While the request is in flight the button is aria-disabled, not disabled: a disabled button drops focus
+   to <body>. Without JavaScript the form posts and the page comes back on the tab. */
+(function () {
+  var table = document.getElementById("appearance-orphans-table"); if (!table) return;
+  function say(msg, bad) { var s = document.getElementById("rowstatus"); if (s) { s.textContent = msg; s.className = "rowstatus " + (bad ? "bad" : "ok"); } }
+  table.addEventListener("submit", function (e) {
+    var f = e.target, tr = f.closest("tr"), btn = f.querySelector("button");
+    if (!tr || !btn) return;
+    e.preventDefault();
+    if (f.dataset.busy) return;   // one request per row
+    f.dataset.busy = "1"; btn.setAttribute("aria-disabled", "true");
+    function again() { delete f.dataset.busy; btn.removeAttribute("aria-disabled"); btn.focus(); }
+    fetch(f.action, { method: "POST", body: new FormData(f), credentials: "same-origin", headers: { Accept: "application/json" } }).then(function (r) {
+      if (r.status === 401) { location.href = "/login?next=" + encodeURIComponent("/settings#appearance/orphans"); return null; }
+      return r.json().catch(function () { return {}; }).then(function (body) { return r.ok && body.ok ? body : { ok: false, message: body.detail || "server error " + r.status }; });
+    }).then(function (res) {
+      if (!res) return;
+      if (!res.ok) { again(); say("Not deleted: " + String(res.message).replace(/\.$/, "") + ".", true); return; }
+      var nx = tr.nextElementSibling || tr.previousElementSibling; tr.remove();
+      var tab = document.getElementById("st-appearance-orphans"), count = tab && tab.querySelector(".count");
+      if (count) count.textContent = String(table.tBodies[0].rows.length);
+      if (nx) { nx.querySelector("button").focus(); say(res.message, !res.deleted); return; }   // already gone: the row still goes, the status says so as the no-JS flash does
+      var strip = tab && tab.parentNode, panel = document.getElementById("sp-appearance-orphans");   // none left: the tab goes, as on a reload
+      if (tab) tab.remove(); if (panel) panel.remove();
+      var first = strip && strip.querySelector("[role=tab]");
+      if (first) { first.click(); first.focus(); }
+      say(res.message + " Nothing else is kept for names the data no longer has.", !res.deleted);
+    }).catch(function () { again(); say("Not deleted: could not reach the server.", true); });
   });
 })();

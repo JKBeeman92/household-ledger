@@ -95,7 +95,7 @@ at once as `settings.zip` ([Backups](#backups)), so moving to a new box is: unzi
 | `rules.json` | object; keys and types in [`app/schemas/rules.schema.json`](app/schemas/rules.schema.json) |
 | `household.json` | object; [`app/schemas/household.schema.json`](app/schemas/household.schema.json) |
 | `review.json` | list of `{"m", "order", "heading", "text"}`, one row per review section |
-| `appearance.json` | list of `{"dimension", "name", "color", "hidden"}` ([Chart colours and hidden names](#chart-colours-and-hidden-names)); `color` and `hidden` are optional |
+| `appearance.json` | list of `{"dimension", "name", "color", "hidden"}` ([Chart colours and hidden names](#chart-colours-and-hidden-names)); `color` and `hidden` are optional; an `event_kind` has no `hidden` (an older file's is turned into its events' `on_chart: false`) |
 
 [`examples/sample-household/`](examples/sample-household/) has a working copy of every file except `cpi_u.csv` (the shipped
 `pipeline/cpi_u.csv` is used when none is given) and `review.json`. Keep your seed directory out of public repos —
@@ -514,8 +514,8 @@ figure applies to every month, as the stated gross does. The `monthly` and `year
 
 "If income stopped tomorrow, how many months could we cover?" Coverage is the month-end balance of the asset accounts marked
 **Emergency** (Settings → Accounts; on by default for cash and savings, so a holiday fund can be switched off) divided by the average
-monthly outgo, living spend plus debt payments, over the trailing twelve budget months (or since the household's new normal, and it
-says so: [Before and after a life event](#before-and-after-a-life-event)). Total outgo, not a bare-bones budget: it is the
+monthly outgo, living spend plus debt payments, over the last 12 budget months (or since the household's new normal, and it
+says so: the averaging window in [Before and after a life event](#before-and-after-a-life-event), the same months the pace uses). Total outgo, not a bare-bones budget: it is the
 honest figure. The Last month tab gives it with its change since last month ("4.2 months (target 6)"), the Goals tab draws it month
 by month, and `emergency_months` on Settings → Goals sets the target. With no emergency account it shows "—" and says where to mark
 one. The `emergency_fund` dataset reaches the review and MCP.
@@ -664,9 +664,10 @@ runs in year mode with two more steps, and that month's review gets one more sec
 month and Quarter tabs and in the check-in's quarter step, answers at 3, 12 and 36 months from what the app already knows. Every
 figure is an estimate at the current pace, and "How it is worked out" lists each input, so any figure can be redone by hand.
 
-- **The pace** is the monthly net (income less living spend and debt payments), averaged over the last twelve budget months (or since
-  the household's new normal: [Before and after a life event](#before-and-after-a-life-event)); the last three months sit beside it,
-  so a change of direction shows.
+- **The pace** is the monthly net (income less living spend and debt payments), averaged over the last 12 budget months, this one
+  included (or since the household's new normal: the averaging window in [Before and after a life event](#before-and-after-a-life-event));
+  the last three months sit beside it, so a change of direction shows. The *Kept, at the pace* header names its window:
+  "(last 12 budget months)" or "(since Feb 2026)".
 - **Kept** is the pace × the months, plus the payments each debt frees from the month after its payoff estimate (listed on their own).
 - **Net worth** is today's (Net worth) plus what is kept, plus what the debt payments take off the balances (each debt paid down month
   by month at its payment and APR). There is no investment return unless the `assumed_growth_pct` rule sets a yearly % for asset
@@ -689,10 +690,19 @@ event against the event's own month and the months after it: 6 on each side by d
   before), and the categories **new since** the event: nothing spent on them in any loaded month before it, and first spent in the
   event's month or the two after it (childcare, a new utility), so a category that starts a year later is not put down to the event.
 - **The new normal.** Any event can be marked as the new normal (Settings → Life events, *New normal*: yes). It is always the
-  household's choice: nothing is marked for you, and a new `move` or `family` event only offers it. Once a marked event has three
-  budget months loaded, the averages that look back start from it rather than from the old normal: the look ahead's pace, the
-  emergency fund's outgo, and the Last month tab's category averages and suggested plan (its headline net still sets the month against
-  the twelve before). Each says "since *the event*". With fewer than three months, the window before it is kept. A short window holds
+  household's choice: nothing is marked for you, and a new `move` or `family` event only offers it. It moves **the averaging
+  window**, one rule for every average that looks back: the look ahead's pace, the emergency fund's outgo, the Last month tab's
+  category averages and suggested plan (its headline net still sets the month against the twelve before), the year in review and the
+  review. The window is the last 12 budget months, the latest one included, so every figure counts the same months:
+  - **Before the switch**, until six budget months *after* the event's month are loaded, the window stays the last 12, and each
+    figure says when it will move: "From Aug 2026 averages move to the new normal: Elanor is born (Feb 2026)".
+    A quarter right after a move or a birth is often full of one-off costs. A month not loaded does not count: it is still to come.
+  - **From the switch**, the window is the event's own month and every loaded month after it: "the 7 budget months since Elanor is
+    born (Feb 2026), the household's new normal". With two marked events, the latest that has switched starts the window.
+  - **Twelve months after the event**, everything is back to the plain last 12 budget months and the since-notes go: by then the last
+    12 are all after it, unless a month is missing.
+
+  The before-and-after card's own 3, 6 and 12 months are separate: they compare the two sides and do not move the window. A short window holds
   a yearly bill at its full size: a category paid once a year (insurance, a licence) reads high there until twelve months have passed,
   so check its suggested plan before taking it (the `plan_keep_categories` rule's categories, Insurance among them by default, keep
   their plan).
@@ -757,7 +767,7 @@ coloured by, holding only the names your data has:
 | People | People: the earner and payer stacks |
 | Debts | Position: the Debts timeline |
 | Account types | Position: the stacks under net worth (`cash`, `owed: card`, …) |
-| Life-event kinds | the life-event markers on Overview and Paycheck source |
+| Life-event kinds | the life-event markers on Overview and Paycheck source (a colour only: see below) |
 
 - **Colour**: a palette slot, `series-1` to `series-8`, which follows the brand kit by day and by night, or a fixed colour (hex, `rgb()`,
   `hsl()`, `oklch()`), the same in both. Blank keeps palette order, as before: an unassigned name takes the next slot no other name of
@@ -766,7 +776,9 @@ coloured by, holding only the names your data has:
   names the mode. Nothing is refused for how it looks.
 - **Hidden** takes a name out of its charts' bars, lines and legend, for everyone. It is display only: totals, tooltips' totals, net
   lines, tables, the review and the reconciliation still count it. A chart with hidden names says so ("2 hidden · show"); **show**
-  reveals them on that chart for that viewer only, remembered in the browser like the period filter.
+  reveals them on that chart for that viewer only, remembered in the browser like the period filter. Life-event kinds have no Hidden
+  box: an event leaves the charts by its own **On the chart** switch ([Life events on the timeline](#life-events-on-the-timeline)),
+  and `appearance.json` refuses `"hidden": true` on an `event_kind` (an older one in a seed directory or `settings.zip` is converted).
 - No rebuild: the dashboard picks a change up on its next load. The pipeline never reads it. A rename of a category or canonical item
   carries its colour and switch. A row whose name has left the data is listed under **Not in the data**, with Delete.
 - Command line: `python -m app.admin set-appearance FILE` replaces the table from an `appearance.json`, `export appearance` prints it.
@@ -790,10 +802,10 @@ and optionally its kind and person). Each is a dotted marker on **Income against
   on the chart"), the review, the check-in and MCP, with no marker; for example "Started a new budget method". It is display only and
   travels with the event (`"on_chart": false` in `events.json`, `settings.zip`, a seed directory and `set-events`); the pipeline passes
   it through to the `events` dataset. It is a pipeline input like the rest of the event, so the dashboard shows a change after a rebuild.
-- **How the switches combine.** An event is drawn only when it is on the chart *and* its kind is not hidden in Chart appearance (or you
-  pressed that chart's "show"). "show" reveals hidden kinds, never an event switched off the chart, and the "N hidden" note counts
-  hidden kinds only. No total, table or reconciliation changes either way. Settings → Life events marks an event of a hidden kind
-  "yes, hidden kind" in its On the chart column, and the list under the chart says "hidden kind": the same words on both pages.
+- **Two ways, one each.** **On the chart** is the household's switch: an event switched off has no marker for anyone. The **chips**
+  are your view: they narrow the markers and the list on your screen only. A kind has a colour in Chart appearance and no hide switch
+  (#235), so no "N hidden · show" counts life events. No total, table or reconciliation changes either way. An `appearance.json` from
+  before 0.9.0 that hid a kind seeds as that kind's events switched off the chart, keeping its colour.
 - **Coming up.** When the period reaches the last loaded month, the chart ends in a **Coming up** strip: the next 12 months of the
   `coming_up` dataset (payoffs, yearly bills, tax deadlines, planned purchases and life events dated later), drawn dotted because they
   have not happened, never as markers off the end of the axis. A life event in it follows the same switches and chips. The **Coming
