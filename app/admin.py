@@ -3,6 +3,7 @@
 
 Each command calls the function the Settings page calls, in one transaction, so validation and error messages are the same. Shell access
 to the container already means full control (it holds DATABASE_URL), so this adds no remote surface; API tokens stay read-only.
+`new-token` (#248) prints the token, and nothing else, on stdout; every message goes to stderr, and the token is never logged.
 
 Exit codes: 0 done; 1 refused (the validation message is printed) or a rebuild that failed or does not reconcile; 2 usage; 75 a rebuild is
 already running (EX_TEMPFAIL: try again). Every write is logged as one `ledger.admin` line naming the command and the OS user; the
@@ -15,6 +16,7 @@ import psycopg
 from psycopg.rows import dict_row
 
 EX_TEMPFAIL = 75
+SCOPE_NAMES = ("read", "read+review")   # app.auth.SCOPES; spelled here so --help needs no app import (tests check they agree)
 log = logging.getLogger("ledger.admin")
 SETTERS = {"import-mapping": "mapping", "set-rules": "rules", "set-events": "events", "set-goals": "goals", "set-cpi": "cpi", "set-household": "household",
            "set-accounts": "accounts", "set-balances": "balances", "set-appearance": "appearance"}   # set-appearance: chart colours and hidden names (#132)   # set-balances adds or corrects month-ends (account,YYYY-MM,amount); it never deletes
@@ -376,6 +378,74 @@ def quarter_cmd(which: str | None) -> int:
     return 0
 
 
+def known_owner(conn, email: str) -> str | None:
+    """The owner email as this install has seen it, or None. The page's owner is always the signed-in editor; there is no table of
+    users, so from a shell the closest check is: an editor with a sign-in that has not expired, someone who owns a live token (the
+    group re-check revokes a demoted editor's tokens), or, with AUTH_DISABLED, the local developer. Matched without regard to case;
+    the spelling returned is the one sign-in recorded, so the token is listed on that editor's own Settings → API tokens page."""
+    from app import auth
+    from app.config import settings
+    want = email.strip().lower()
+    if settings.auth_disabled and want == auth.DEV_USER["email"].lower():
+        return auth.DEV_USER["email"]
+    for r in conn.execute("SELECT email, groups FROM auth_sessions WHERE lower(email)=%s AND expires_at > now() AND groups IS NOT NULL "
+                          "ORDER BY created_at DESC", (want,)).fetchall():
+        if auth.is_editor(r["groups"]):
+            return r["email"]
+    r = conn.execute("SELECT owner_email FROM api_tokens WHERE lower(owner_email)=%s AND revoked_at IS NULL ORDER BY created_at DESC LIMIT 1", (want,)).fetchone()
+    return r["owner_email"] if r else None
+
+
+def tokens_cmd(a) -> int:
+    """`new-token NAME --owner EMAIL [--scope S]`, `list-tokens [--owner EMAIL]`, `revoke-token NAME|--id ID [--owner EMAIL]` (#248):
+    Settings → API tokens from a shell, through the page's own functions. new-token writes the raw token alone to stdout."""
+    from app.routes import tokens
+    with _connect() as conn:
+        if a.cmd == "list-tokens":
+            conn.execute("SET TRANSACTION READ ONLY")
+            owner = (known_owner(conn, a.owner) or a.owner) if a.owner else None
+            rows = tokens.live(conn, owner)
+            conn.rollback()
+            print("id\tname\tscope\towner\tcreated\tlast used")
+            for t in rows:
+                print(f"{t['id']}\t{t['name']}\t{t['scope']}\t{t['owner_email']}\t{t['created_at']:%Y-%m-%d %H:%M}\t"
+                      + (f"{t['last_used_at']:%Y-%m-%d %H:%M}" if t["last_used_at"] else "never"))
+            if not rows:
+                print("No live API tokens" + (f" for {a.owner}." if a.owner else "."), file=sys.stderr)
+            return 0
+        if a.cmd == "new-token":
+            try:
+                owner = known_owner(conn, a.owner)
+                if owner is None:
+                    raise ValueError(f"Not created — {a.owner.strip()} is not an editor this install knows: no unexpired editor sign-in "
+                                     "and no live token. Sign in once as that editor, or give the email of one who has.")
+                name, raw = tokens.create(conn, a.name, a.scope, owner)
+                conn.commit()
+            except ValueError as e:
+                conn.rollback(); print(e, file=sys.stderr); return 1
+            log.info("new-token by %s (cli): %s (%s) for %s", _who(), name, a.scope, owner)
+            sys.stdout.write(raw + "\n"); sys.stdout.flush()
+            print(f"Created {name} ({a.scope}) for {owner}. Copy it now: it is not shown again.", file=sys.stderr)
+            return 0
+        owner = (known_owner(conn, a.owner) or a.owner) if a.owner else None
+        if a.id is not None:
+            ids = [a.id]
+        else:
+            ids = [t["id"] for t in tokens.live(conn, owner) if t["name"] == tokens.clean_name(a.name)]
+            if len(ids) > 1:
+                conn.rollback()
+                print(f"Not revoked — {len(ids)} live tokens are named {a.name}: give one with --id (ids {', '.join(map(str, ids))}; "
+                      "see list-tokens).", file=sys.stderr)
+                return 1
+        name = tokens.revoke(conn, ids[0], owner) if ids else None
+        if not name:
+            conn.rollback(); print("No such token", file=sys.stderr); return 1
+        conn.commit()
+    log.info("revoke-token by %s (cli): %s (id %s)", _who(), name, ids[0])
+    print(f"Revoked {name}. Requests with it now get 401.")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="python -m app.admin", description=__doc__.split("\n\n")[0])
     sub = p.add_subparsers(dest="cmd", required=True, metavar="command")
@@ -454,6 +524,14 @@ def main(argv: list[str] | None = None) -> int:
     x = tsub.add_parser("outcome", help="the yearly withholding check: tax year YEAR came out as a refund or a bill of AMOUNT")
     x.add_argument("year"); x.add_argument("kind", choices=["refund", "owed"]); x.add_argument("amount"); x.add_argument("--note", default="")
     x = tsub.add_parser("forget-outcome", help="delete tax year YEAR's outcome"); x.add_argument("year")
+    sp = sub.add_parser("new-token", help="create an API token, as Settings → API tokens does; prints the token alone on stdout, once")
+    sp.add_argument("name"); sp.add_argument("--owner", required=True, help="the email of an editor this install knows: the token is theirs, listed and revocable on their page")
+    sp.add_argument("--scope", default="read", help=f"{' or '.join(SCOPE_NAMES)} (default read)")
+    sp = sub.add_parser("list-tokens", help="the live API tokens (never the tokens themselves), everyone's or --owner's; read only")
+    sp.add_argument("--owner")
+    sp = sub.add_parser("revoke-token", help="revoke a live API token by its name (or --id); requests with it then get 401")
+    g = sp.add_mutually_exclusive_group(required=True); g.add_argument("name", nargs="?"); g.add_argument("--id", type=int)
+    sp.add_argument("--owner", help="only this editor's tokens")
     sub.add_parser("preview-mapping-migration", help="before upgrading to 0.5.0: print what migration 0133 would change in the item mapping "
                                                      "(nothing is changed; run it against a copy of the 0.4.x database)")
     a = p.parse_args(argv)
@@ -477,6 +555,8 @@ def main(argv: list[str] | None = None) -> int:
             return _write(a.cmd, renames.move_canonical, a.name, a.category)
         fn = renames.rename_category if a.cmd == "rename-category" else renames.rename_canonical
         return _write(a.cmd, fn, a.old, a.new, f"{_who()} (cli)")
+    if a.cmd in ("new-token", "list-tokens", "revoke-token"):
+        return tokens_cmd(a)
     if a.cmd == "preview-mapping-migration":
         return preview_mapping_migration()
     if a.cmd == "checkin":
