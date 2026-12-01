@@ -24,10 +24,7 @@ from psycopg.types.json import Jsonb
 
 router = APIRouter()
 KIND_LABEL = {"transactions": "Transactions", "budget_items": "Budget"}
-TXN_LABELS = {"date": "Date", "amount": "Amount (one signed column)", "debit": "Debit / money out", "credit": "Credit / money in",
-              "type": "Type (income or expense)", "merchant": "Merchant / payee", "account": "Account", "note": "Note / memo",
-              "group": "Group (budget category)", "item": "Item (budget line)"}
-BUDGET_LABELS = {"group": "Group (budget category)", "item": "Item (budget line)", "planned": "Planned", "spent": "Spent / actual"}
+TXN_LABELS, BUDGET_LABELS = src.TXN_LABELS, src.BUDGET_LABELS   # one wording for the labels and the errors
 
 
 def stash(conn, files: list[tuple[str, bytes]], by: str) -> str:

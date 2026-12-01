@@ -67,6 +67,7 @@ def test_deleting_a_profile_asks_first_sits_apart_from_save_and_names_it(client,
     assert "/delete" not in save_form   # Delete is no longer a formaction beside Save
     m = re.search(r'<form method="post" action="(/settings/sources/\d+/delete)" id="src-1-delete" data-confirm="Delete the profile “Tally”\?', panel)
     assert m, panel
+    assert '<button class="btn" type="submit">Delete Tally</button>' in panel   # the visible text is the name (WCAG 2.5.3, DS-A11Y-2)
     r = client.post(m.group(1), follow_redirects=True)
     assert "Deleted the profile “Tally”." in r.text
 
@@ -78,13 +79,31 @@ def test_a_profile_error_is_marked_on_its_field_and_the_banner_links_to_it(clien
     batch = upload_pair(client, TXN.read_bytes(), BUD.read_bytes())
     f = form_for(bree_profile(), pending_of(batch)); f["b_col_spent"] = ""
     page = client.post(f"/upload/map/{batch}", data=f).text
-    assert re.search(r'<select id="b_col_spent" name="b_col_spent" aria-invalid="true" aria-describedby="b_col_spent-err" autofocus>', page), page[:2000]
+    assert re.search(r'<select id="b_col_spent" name="b_col_spent" aria-invalid="true" aria-describedby="b_col_spent-err">', page), page[:2000]
     assert '<p class="err" id="b_col_spent-err">Choose a column.</p>' in page
-    assert 'Not saved: budget: choose a column for spent. <a href="#b_col_spent">Go to the field to fix</a>.' in page
+    # the banner takes focus, so the next Tab is its link to the field (a focused field below the fold is not seen)
+    assert ('<p class="flash bad" role="alert" id="map-error" tabindex="-1" autofocus>Not saved: choose the Spent / actual column of the budget file.'
+            ' <a href="#b_col_spent">Go to the field to fix</a>.') in page
+    assert "autofocus" not in page[page.index("</p>", page.index('id="map-error"')):]
     assert page.count('aria-invalid="true"') == 1
     f = form_for(bree_profile(), pending_of(batch)); f["t_col_date"] = "No Such Column"
     page = client.post(f"/upload/map/{batch}", data=f).text
-    assert 'aria-describedby="t_col_date-err" autofocus' in page and "“No Such Column” is not a column of this file." in page
+    assert 'aria-describedby="t_col_date-err"' in page and "“No Such Column” is not a column of this file." in page
+
+
+def test_every_problem_in_both_sections_is_marked_at_once(client, reset_db):
+    from test_sources import BUD, TXN, bree_profile, form_for, pending_of, upload_pair
+    reset_db()
+    batch = upload_pair(client, TXN.read_bytes(), BUD.read_bytes())
+    f = form_for(bree_profile(), pending_of(batch))
+    f.update(t_col_date="", t_col_group="", t_amount_mode="split", t_col_debit="", t_col_credit="", t_col_amount="", b_col_planned="")
+    page = client.post(f"/upload/map/{batch}", data=f).text
+    for fid in ("t_col_date", "t_col_group", "t_col_debit", "t_col_credit", "b_col_planned"):
+        assert f'aria-describedby="{fid}-err"' in page, fid
+    assert page.count('aria-invalid="true"') == 5
+    assert ("Not saved: choose the Date and Group (budget category) columns of the transactions file; choose a Debit / money out "
+            "or Credit / money in column (or both) of the transactions file; choose the Planned column of the budget file.") in page
+    assert "(5 fields are marked)" in page and '<a href="#t_col_date">' in page
 
 
 def test_profile_errors_name_their_fields():
@@ -92,11 +111,11 @@ def test_profile_errors_name_their_fields():
     try:
         src.validate_profile({"name": "x", "transactions": {"columns": {"group": "G", "item": "I"}}, "budget": {"columns": {}}})
     except src.ProfileError as e:
-        assert e.fields == {"transactions.date": "Choose a column."}
+        assert e.fields["transactions.date"] == "Choose a column." and {"budget.spent", "transactions.amount"} <= set(e.fields)   # all at once
     try:
         src.validate_profile({"name": " "})
     except src.ProfileError as e:
-        assert e.fields == {"name": "Give the source a name."}
+        assert e.fields["name"] == "Give the source a name." and str(e).startswith("give the source a name; ")
 
 
 def test_discarding_staged_files_asks_first_and_the_batch_method_is_folded():

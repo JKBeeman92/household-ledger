@@ -79,7 +79,7 @@ def test_profile_errors_name_what_is_wrong():
     try:
         src.validate_profile(missing); raise AssertionError("expected a ProfileError")
     except src.ProfileError as e:
-        assert "spent" in str(e)
+        assert "Spent / actual" in str(e)
 
 
 def test_signed_and_type_layouts():

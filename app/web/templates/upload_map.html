@@ -3,7 +3,7 @@
 {% block content %}
 {% set spec = plan.spec %}
 {% set bad = bad if bad is defined and bad else {} %}{% set first_bad = (bad|list|first) if bad else none %}
-{% macro inv(fid) %}{% if fid in bad %} aria-invalid="true" aria-describedby="{{ fid }}-err"{% if fid == first_bad %} autofocus{% endif %}{% endif %}{% endmacro %}
+{% macro inv(fid) %}{% if fid in bad %} aria-invalid="true" aria-describedby="{{ fid }}-err"{% endif %}{% endmacro %}
 {% macro errline(fid) %}{% if fid in bad %}<p class="err" id="{{ fid }}-err">{{ bad[fid] }}</p>{% endif %}{% endmacro %}
 {% macro v(name, default) %}{{ form.get(name) if form is defined and form and form.get(name) is not none else default }}{% endmacro %}
 {% macro colsel(prefix, field, label, headers, current) %}
@@ -19,7 +19,7 @@
 <p class="muted measure">These files are not in a format the ledger reads as it is (the internal format, or EveryDollar's exports), so tell it once how to read them: a <strong>source profile</strong>, kept on <a href="/settings/sources">Sources</a> (linked from Settings). The guesses below come from the
 column names{% if plan.profile_id %} and the saved profile <strong>{{ spec.name }}</strong>, which recognises these headers{% endif %}. Nothing is stored
 until you confirm. The files are kept exactly as uploaded, so a profile corrected later is re-applied without uploading again.</p>
-{% if error %}<p class="flash bad" role="alert" id="map-error">Not saved: {{ error|trim|trim(".") }}.{% if first_bad %} <a href="#{{ first_bad }}">Go to the field to fix</a>{% if bad|length > 1 %} ({{ bad|length }} fields are marked){% endif %}.{% endif %}</p>{% endif %}
+{% if error %}<p class="flash bad" role="alert" id="map-error" tabindex="-1" autofocus>Not saved: {{ error|trim|trim(".") }}.{% if first_bad %} <a href="#{{ first_bad }}">Go to the field to fix</a>{% if bad|length > 1 %} ({{ bad|length }} fields are marked){% endif %}.{% endif %}</p>{% endif %}
 
 <form method="post" action="/upload/map/{{ batch }}">{{ csrf_field(request) }}
 {% for f in plan.files %}
