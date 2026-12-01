@@ -56,7 +56,7 @@ RULES = {
   # turns the check off (the window: the evidence; the quiet share: only that part), unlike the other rules, where null keeps the
   # default ----
   "pass_through_multiple": 5,
-  "pass_through_income_share": 0.10,
+  "pass_through_income_share": 1.0,      # more than a month of the household's usual income; lower it to catch smaller sums (a group gift)
   "pass_through_floor": 250,
   "pass_through_quiet_share": 0.01,
   "pass_through_window": 3,
@@ -193,10 +193,12 @@ with open("ledger.csv","w",newline="") as f:
 #      the same months, of income as the ledger counts it: Flow income, not transfers or plugs), and more than pass_through_floor.
 # Money held for someone else in practice goes through an envelope kept for it, normally empty. A refund on an item whose usual
 # month is over the quiet share (a returned appliance on Household Supplies, a large refund on Eating Out) stays out by it; one
-# on an item that is usually empty (a yearly bill refunded) or small beside the income (a subscription envelope) is listed.
+# over the income share on an item that is usually empty (a yearly bill refunded) or small beside the income (a subscription
+# envelope) is listed.
 # The known trade-off: money held for someone else that passes through an envelope the household also uses regularly (gift
-# money in a Gifts envelope) is missed. The sinking-fund kind of inflow (a few hundred dollars back into a fund) stays out
-# because it is small beside the household's income.
+# money in a Gifts envelope) is missed. The sinking-fund kind of inflow (a one-off deposit into a fund or project envelope that
+# is usually empty, up to about half a month's income on a real back catalogue) stays out because it is under a month of the
+# household's income, the default share; so does a smaller sum held for someone else (a group gift), unless the share is lowered.
 # What went back out is evidence, shown with the finding and never a condition: the item's outflows in the pass_through_window budget
 # months after, counting in each only what is above the usual month. Money handed over by a transfer never shows there.
 # Items already excluded never reach here.

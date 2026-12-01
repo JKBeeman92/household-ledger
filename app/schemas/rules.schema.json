@@ -77,8 +77,8 @@
       "description": "Money held for someone else (#107): a month's net inflow on an expense or debt item counts when it is more than this many times the item's usual month (its median absolute monthly net over the trailing 12 budget months), so only items that are usually quiet are looked at. Default 5. Empty (null) turns the check off."
     },
     "pass_through_income_share": {
-      "type": ["number", "null"], "minimum": 0, "maximum": 1,
-      "description": "Money held for someone else (#107): the inflow must also be more than this share of the household's usual monthly income (its median over the same 12 budget months), so it is large for this household. Default 0.10. 0 leaves only pass_through_floor. Empty (null) turns the check off."
+      "type": ["number", "null"], "minimum": 0, "maximum": 5,
+      "description": "Money held for someone else (#107): the inflow must also be more than this share of the household's usual monthly income (its median over the same 12 budget months), so it is large for this household. Default 1.0: more than a month of that income, so a one-off deposit into a sinking fund or project envelope stays out. Lower it (0.1 is a tenth) to catch smaller sums, such as a group gift. At most 5 (five months of income), so a percentage typed as a whole number (10 for 10%) is caught. 0 leaves only pass_through_floor. Empty (null) turns the check off."
     },
     "pass_through_floor": {
       "type": ["number", "null"], "minimum": 0,

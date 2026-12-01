@@ -1,22 +1,24 @@
 Group,Item,Type,Date,Merchant,Account,Amount,Note
 Housing,Rent,Expense,03/01/2026,Bywater Property Co,Bywater Checking,-1525.00,
-Other,Venmo Pass-Through,Income,03/02/2026,Venmo,Bywater Checking,160.00,"cabin weekend, a share"
+Other,Venmo Pass-Through,Income,03/02/2026,Venmo,Bywater Checking,1200.00,"Brandy Hall reunion, a share"
 Income,Sam Contract Income,Income,03/03/2026,Gaffer's Garden Works,Bywater Checking,1445.55,
 Savings,Emergency Fund,Expense,03/04/2026,Green Hills Credit Union,Bywater Checking,-300.00,
 Transportation,Fuel,Expense,03/04/2026,Shire Fuel Stop,Bywater Checking,-54.97,
 Other,Venmo Pass-Through,Expense,03/04/2026,Venmo,Bywater Checking,-51.51,dinner split
+Other,Venmo Pass-Through,Income,03/04/2026,Venmo,Bywater Checking,1200.00,"Brandy Hall reunion, a share"
 Giving,Charity,Expense,03/05/2026,Bywater Parish Alms,Bywater Checking,-380.00,
 Utilities,Internet,Expense,03/06/2026,Hobbit Hole Fibre,Bywater Checking,-65.00,
 Personal,Rosie Fun Money,Expense,03/06/2026,Westfarthing Mail Order,Bywater Checking,-57.86,
-Other,Venmo Pass-Through,Income,03/06/2026,Venmo,Bywater Checking,160.00,"cabin weekend, a share"
-Other,Venmo Pass-Through,Income,03/07/2026,Venmo,Bywater Checking,160.00,"cabin weekend, a share"
+Other,Venmo Pass-Through,Income,03/06/2026,Venmo,Bywater Checking,1200.00,"Brandy Hall reunion, a share"
+Other,Venmo Pass-Through,Income,03/07/2026,Venmo,Bywater Checking,1200.00,"Brandy Hall reunion, a share"
 Transportation,Cart Registration,Expense,03/08/2026,Shire Cart Office,Bywater Checking,-186.00,the yearly bill
 Food,Eating Out,Expense,03/09/2026,Michel Delving Kitchen,Bywater Checking,-58.62,
 Health,Medicine,Expense,03/09/2026,Healing Hands Apothecary,Bywater Checking,-49.60,
 Insurance,Renters Insurance,Expense,03/09/2026,Brandybuck Mutual,Bywater Checking,-22.00,
 Income,Sam Contract Income,Income,03/09/2026,Sackville Estates,Bywater Checking,674.60,
+Other,Venmo Pass-Through,Income,03/09/2026,Venmo,Bywater Checking,1200.00,"Brandy Hall reunion, a share"
 Subscriptions,Streaming,Expense,03/10/2026,Bywater Songbook,Bywater Checking,-14.86,
-Other,Venmo Pass-Through,Income,03/10/2026,Venmo,Bywater Checking,160.00,"cabin weekend, a share"
+Other,Venmo Pass-Through,Income,03/10/2026,Venmo,Bywater Checking,1200.00,"Brandy Hall reunion, a share"
 Personal,Rosie Fun Money,Expense,03/11/2026,Tea and Biscuits Cafe,Bywater Checking,-35.23,
 Insurance,Car Insurance,Expense,03/12/2026,Brandybuck Mutual,Bywater Checking,-118.00,
 Household,Household Supplies,Expense,03/12/2026,Tuckborough Timber,Bywater Checking,-38.26,
@@ -24,11 +26,13 @@ Food,Groceries,Expense,03/13/2026,Farmer Maggot's Farm Stand,Bywater Checking,-7
 Household,Household Supplies,Expense,03/13/2026,Michel Delving Emporium,Bywater Checking,-45.36,
 Income,Rosie Paycheck,Income,03/13/2026,HOBBITON MILL PAYROLL,Bywater Checking,1960.00,
 Personal,Sam Fun Money,Expense,03/13/2026,Westfarthing Mail Order,Bywater Checking,-36.04,
+Other,Venmo Pass-Through,Income,03/13/2026,Venmo,Bywater Checking,1200.00,"Brandy Hall reunion, a share"
 Baby,Baby Things,Expense,03/14/2026,Bywater Babywear,Bywater Checking,-168.15,
 Transportation,Car Maintenance,Expense,03/15/2026,Gamgee & Sons Garage,Bywater Checking,-159.52,
 Food,Groceries,Expense,03/15/2026,Farmer Maggot's Farm Stand,Bywater Checking,-63.19,
 Debt,Student Loan,Expense,03/15/2026,Lembas Loan Servicing,Bywater Checking,-275.00,
 Food,Groceries,Expense,03/16/2026,Overhill Greengrocer,Bywater Checking,-81.38,
+Other,Venmo Pass-Through,Income,03/16/2026,Venmo,Bywater Checking,1200.00,"Brandy Hall reunion, a share"
 Food,Eating Out,Expense,03/17/2026,Prancing Pony Takeaway,Bywater Checking,-52.66,
 Food,Eating Out,Expense,03/17/2026,Prancing Pony Takeaway,Bywater Checking,-49.05,
 Personal,Sam Fun Money,Expense,03/17/2026,Westfarthing Mail Order,Bywater Checking,-69.32,
