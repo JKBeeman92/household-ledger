@@ -14,6 +14,12 @@ updates:
         patterns: ["*"]
         exclude-patterns: [fastapi, uvicorn, python-multipart, httpx]
         update-types: [minor, patch]
+    ignore:
+      # babel 2.19.0 drops digit grouping for fr-CH and de-CH: its locale data makes the group symbol an ASCII apostrophe, which
+      # the number-pattern parser reads as a quote, so 1'234'568 prints as 1234568 (tests/test_formatting.py). Only that release
+      # is held back, so a fixed 2.19.x is still offered.
+      - dependency-name: babel
+        versions: ["2.19.0"]
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly, day: monday }
