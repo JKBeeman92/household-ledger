@@ -218,7 +218,7 @@ def test_no_line_comment_swallows_code_on_the_dashboard():
     assert not bad, bad[:3]
 
 
-def test_nothing_a_page_runs_on_load_scrolls_the_page_away_from_its_fragment():
+def test_nothing_the_shell_runs_on_load_scrolls_the_page_away_from_its_fragment():
     """DS-NAV-6 (#207): the shell brings the current header tab into view by scrolling the tab row sideways, never with
     scrollIntoView, which also moved the page back to the top bar on a phone and lost every #fragment link."""
     base = (WEB / "templates" / "base.html").read_text(encoding="utf-8")

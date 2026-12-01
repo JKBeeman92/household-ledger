@@ -166,9 +166,10 @@ out falls back. Ids: `dashboard check-in close-month reviews settings day night 
 - **DS-NAV-4** Tabs within a page keep their place in the URL hash, and follow the ARIA tab pattern.
 - **DS-NAV-5** A selected tab looks the same wherever tabs appear: the accent ground with `--on-accent` text for tabs inside
   a page; the cut tab for the header.
-- **DS-NAV-6** A link or a form sent to a `#fragment` lands there, at a phone's width as at a desk's: nothing a page runs on
-  load scrolls the page itself (bringing the current header tab into view scrolls only the tab row, sideways). A form sent to
-  a fragment gives every outcome it can show that id, the result and the reason there is none.
+- **DS-NAV-6** A link or a form sent to a `#fragment` lands there, at a phone's width as at a desk's. Nothing the shell runs
+  on load moves the page (bringing the current header tab into view scrolls only the tab row, sideways). A page scrolls on
+  load only to what its URL names: the `#fragment`, or the `?focus` row or rejected field a save returned to. A form sent to a
+  fragment gives every outcome it can show that id, the result and the reason there is none.
 
 ### Controls
 
