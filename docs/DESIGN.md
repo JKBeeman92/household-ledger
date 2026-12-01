@@ -188,6 +188,10 @@ out falls back. Ids: `dashboard check-in close-month reviews settings day night 
   *No goal set*, and the amount beside it (*$630 short*, *over the cap*) is plain text, not a second pill.
 - **DS-FLASH-1** After a save, a flash at the top of the page says what was saved, in the past tense, and the page returns to
   where the person was.
+- **DS-FLASH-2** A flash opens with a stamp that gives its verdict in a word (DS-COLOR-4): *Done* for `ok`, *Check* for `warn`,
+  *Not done* for `bad`. `base.html` adds the stamp from the kind, so a route writes only the sentence. An action that happened but
+  wants a look (a rebuild already running, a value saved with a caveat) is `warn`, never `bad`. A message the Settings grid writes
+  under its rows has no stamp, so its first words carry the verdict: *Saved*, *Row not saved:*, *Row not deleted:*.
 
 ### Charts
 

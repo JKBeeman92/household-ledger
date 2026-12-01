@@ -18,7 +18,7 @@ var FMT = (function () {   // the household's locale and currency, as the server
     Object.keys(fields).forEach(function (k) { fd.append(k, fields[k] == null ? "" : fields[k]); });
     return fetch(url, { method: "POST", body: fd, credentials: "same-origin" }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (body) {
-        if (r.status === 401) { location.href = "/login?next=" + encodeURIComponent("/settings"); return { ok: false, errors: { _: "Signed out: sending you to sign in." } }; }
+        if (r.status === 401) { location.href = "/login?next=" + encodeURIComponent("/settings"); return { ok: false, errors: { _: "you are signed out; sending you to sign in." } }; }
         if (!r.ok && !body.errors && body.deleted === undefined) return { ok: false, errors: { _: body.detail || "server error " + r.status } };
         return body;
       });
@@ -158,7 +158,7 @@ var FMT = (function () {   // the household's locale and currency, as the server
         var errs = res.errors || {}, first = true, fieldErr = false;
         Object.keys(errs).forEach(function (f) {
           var td = tr.querySelector('td[data-f="' + f + '"]');
-          if (!td) { status(errs[f], true); return; }
+          if (!td) { status("Row not saved: " + errs[f], true); return; }
           fieldErr = true; td.querySelector(".err").textContent = errs[f]; var i = td.querySelector("input,select"); i.setAttribute("aria-invalid", "true");
           if (first) { i.focus(); first = false; }
         });
@@ -170,7 +170,7 @@ var FMT = (function () {   // the household's locale and currency, as the server
       post("/settings/" + kind + "/row/delete", origOf(tr)).then(function (res) {
         if (res.ok) { var nx = tr.nextElementSibling || tr.previousElementSibling, add = tr.closest("section, .panel, body").querySelector("[data-act=add]"); tr.remove();
           /* focus stays with the list (DS-A11Y-5): the neighbour's Edit, else its first field when it is being edited, else Add */
-          var to = nx && (nx.querySelector("[data-act=edit]") || nx.querySelector("input,select,button")); if (to) to.focus(); else if (add) add.focus(); status("Row deleted. The dashboard shows it after a rebuild.", false); needRebuild(res); } else status((res.errors && res.errors._) || "Row not deleted (already gone? reload the page).", true);
+          var to = nx && (nx.querySelector("[data-act=edit]") || nx.querySelector("input,select,button")); if (to) to.focus(); else if (add) add.focus(); status("Row deleted. The dashboard shows it after a rebuild.", false); needRebuild(res); } else status("Row not deleted: " + ((res.errors && res.errors._) || "it may already be gone; reload the page."), true);
       }).catch(function () { status("Row not deleted: could not reach the server.", true); });
     }
     Array.prototype.forEach.call(tbody.rows, function (tr) {
