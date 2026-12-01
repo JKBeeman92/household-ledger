@@ -193,7 +193,7 @@
       <p class="note" data-draw="ahead-since" data-source="look_ahead"></p>
       <h3 class="sub" id="lm-ahead-dates">Dates at this pace, 12 months on</h3>
       <dl class="dti" data-draw="ahead-facts" data-source="look_ahead" aria-labelledby="lm-ahead-dates"></dl>
-      <details class="how"><summary>How it is worked out</summary><p>The pace is the monthly net (income less living spend and debt payments) averaged over the last 12 budget months, this one included, or over the months since a life event the household marked as its new normal (Settings → Life events), once six budget months after it are loaded and until twelve months have passed. The same months give the emergency fund’s outgo and the suggested plan. Kept adds the payments each debt frees once it is paid off. Net worth is today's, plus what is kept, plus what the debt payments take off the balances. No investment return is assumed unless a yearly growth is set (Settings → Pipeline rules → All rules as JSON: assumed_growth_pct), and no change in income or spending.</p><dl class="dti" data-draw="ahead-inputs" data-source="look_ahead"></dl></details>
+      <details class="how"><summary>How it is worked out</summary><p>The pace is the monthly net (income less living spend and debt payments) averaged over the last 12 budget months, this one included, or over the months since a life event the household marked as its new normal (Settings → Life events), once six budget months after it are loaded and until twelve months have passed. The same months give the emergency fund’s outgo and the suggested plan. Freed is a debt's monthly payment once that debt is paid off: kept adds it for each month after the payoff. Paid down is what the debt payments take off the balances. Net worth is today's, plus what is kept, plus what is paid down. No investment return is assumed unless a yearly growth is set (Settings → Pipeline rules → All rules as JSON: assumed_growth_pct), and no change in income or spending.</p><dl class="dti" data-draw="ahead-inputs" data-source="look_ahead"></dl></details>
     </div>
     <div class="card" id="lm-ef-card">
       <h2 id="lm-ef">{{ glyph('emergency-fund') }} Emergency fund</h2>
@@ -429,7 +429,7 @@
       <p class="note" data-draw="ahead-since" data-source="look_ahead"></p>
       <h3 class="sub" id="q-ahead-dates">Dates at this pace, 12 months on</h3>
       <dl class="dti" data-draw="ahead-facts" data-source="look_ahead" aria-labelledby="q-ahead-dates"></dl>
-      <details class="how"><summary>How it is worked out</summary><p>The pace is the monthly net (income less living spend and debt payments) averaged over the last 12 budget months, this one included, or over the months since a life event the household marked as its new normal (Settings → Life events), once six budget months after it are loaded and until twelve months have passed. The same months give the emergency fund’s outgo and the suggested plan. Kept adds the payments each debt frees once it is paid off. Net worth is today's, plus what is kept, plus what the debt payments take off the balances. No investment return is assumed unless a yearly growth is set (Settings → Pipeline rules → All rules as JSON: assumed_growth_pct), and no change in income or spending.</p><dl class="dti" data-draw="ahead-inputs" data-source="look_ahead"></dl></details>
+      <details class="how"><summary>How it is worked out</summary><p>The pace is the monthly net (income less living spend and debt payments) averaged over the last 12 budget months, this one included, or over the months since a life event the household marked as its new normal (Settings → Life events), once six budget months after it are loaded and until twelve months have passed. The same months give the emergency fund’s outgo and the suggested plan. Freed is a debt's monthly payment once that debt is paid off: kept adds it for each month after the payoff. Paid down is what the debt payments take off the balances. Net worth is today's, plus what is kept, plus what is paid down. No investment return is assumed unless a yearly growth is set (Settings → Pipeline rules → All rules as JSON: assumed_growth_pct), and no change in income or spending.</p><dl class="dti" data-draw="ahead-inputs" data-source="look_ahead"></dl></details>
     </div>
   </section>
   <section id="position" class="page" role="tabpanel" aria-labelledby="tab-position" tabindex="0" hidden>
@@ -1515,10 +1515,13 @@ dash.draw('ahead-inputs', (el) => { el.replaceChildren(); const rows = ahead(); 
   add('The pace', `${aheadSigned(r0.pace)} a month, the average net of ${HL.windowMonths(HL.window(r0, 'pace'))}`);   // DS-WORD-3, as the line under the table says it
   add('3-month pace', `${aheadSigned(r0.pace_3)} a month`);
   add('Net worth now', r0.net_worth_now == null ? 'needs month-end balances (Settings → Accounts)' : HL.usd0(r0.net_worth_now));
-  for (const r of rows) {
+  for (const r of rows) {   // #240: each horizon in short rows, one figure each; "freed" is defined once, in the text above (DS-WORD-4)
     const freed = r.freed_by.filter((f) => f.months > 0).map((f) => `${HL.usd0(f.payment)} × ${f.months} from ${aheadMonth(f.payoff)}`).join(' + ');
-    add(`In ${r.h} months`, `kept ${aheadSigned(r.pace)} × ${r.h}${r.freed ? ' + freed ' + HL.usd0(r.freed) + (freed ? ' (' + freed + ')' : '') : ''} = ${aheadSigned(r.cash)}; debts paid down ${HL.usd0(r.paid_down)}${r.growth_pct ? '; growth ' + HL.usd0(r.growth) : ''}`
-      + (r.net_worth == null ? '' : `; net worth ${HL.usd0(r.net_worth_now)} + ${aheadSigned(r.cash)} + ${HL.usd0(r.paid_down)}${r.growth_pct ? ' + ' + HL.usd0(r.growth) : ''} = ${HL.usd0(r.net_worth)}`)); } });
+    add(`In ${r.h} months, kept`, `${aheadSigned(r.pace)} × ${r.h}${r.freed ? ' + ' + HL.usd0(r.freed) + ' freed' : ''} = ${aheadSigned(r.cash)}`);
+    if (r.freed) add(`In ${r.h} months, freed`, freed ? `${freed} = ${HL.usd0(r.freed)}` : HL.usd0(r.freed));
+    add(`In ${r.h} months, paid down`, HL.usd0(r.paid_down));
+    if (r.growth_pct) add(`In ${r.h} months, growth`, HL.usd0(r.growth));
+    if (r.net_worth != null) add(`In ${r.h} months, net worth`, `${HL.usd0(r.net_worth_now)} + ${aheadSigned(r.cash)} + ${HL.usd0(r.paid_down)}${r.growth_pct ? ' + ' + HL.usd0(r.growth) : ''} = ${HL.usd0(r.net_worth)}`); } });
 // payoff (#144): no rows yet (say what will appear and offer the first step), or a dataset not built yet (say to rebuild)
 dash.draw('lm-payoff-empty', (el) => {
   const g = dash.data('payoff'); el.replaceChildren(); const list = document.getElementById('lm-payoff-list');

@@ -295,6 +295,7 @@ dl.dti.long-labels { grid-template-columns: minmax(0, 40ch) minmax(14ch, 1fr); }
 .bare-list { list-style: none; margin: 0; padding: 0; }
 .rule-row { padding: var(--space-3) 0; border-top: 1px solid var(--line); }
 .fields-row { display: flex; gap: var(--space-4); align-items: end; flex-wrap: wrap; }
+.fields-row.from-top { align-items: start; margin-top: var(--space-3); }   /* an error under one field (DS-FORM-1) does not lift the others */
 .tokenline { display: flex; gap: var(--space-2); align-items: center; }
 .label-inline { display: inline; font-weight: 400; }
 .bare-fieldset { border: 0; padding: 0; margin: var(--space-3) 0 0; }

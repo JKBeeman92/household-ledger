@@ -57,7 +57,7 @@ def test_the_check_in_reads_in_short_sentences_on_the_sample(client, reset_db):
     reset_db(SAMPLE)
     upload_files(client, SAMPLE)
     page = client.get("/checkin/2026-06").text
-    assert '<p class="muted">Estimates, if the household keeps its pace. Net kept a month averages <span class="nowrap">+$' in page
+    assert '<p class="muted">Estimates, if the household keeps its pace: not a plan. Net kept a month averages <span class="nowrap">+$' in page
     assert re.search(r'</span> over the last 12 budget months \(<span class="nowrap">[+−]\$[\d,]+</span> over the last three\)\.', page)
     assert "the average net kept a month, over" not in page
     assert re.search(r'What you did, <span class="nowrap">\+\$[\d,]+</span>: what was kept and paid down\. What happened, <span class="nowrap">−\$[\d,]+</span>: the rest, values moving and interest\.', page)
@@ -68,8 +68,10 @@ def test_the_check_in_reads_in_short_sentences_on_the_sample(client, reset_db):
 
 def test_the_year_in_review_says_its_pace_the_same_way():
     src = (CHECKIN / "_year_review.html").read_text()
-    assert "<dd>Net kept a month averages <span class=\"nowrap\">{{ y.ahead.pace|money(signed=True) }}</span> over {{ window_months(y.ahead, 'pace') }}. At that pace, about" in src
-    assert ". An estimate, not a plan." in src and "at its pace, the average" not in src
+    # #237: the pace estimate is the quarter step's, in full; the year says its 12-month line and links there
+    assert '<a href="#step-quarter/quarter-pace">The quarter step</a> has the estimate in full.' in src
+    assert "window_months" not in src and "not a plan" not in src and "at its pace, the average" not in src
+    assert 'id="quarter-pace" tabindex="-1"' in (CHECKIN / "_quarter.html").read_text()
 
 
 # ------------------------------------------------------------------ the dashboard's source
@@ -140,6 +142,6 @@ def test_the_fixes_in_a_browser(sample, width, theme):   # noqa: F811
     assert "Debt payments$275$275no change$275no change" in q["compare"] and "(0%)" not in q["compare"]
     # the check-in: the look ahead's sentences, the net worth line, no rule keys
     c = s["checkin"]
-    assert "Estimates, if the household keeps its pace. Net kept a month averages +$" in c["quarter"] and "over the last three)." in c["quarter"]
+    assert "Estimates, if the household keeps its pace: not a plan. Net kept a month averages +$" in c["quarter"] and "over the last three)." in c["quarter"]
     assert "Debt payments\t$275\tno change\tno change" in c["quarter"]
     assert "What you did, +$" in c["standing"] and "_by_person" not in c["standing"]
