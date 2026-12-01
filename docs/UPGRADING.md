@@ -79,6 +79,15 @@ In both cases, put back your 0.9.x compose file as a whole: the release's file, 
 Starting the 1.0.0 app on `postgres/` would apply its migrations there, and the rollback needs `postgres/` as 0.9.x left it. Then
 `docker compose up -d` and follow the steps from step 1.
 
+### MCP and the review no longer name an account
+
+Three places still carried an account's name out of the box, against the privacy line: the `goals` dataset (and the `goals()` tool)
+named the account a dated goal is saved in, and a decision on a debt named the account in `target.debt`, both over MCP and in the
+review's decisions. From 1.0.0 MCP serves such a goal with `funded_by` null, as `planned_purchases` already did, and a decision's
+`target.debt` is the debt's type ("Student loan"; "A debt" for no type or `other`), as `coming_up` labels a payoff. The look ahead's
+`coming_up` over MCP uses the same type-only labels. An agent that matched those fields to an account's name sees the type instead.
+Nothing changes on the page, in `datasets.zip` or in the database.
+
 ## 0.9.0
 
 - **Money held for someone else** (#107): no migration. Five new rules have defaults: `pass_through_multiple` (5),
