@@ -32,5 +32,8 @@ def test_fragment_links_land_on_their_fragment(sample, width):   # noqa: F811
     assert s["preview"]["hash"] == "#preview" and landed(s["preview"]), s["preview"]
     assert s["previewHeading"].startswith("Context for")
     assert landed(s["error"]), s["error"]   # the reason there is no context is landed on too
+    assert s["previewFocused"] == "preview" and s["errorFocused"] == "preview"   # focus lands with the page, not only the eye
+    assert s["errorHeading"] == "No preview"
+    assert s["resized"]["tabShown"], s["resized"]
     assert "<script" not in s["promptTitle"] and s["promptTitle"].startswith("Review instructions")
     assert s["dirty"] == {"disabled": True, "note": "Save the instructions first: Preview uses the saved ones."}

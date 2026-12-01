@@ -222,8 +222,11 @@ def test_nothing_the_shell_runs_on_load_scrolls_the_page_away_from_its_fragment(
     """DS-NAV-6 (#207): the shell brings the current header tab into view by scrolling the tab row sideways, never with
     scrollIntoView, which also moved the page back to the top bar on a phone and lost every #fragment link."""
     base = (WEB / "templates" / "base.html").read_text(encoding="utf-8")
-    load = base[base.index("addEventListener('load'"):base.index("addEventListener('resize'")]
-    assert "scrollIntoView" not in load and "nav.scrollLeft +=" in load
+    shell = base[base.index("const showCurrent"):base.index("// a form that returns where it was sent from")]
+    assert "scrollIntoView" not in shell and "nav.scrollLeft +=" in shell
+    # it runs on load and again when the width changes (a rotation), not on a height-only resize (DS-NAV-1)
+    load, resize = shell[shell.index("addEventListener('load'"):], shell[shell.index("addEventListener('resize'"):]
+    assert "showCurrent()" in load.splitlines()[0] and "innerWidth !== lastWidth" in resize and "showCurrent()" in resize
 
 
 def test_every_title_block_is_text_only():
@@ -238,6 +241,7 @@ def test_the_review_instructions_preview_lands_on_its_result_and_names_its_objec
     DS-BTN-2: a button outside a table names its object."""
     page = client.get("/reviews/prompt?month=bad").text
     assert 'action="/reviews/prompt#preview"' in page and ">Preview the context</button>" in page and ">Preview</button>" not in page
-    assert '<div class="panel mt-4" id="preview"><p>Pick a budget month' in page
+    # the landing panel takes focus and opens with a heading, for a keyboard or screen-reader user
+    assert '<div class="panel mt-4" id="preview" tabindex="-1"><h2 id="preview-h">No preview</h2><p>Pick a budget month' in page
     assert re.search(r"<title>[^<]*</title>", page)
     assert page.index('id="preview-btn"') < page.index("const first = ta.value")   # the unsaved-edits guard runs after the button exists

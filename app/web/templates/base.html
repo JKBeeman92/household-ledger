@@ -60,10 +60,15 @@
   const scrollers = () => document.querySelectorAll('.topbar nav, #dash-root .tabs');
   // on a phone the current tab is never off-screen (DS-NAV-1). Only the tab row scrolls, sideways: scrollIntoView would also move
   // the page, and take it away from the #fragment a link or a form was sent to (DS-NAV-6)
-  addEventListener('load', () => { const cur = document.querySelector('.topbar nav [aria-current=page]'), nav = cur && cur.closest('nav');
-    if (nav) { const n = nav.getBoundingClientRect(), c = cur.getBoundingClientRect(); if (c.left < n.left) nav.scrollLeft += c.left - n.left; else if (c.right > n.right) nav.scrollLeft += c.right - n.right; }
-    scrollers().forEach((el) => { more(el); el.addEventListener('scroll', () => more(el), { passive: true }); }); });
-  addEventListener('resize', () => scrollers().forEach(more));
+  const showCurrent = () => { const cur = document.querySelector('.topbar nav [aria-current=page]'), nav = cur && cur.closest('nav');
+    // an off-screen tab is brought to the row's start (clamped at its end): a snap point, which the row's scroll-snap keeps,
+    // where a part-way offset would be snapped back off-screen
+    if (nav) { const n = nav.getBoundingClientRect(), c = cur.getBoundingClientRect(); if (c.left < n.left || c.right > n.right) nav.scrollLeft += c.left - n.left - parseFloat(getComputedStyle(nav).paddingLeft); } };
+  let lastWidth = innerWidth;
+  addEventListener('load', () => { showCurrent(); scrollers().forEach((el) => { more(el); el.addEventListener('scroll', () => more(el), { passive: true }); }); });
+  // a rotation or a narrower window can push the current tab off-screen again; only a change of width counts, so a phone's
+  // address bar showing and hiding (a height change) never snaps back a tab row the household scrolled
+  addEventListener('resize', () => { if (innerWidth !== lastWidth) { lastWidth = innerWidth; showCurrent(); } scrollers().forEach(more); });
   // a form that returns where it was sent from keeps the URL's hash too (Settings tabs), which the server never sees
   document.addEventListener('submit', (e) => { const n = e.target.querySelector('input[name=next][data-here]'); if (n) n.value = location.pathname + location.search + location.hash; });
   // forms that need a second thought carry data-confirm (inline handlers are blocked by the CSP)
