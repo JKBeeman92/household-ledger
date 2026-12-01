@@ -60,6 +60,19 @@ SEASON = {"Electric": {12: 1.35, 1: 1.45, 2: 1.35, 7: 1.15, 8: 1.15}}
 PAIR_MONTHS = {"2025-05": 4000, "2025-11": 6000, "2026-02": 4500, "2026-05": 5000}   # cents moved Date Night -> Holiday
 EXTRA = {("2025-12", "Holiday"): (["Hobbiton Toys", "Bywater Market", "Westfarthing Mail Order"], 38000), ("2025-12", "Charity"): (["Bywater Parish Alms"], 20000)}
 PAY_START, PAY_EVERY = date(2025, 1, 3), 14
+# money held for someone else (#107): money collected on Venmo for someone else, then paid out in the months after. Written
+# without the random stream, so every other row stays as it was. The item is mapped exclude, so the charts never see it; mapped
+# expense, the build's pass-through check finds 2025-09 and 2026-03 and no other month of the household's
+# (tests/test_pass_through.py): the item is empty in a usual month, and each collection is well over a month of the household's
+# usual income (about 5,900), the default pass_through_income_share of 1.0: the barn fund about 1.8 months of it, the reunion
+# about 1.6.
+PASS_THROUGH = {
+    "2025-09": [(d, 90000, "the Cottons' barn fund, a gift") for d in (2, 3, 5, 6, 8, 9, 11, 12, 15, 16, 18, 19)],
+    "2025-10": [(4, -1080000, "the Cottons' barn fund")],
+    "2026-03": [(d, 120000, "Brandy Hall reunion, a share") for d in (2, 4, 6, 7, 9, 10, 13, 16)],
+    "2026-04": [(8, -560000, "Brandy Hall reunion deposit")],
+    "2026-05": [(14, -400000, "Brandy Hall reunion balance")],
+}
 RENT_UP = ("2025-10", 1525)
 RAISE = ("2025-07", 1960)
 NET_PAY = 1880
@@ -209,6 +222,8 @@ def build_month(rng, y, m):
         for k, part in enumerate(split(rng, total, n)):
             day = FIXED_DAY.get(item, rng.randint(1, last)) if n == 1 else rng.randint(1, last)
             txns.append((day, g, item, typ, merch[k % len(merch)] if item == "Streaming" else rng.choice(merch), sign * part, ""))
+    for day, c, note in PASS_THROUGH.get(bm, []):
+        txns.append((day, "Other", "Venmo Pass-Through", "Income" if c > 0 else "Expense", "Venmo", c, note))
     if bm in PAIR_MONTHS:
         c = PAIR_MONTHS[bm]
         txns.append((20, "Fun", "Date Night", "Expense", "Transfer to Holiday", -c, "covered the toy fund"))
