@@ -11,6 +11,11 @@ Every upgrade, whatever the version:
 
 Migrations are not reversible. To roll back, pin the previous image tag in `docker-compose.yml` and restore the backup from step 2.
 
+Upgrading several releases in one step works: every pending migration applies at the first start, in order.
+`tests/test_upgrade_path.py` starts the current code on a populated 0.3.0 database and checks that every migration applies, that
+no export row or setting is lost, and that the rebuilt figures equal a new install's from the same files. Read each section
+between your release and the new one all the same: some ask for something before the upgrade (0.5.0) or after it.
+
 ## 1.0.0
 
 ### The database moves to Postgres 18 (one time, by hand)
@@ -78,6 +83,15 @@ In both cases, put back your 0.9.x compose file as a whole: the release's file, 
 **and** `ledger-db` and `backup` on `postgres:16-alpine`, `ledger-db`'s volume `${LEDGER_DATA:-./data}/postgres:/var/lib/postgresql/data`.
 Starting the 1.0.0 app on `postgres/` would apply its migrations there, and the rollback needs `postgres/` as 0.9.x left it. Then
 `docker compose up -d` and follow the steps from step 1.
+
+### MCP and the review no longer name an account
+
+Three places still carried an account's name out of the box, against the privacy line: the `goals` dataset (and the `goals()` tool)
+named the account a dated goal is saved in, and a decision on a debt named the account in `target.debt`, both over MCP and in the
+review's decisions. From 1.0.0 MCP serves such a goal with `funded_by` null, as `planned_purchases` already did, and a decision's
+`target.debt` is the debt's type ("Student loan"; "A debt" for no type or `other`), as `coming_up` labels a payoff. The look ahead's
+`coming_up` over MCP uses the same type-only labels. An agent that matched those fields to an account's name sees the type instead.
+Nothing changes on the page, in `datasets.zip` or in the database.
 
 ## 0.9.0
 
@@ -255,7 +269,14 @@ Migrations run at start; read this list before upgrading.
 
 ## 0.4.0
 
-No action is required, and no migration runs. Two things look different:
+No migration runs. One thing to do before moving on from 0.4.0:
+
+- **Download `settings.zip` before upgrading to 0.5.0** (#160; Close a month, or `python -m app.admin export-settings DIR`). 0.5.0
+  reshapes the item mapping (#133) and settles a canonical item mapped under two categories by itself; the zip keeps the old
+  mapping, so you can put back what it chose without restoring a database backup. Coming from 0.3.0 straight to a later release,
+  where there is no `settings.zip` to download, run the preview in the 0.5.0 section first: it lists what the migration will change.
+
+Two things look different:
 
 - **The access log is the app's own line** (#111). uvicorn's `INFO:     203.0.113.7:0 - "GET / HTTP/1.1" 200` is replaced by
   `INFO     ledger.access: 203.0.113.7 via 172.18.0.1 "GET /" 200 4.1ms`: the client without uvicorn's `:0`, and after `via` the
