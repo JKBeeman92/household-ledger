@@ -25,7 +25,7 @@ Set aside half an hour, with last month's statements to hand (or your bank's app
    this month can be carried on to the next. A month whose files are not in yet shows as waiting, never as not kept. The step
    appears once a decision is in force, and is part of the catch-up form, so each missed month is checked in turn.
 5. **Goals to confirm.** The standing figures the app asks about each month (gross pay, pre-tax saving, and any goal whose note says
-   to ask). Confirm each as it is, or give the new value.
+   to ask). Save each as it is to confirm it, or give the new value.
 6. **Where we stand.** The month in a few lines: what was kept, net worth and how it moved (what you did, what happened to you), the
    emergency fund, debt-to-income, and each planned purchase: saved so far, what it takes a month from here, and whether the last
    three months' pace gets there. Once one is reached it asks whether you bought it (and, for a loan, offers to set up the debt).

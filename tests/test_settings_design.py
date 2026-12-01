@@ -176,3 +176,44 @@ def test_close_a_month_is_named_one_way_where_it_is_asked(client, loaded):
     assert "month-close" not in page.replace("Month-close review", "") and "Month-close checklist" not in page
     assert 'href="/settings#accounts/history">Earlier months' in client.get("/upload").text or "Earlier months" not in client.get("/upload").text
     assert "Consumer price index (CPI)" in client.get("/cpi").text
+
+
+def _balances_form(page: str) -> str:
+    start = page.index('id="balances"')
+    return page[start:page.index("</form>", page.index('action="/balances/', start))]
+
+
+def test_balances_count_what_is_left_once_above_the_table_and_stamp_only_stored_rows(client, loaded):
+    """DS-STATUS-1: no row says To confirm; one stamp above the table counts what is left, and a stored balance is stamped."""
+    part = _balances_form(client.get("/upload?balances_month=2025-04").text)
+    names = re.findall(r'<input type="hidden" name="account" value="([^"]+)">', part)
+    values = re.findall(r'name="amount" [^>]*value="([^"]*)"', part)
+    n = len(names)
+    assert n > 1 and len(values) == n and "17325.70" in values
+    assert part.count("To confirm") == 1 and "status-chip" not in part[part.index("balances-form"):]
+    assert re.search(rf'<p id="bal-left"><span class="status-chip warn">To confirm</span> {n} of {n} balances</p>', part)
+    assert part.index('id="bal-left"') < part.index("balances-form")
+    # save the suggestions unchanged (confirmed, "carried") and give a figure where there was none ("entered")
+    amounts = [v or "1" for v in values]
+    client.post("/balances/2025-04", data={"account": names, "amount": amounts})
+    part = _balances_form(client.get("/upload?balances_month=2025-04").text)
+    assert "To confirm" not in part and f"All {n} balances are confirmed." in part
+    assert part.count('status-chip ok">Confirmed<') + part.count('status-chip ok">Entered<') == n
+    assert part.count('status-chip ok">Entered<') == values.count("")
+
+
+def test_the_check_in_has_one_primary_button_and_it_is_finish(client, loaded):
+    """DS-BTN-1: the Balances step's Save balances is plain inside the check-in; Finish the check-in is the view's one primary."""
+    page = client.get("/checkin/2025-04").text
+    assert 'id="step-balances"' in page and "Save balances" in page
+    assert re.findall(r'<button[^>]*class="btn primary"[^>]*>([^<]*)<', page) == ["Finish the check-in"]
+
+
+def test_the_goal_checklist_button_never_shares_its_word_with_a_stamp(client, loaded):
+    """DS-BTN-2: every checklist row's button says Save, named for its goal, whether or not the goal has a value yet."""
+    page = client.get("/upload").text
+    part = page[page.index('id="checklist"'):]
+    part = part[:part.index("</ul>")]
+    buttons = re.findall(r'<button class="btn" type="submit" aria-label="([^"]+)">([^<]+)</button>', part)
+    assert buttons and all(word == "Save" and label.startswith("Save ") for label, word in buttons), buttons
+    assert ">Confirm<" not in part and "Confirm each" not in page
