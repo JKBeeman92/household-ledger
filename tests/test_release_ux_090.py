@@ -37,7 +37,7 @@ def test_unmapped_items_read_the_same_on_the_check_in_and_on_close_a_month(clien
 
 def test_a_long_unmapped_list_on_the_check_in_is_behind_a_closed_count():
     src = (CHECKIN / "_books.html").read_text()
-    assert '<details {% if n <= 5 %}open{% endif %}><summary>Show the {{ n }} item' in src and '<ul data-list="unbounded">' in src
+    assert '<details {% if n <= 8 %}open{% endif %}><summary>Show the {{ n }} item' in src and '<ul data-list="unbounded">' in src
     assert "|join(', ')" not in src   # no longer a sentence that grows with the data
 
 
@@ -82,6 +82,9 @@ def test_the_dashboard_has_one_minus_and_one_signed_formatter():
     assert "HL.signed = (v) => (v == null ? '—' : dash.fmt.signed0(v));" in PAGE and "HL.points = (d) => dash.fmt.dec(1, true)(d * 100);" in PAGE
     assert "(v > 0 ? '+' : v < 0 ? '−' : '') + HL.usd0(Math.abs(v))" not in PAGE and ".toFixed(1) + ' points'" not in PAGE
     assert "Math.abs(d * 100).toFixed(1)" not in PAGE
+    # no sign built by hand on a money figure or a percent: each goes through dash.fmt (the review of this branch, finding 1)
+    assert "? '+' : '−') + HL.usd0" not in PAGE and "? '+' : '−') + HL.esc" not in PAGE and "'−' : ''}${dash.fmt.pct(0)" not in PAGE
+    assert "pct: (n, signed) => fixed(nf({ style: 'percent', minimumFractionDigits: n, maximumFractionDigits: n, signDisplay: signed ? 'exceptZero' : 'auto' }))" in SHIM
 
 
 def test_the_quarter_names_each_change_column_and_keeps_the_key_line_whole():
@@ -116,10 +119,16 @@ def test_the_fixes_in_a_browser(sample, width, theme):   # noqa: F811
     # a chip filter that matches nothing says so (low 3)
     assert s["noMatch"] == {"shown": True, "summary": "Life events in this period (0)",
                             "items": ["No life event in this period matches Health and Rosie. Choose All or Everyone to see them."]}
+    # ... and so does Coming up; with no life event in the period at all, no "to see them" (review findings 5, 6)
+    assert s["comingNoMatch"] == {"shown": True, "summary": "Coming up (0)",
+                                  "items": ["Nothing coming up matches Health and Rosie. Choose All or Everyone to see it."]}
+    assert s["noneInPeriod"]["items"] == ["No life event in this period matches Health and Rosie."]
     # Last month: one minus, and a gap that rounds to nothing is $0 (lows 5, 6); Joint said by the table (low 4)
     lm = s["lastmonth"]
     figures = lm["avg"] + lm["plan"] + lm["ticks"]
     assert figures and not [f for f in figures if re.search(s["hyphen"], f)] and "+$0" not in figures and "−$0" not in figures and "$0" in lm["avg"]
+    cats = [c for row in lm["cats"] for c in row[1:]]   # Detail, By category: no signed zero there either (review finding 1)
+    assert cats and not [c for c in cats if re.search(s["hyphen"], c)] and "+$0" not in cats and "−$0" not in cats and "$0" in cats
     assert "Joint: the income and envelopes no rule gives to one person" in lm["peopleKey"]
     # Quarter: named Change columns (low 8), one minus glyph in every table (low 7), the key line one item on one row (low 9)
     q = s["quarter"]
@@ -127,6 +136,8 @@ def test_the_fixes_in_a_browser(sample, width, theme):   # noqa: F811
     for t in (q["compare"], q["year"], q["movers"]):
         assert not re.search(s["hyphen"], t) and "−" in t
     assert q["alsoItems"] == 1
+    # a change that rounds to nothing is "no change" in both quarter tables, as the check-in says it (review finding 2)
+    assert "Debt payments$275$275no change$275no change" in q["compare"] and "(0%)" not in q["compare"]
     # the check-in: the look ahead's sentences, the net worth line, no rule keys
     c = s["checkin"]
     assert "Estimates, if the household keeps its pace. Net kept a month averages +$" in c["quarter"] and "over the last three)." in c["quarter"]

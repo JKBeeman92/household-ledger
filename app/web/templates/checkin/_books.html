@@ -2,7 +2,7 @@
 {% if c.rec.problems %}<details {% if c.rec.problems|length <= 5 %}open{% endif %}><summary>{{ c.rec.problems|length }} envelope-month{{ '' if c.rec.problems|length == 1 else 's' }} do not reconcile</summary>
   <ul data-list="unbounded">{% for p in c.rec.problems %}<li>{{ p.item }}: transactions {{ p.txn_sum|money(2) }}, Spent {{ p.spent|money(2) }} ({{ p.status }})</li>{% endfor %}</ul></details>{% endif %}
 {% if c.unmapped %}{% set n = c.unmapped|length %}<p id="books-unmapped">{{ n }} item{{ '' if n == 1 else 's' }} in the exports {{ 'has' if n == 1 else 'have' }} no Item mapping row, so the ledger could not be built. <a href="/upload#unmapped-panel">Add Item mapping rows on Close a month</a>, and the ledger is rebuilt.</p>
-<details {% if n <= 5 %}open{% endif %}><summary>Show the {{ n }} item{{ '' if n == 1 else 's' }}</summary><ul data-list="unbounded">{% for u in c.unmapped %}<li>{{ u.item }}</li>{% endfor %}</ul></details>{% endif %}
+<details {% if n <= 8 %}open{% endif %}><summary>Show the {{ n }} item{{ '' if n == 1 else 's' }}</summary><ul data-list="unbounded">{% for u in c.unmapped %}<li>{{ u.item }}</li>{% endfor %}</ul></details>{% endif %}
 {% if not c.rec.problems and not c.unmapped %}<p class="muted">Every envelope's transactions sum to its Spent, and every item is mapped.</p>
 {% elif not c.acked %}<p class="muted">Fix them, or acknowledge them to carry on (for example a budget-tool rounding you have decided to live with).</p>
 <form method="post" action="/checkin/{{ month }}/steps/books/ack">{{ csrf_field(request) }}<button class="btn" type="submit" id="books-ack">Acknowledge and carry on</button></form>

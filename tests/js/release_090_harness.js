@@ -52,7 +52,18 @@ const sideways = () => document.documentElement.scrollWidth - document.documentE
     await page.evaluate(() => dash.setParams({ evf: { kind: 'health', person: 'Rosie' } })); await page.waitForTimeout(150)
     out.noMatch = await page.evaluate(() => { const ul = document.querySelector('[data-draw="event-list"]'), d = ul.closest('details')
       return { shown: d.style.display !== 'none', summary: d.querySelector('summary').textContent, items: [...ul.children].map((li) => li.textContent) } })
-    await page.evaluate(() => dash.setParams({ evf: null })); await page.waitForTimeout(100)
+    // Coming up with only its life-event rows (the sample's has bills and targets too, which no chip hides), and then every life event moved past
+    // the period, so it has none: neither list goes quiet, and "to see them" is said only when there is one to see (review findings 5, 6)
+    const listed = (draw) => page.evaluate((draw) => { const ul = document.querySelector(`[data-draw="${draw}"]`), d = ul.closest('details')
+      return { shown: d.style.display !== 'none', summary: d.querySelector('summary').textContent, items: [...ul.children].map((li) => li.textContent) } }, draw)
+    await page.evaluate(() => { const cu = HL.comingUp; HL.comingUp = () => { const c = cu(); return c && { ...c, rows: c.rows.filter((r) => r.event) } }; dash.setParams({ evf: { kind: 'health', person: 'Rosie', n: 1 } }) })
+    await page.waitForTimeout(150)
+    out.comingNoMatch = await listed('coming-list')
+    await page.evaluate(() => { const read = dash.data.bind(dash); dash.data = (id) => { const g = read(id); return id === 'events' && g.status === 'ok' ? { ...g, data: g.data.map((e) => ({ ...e, m: '2099-01' })) } : g }; dash.setParams({ evf: { kind: 'health', person: 'Rosie', n: 2 } }) })
+    await page.waitForTimeout(150)
+    out.noneInPeriod = await listed('event-list')
+    await page.evaluate(() => dash.setParams({ evf: null })); await page.reload({ waitUntil: 'load' })   // the stubs gone
+    await page.waitForFunction(() => window.dash && dash.data('monthly').status === 'ok', null, { timeout: 20000 })
 
     // Last month: the figures behind the two bar charts and the axes, and the By person key
     await page.click('#tab-lastmonth'); await page.waitForTimeout(150)
@@ -60,6 +71,7 @@ const sideways = () => document.documentElement.scrollWidth - document.documentE
     out.lastmonth = await page.evaluate(() => ({
       avg: [...document.querySelectorAll('[data-draw="dt-lm-avg"] tr')].map((tr) => tr.lastElementChild.textContent),
       plan: [...document.querySelectorAll('[data-draw="dt-lm-var"] tr')].map((tr) => tr.lastElementChild.textContent),
+      cats: [...document.querySelectorAll('[data-draw="lm-cats"] tr')].map((tr) => [...tr.cells].map((c) => c.textContent)),   // Detail, By category
       ticks: [...document.querySelectorAll('.chart[data-draw="lm-var"] .tick text, .chart[data-draw="lm-avg"] .tick text')].map((t) => t.textContent),
       peopleKey: [...document.querySelectorAll('#lm-people-card .key li')].map((li) => li.textContent),
     }))

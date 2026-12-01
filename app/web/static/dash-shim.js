@@ -61,10 +61,11 @@
     money0: fixed(cur({ minimumFractionDigits: 0, maximumFractionDigits: 0 })),
     money2: fixed(cur({})),
     signed0: fixed(cur({ minimumFractionDigits: 0, maximumFractionDigits: 0, signDisplay: 'exceptZero' })),   // a change: +$12, −$12, $0
+    signed2: fixed(cur({ signDisplay: 'exceptZero' })),   // a change in cents: +$0.12, −$0.12, $0.00
     compact: fixed(cur({ notation: 'compact', maximumFractionDigits: 1 })),
     num: fixed(nf({})),
     dec: (n, signed) => fixed(nf({ minimumFractionDigits: n, maximumFractionDigits: n, signDisplay: signed ? 'exceptZero' : 'auto' })),
-    pct: (n, signed) => fixed(nf({ style: 'percent', minimumFractionDigits: n, maximumFractionDigits: n, signDisplay: signed ? 'always' : 'auto' })),
+    pct: (n, signed) => fixed(nf({ style: 'percent', minimumFractionDigits: n, maximumFractionDigits: n, signDisplay: signed ? 'exceptZero' : 'auto' })),   // a change: +5%, −5%, 0%
     month: (d) => dateFmt.format(d),
   };
 
