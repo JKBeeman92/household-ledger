@@ -276,26 +276,27 @@ def test_the_check_in_says_when_the_window_moves_then_since_the_new_normal_and_t
     page = client.get("/checkin/2026-06").text
     assert "Mark Year in review as read" in page   # year mode
     assert '>Add to the plan</button>' in page and "Add “Plan" not in page and 'aria-label="Add to the plan: ' in page   # the figure once, the name in the button's
-    assert "keeps its pace, the average net kept a month, over the last 12 budget months: " in page and f"). {SWITCH}</p>" in page   # the quarter step
+    assert "Estimates, if the household keeps its pace. Net kept a month averages " in page and "</span> over the last 12 budget months (" in page \
+        and f"over the last three). {SWITCH}</p>" in page   # the quarter step: short sentences, the 12 against the last three (DS-WORD-4)
     assert "The average of the last 12 budget months, rounded up to the next ten, where it differs from this month's plan. Adding one" in page   # the plan
     assert f"compares the plan you set with it. {SWITCH}</p>" in page   # when it moves, after what to do
-    assert "at its pace, the average net kept a month, over the last 12 budget months, about " in page and f"(an estimate, not a plan). {SWITCH}</dd>" in page   # the year
+    assert "</span> over the last 12 budget months. At that pace, about " in page and f"An estimate, not a plan. {SWITCH}</dd>" in page   # the year, the same shape
     assert "months of outgo, the average of the last 12 budget months." in page   # the emergency fund, in Where you stand
     assert "since Elanor is born" not in page and "the last twelve months" not in page and "The twelve-month average," not in page
     with db.pool.connection() as conn:   # past the switch: the move has eight months after it loaded
         conn.execute("UPDATE life_events SET new_normal=true WHERE label LIKE 'Moved to a bigger hole%'"); conn.commit()
         rebuild(conn)
     page = client.get("/checkin/2026-06").text
-    assert f"keeps its pace, the average net kept a month, over {MOVE_SINCE}: " in page and f"The average of {MOVE_SINCE}, rounded up" in page
-    assert f"at its pace, the average net kept a month, over {MOVE_SINCE}, about " in page and f"months of outgo, the average of {MOVE_SINCE}." in page
+    assert f"</span> over {MOVE_SINCE} (" in page and f"The average of {MOVE_SINCE}, rounded up" in page
+    assert f"</span> over {MOVE_SINCE}. At that pace, about " in page and f"months of outgo, the average of {MOVE_SINCE}." in page
     assert page.count(SWITCH) == 4   # the birth, still to move them, once in each place
     with db.pool.connection() as conn:
         conn.execute("UPDATE life_events SET new_normal=false"); conn.commit()
         rebuild(conn)
     page = client.get("/checkin/2026-06").text
     assert "since Elanor is born" not in page and "Averages move" not in page and "new normal" not in page
-    assert "keeps its pace, the average net kept a month, over the last 12 budget months: " in page and "The average of the last 12 budget months, rounded up" in page
-    assert "at its pace, the average net kept a month, over the last 12 budget months," in page
+    assert "</span> over the last 12 budget months (" in page and "The average of the last 12 budget months, rounded up" in page
+    assert "</span> over the last 12 budget months. At that pace," in page
 
 
 def test_a_household_past_the_switch_averages_since_the_event_with_one_count_everywhere(client, reset_db):

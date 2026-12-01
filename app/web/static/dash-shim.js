@@ -54,15 +54,18 @@
   const currency = meta('currency', 'USD'), locale = meta('locale', 'en-US');
   const nf = (o) => { try { return new Intl.NumberFormat(locale, o); } catch (e) { return new Intl.NumberFormat('en-US', o); } };
   const cur = (o) => { try { return nf({ style: 'currency', currency, ...o }); } catch (e) { return nf({ style: 'currency', currency: 'USD', ...o }); } };
-  const fixed = (f) => f.format.bind(f);
+  // a minus is U+2212, as the server's filters write it (app/formatting.py), so a figure reads alike on either side (DS-WORD-6)
+  const fixed = (f) => (v) => f.format(v).replace(/-/g, '\u2212');
   const dateFmt = (() => { try { return new Intl.DateTimeFormat(locale, { month: 'short', year: 'numeric', timeZone: 'UTC' }); } catch (e) { return new Intl.DateTimeFormat('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' }); } })();
   const fmt = {
     money0: fixed(cur({ minimumFractionDigits: 0, maximumFractionDigits: 0 })),
     money2: fixed(cur({})),
+    signed0: fixed(cur({ minimumFractionDigits: 0, maximumFractionDigits: 0, signDisplay: 'exceptZero' })),   // a change: +$12, −$12, $0
+    signed2: fixed(cur({ signDisplay: 'exceptZero' })),   // a change in cents: +$0.12, −$0.12, $0.00
     compact: fixed(cur({ notation: 'compact', maximumFractionDigits: 1 })),
     num: fixed(nf({})),
-    dec: (n) => fixed(nf({ minimumFractionDigits: n, maximumFractionDigits: n })),
-    pct: (n, signed) => fixed(nf({ style: 'percent', minimumFractionDigits: n, maximumFractionDigits: n, signDisplay: signed ? 'always' : 'auto' })),
+    dec: (n, signed) => fixed(nf({ minimumFractionDigits: n, maximumFractionDigits: n, signDisplay: signed ? 'exceptZero' : 'auto' })),
+    pct: (n, signed) => fixed(nf({ style: 'percent', minimumFractionDigits: n, maximumFractionDigits: n, signDisplay: signed ? 'exceptZero' : 'auto' })),   // a change: +5%, −5%, 0%
     month: (d) => dateFmt.format(d),
   };
 
