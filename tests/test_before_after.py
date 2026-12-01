@@ -3,11 +3,11 @@ so, categories new since the event; a life event marked as the new normal moves 
 outgo (#150) and the suggested plan's average (#162), and each says so; the mark is validated and round-tripped on every way in and
 out, reaches the review when the month is within six months after it, and the dataset is served over MCP."""
 from __future__ import annotations
-import json, shutil
+import json, re, shutil
 
 import pytest
 
-from conftest import SAMPLE, upload_files
+from conftest import ROOT, SAMPLE, upload_files
 from test_rules_defaults import build, ds
 from test_pipeline_golden import run_scripts
 from app import admin, db, mcp_endpoint, review
@@ -412,6 +412,19 @@ def test_last_month_stamps_the_emergency_fund_and_keys_the_kept_rows(sample):
     assert st["helpOpen"] is True   # its link opens the full explanation
     assert st["yes"]["text"] == "" and st["yes"]["describedby"] == "new-normal-hint" and st["job"]["text"] == ""
     assert st["offersAfterCancel"] == 0   # Cancel removes the offer row with its edit row
+
+
+def test_last_month_detail_headers_cells_and_kept_mark_stay_in_step():
+    """#238 without a browser, so CI checks it: the Detail table's headers put Suggested plan second, the draw fills its cells in the
+    same order, and the kept rows' "=" mark goes on that cell. The browser test above checks what a phone then sees."""
+    src = (ROOT / "app" / "web" / "templates" / "dashboard.html").read_text()
+    i = src.index('<table data-source="lm_cats"')
+    thead = src[i:src.index("</thead>", i)]
+    assert re.findall(r'<th data-field="([a-z0-9_]+)"', thead) == ["category", "suggest", "planned", "actual", "vs_plan", "avg12", "vs_avg"]
+    j = src.index("dash.draw('lm-cats'")
+    body = src[j:src.index("\ndash.draw(", j + 1)]
+    assert "HL.fillTable(tb, g.data, [(r) => r.category, (r) => HL.usd0(r.suggest), (r) => HL.usd0(r.planned)," in body
+    assert "tb.rows[i].cells[1]" in body and "cells[6]" not in body
 
 
 @browser
