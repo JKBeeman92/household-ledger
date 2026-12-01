@@ -203,22 +203,26 @@ var FMT = (function () {   // the household's locale and currency, as the server
     if (filter) filter.oninput = function () {
       var q = filter.value.toLowerCase();
       Array.prototype.forEach.call(tbody.rows, function (tr) { tr.hidden = !!q && tr.textContent.toLowerCase().indexOf(q) < 0 && !tr.classList.contains("editing"); });
+      // once the filter is no longer the ?find= value, its count no longer holds: clear it, quietly (no count on each keystroke)
+      if (found && filter.value !== found.find) {
+        var s = document.getElementById("rowstatus"); if (s && s.textContent === found.msg) { s.textContent = ""; s.className = "rowstatus"; }
+        found = null;
+      }
     };
     // ?find=<item> (Close a month links a flagged item here, #107): open with the list filtered to it, say in #rowstatus what the filter
-    // shows (the filter box itself says nothing), and bring the item's own row into view, or the filter when no row matches
-    var find = kind === "mapping" && filter && new URLSearchParams(location.search).get("find");
+    // shows (the filter box itself says nothing), and bring the item's own row into view, or the filter when no row matches. The
+    // count is written a moment after load: screen readers can skip a live region that changes while the page is still loading.
+    var found = null, find = kind === "mapping" && filter && new URLSearchParams(location.search).get("find");
     if (find) {
       filter.value = find; filter.oninput();
       var all = Array.prototype.slice.call(tbody.rows), seen = all.filter(function (tr) { return !tr.hidden; }), q = find.trim().toLowerCase();
       var rows = all.length + " Item mapping row" + (all.length === 1 ? "" : "s");
-      if (seen.length) {
-        status("Showing " + seen.length + " of " + rows + " matching “" + find + "”. Clear the filter to see them all.");
-        var own = seen.filter(function (tr) { return tr.cells[0] && tr.cells[0].textContent.trim().toLowerCase() === q; })[0] || seen[0];
-        if (own.scrollIntoView) own.scrollIntoView({ block: "nearest" });
-      } else {
-        status("No Item mapping row matches “" + find + "”. Clear the filter to see all " + rows + ".", true);
-        if (filter.scrollIntoView) filter.scrollIntoView({ block: "nearest" });
-      }
+      found = seen.length ? { find: find, msg: "Showing " + seen.length + " of " + rows + " matching “" + find + "”. Clear the filter to see them all." }
+                          : { find: find, msg: "No Item mapping row matches “" + find + "”. Clear the filter to see all " + rows + ".", bad: true };
+      var own = seen.filter(function (tr) { return tr.cells[0] && tr.cells[0].textContent.trim().toLowerCase() === q; })[0] || seen[0] || filter;
+      var reveal = function () { if (own.scrollIntoView) own.scrollIntoView({ block: "nearest" }); }, say = found;
+      reveal();   // and again once the status line has pushed the list down
+      window.addEventListener("load", function () { setTimeout(function () { if (found === say) { status(say.msg, say.bad); reveal(); } }, 400); });
     }
   });
 })();

@@ -324,8 +324,9 @@ PANEL_WORDS = {   # the panel's copy (UX review of #224, DS-WORD-4): what was se
                           "someone else, such as a group gift.",
     "pass-through-do": "If it was, open the item below and set its Flow to exclude in Item mapping, then rebuild. If it was a refund or "
                        "your own money, do nothing.",
-    "pass-through-note": "With Flow exclude its rows stay in the exports and in reconciliation, and leave the charts. What counts as "
-                         "usually quiet and as large for this household is set by the pass_through_* rules in Settings → Pipeline rules.",
+    "pass-through-note": "With Flow exclude its rows stay in the exports and in reconciliation, and leave the ledger and the charts. "
+                         "What counts as usually quiet and as large for this household is set by the pass_through_* rules in Settings → "
+                         "Pipeline rules.",
 }
 
 
@@ -354,6 +355,16 @@ def test_the_panel_says_what_was_seen_what_to_do_and_when_to_do_nothing_in_few_w
     # the same words as the build log and the README for the check and its fix (DS-WORD-3)
     assert "Money held for someone else?" in page and "Flow <code>exclude</code>" in page
 
+
+def test_with_several_items_the_panel_says_what_to_do_with_each():
+    """The intro counts the items; what to do follows it, so it says each item, not the item."""
+    from app.web_helpers import templates
+    held = [{"m": m, "items": [i], "links": [(i, i)], "inflow": 900, "median": 10, "later_outflows": None}
+            for m, i in (("2025-09-01", "Gift fund"), ("2025-10-01", "Cabin fund"))]
+    page = templates.env.get_template("_findings.html").render(
+        findings={"build_id": 1, "unmapped": [], "reconciliation": {"clean": True, "checked": 1}, "pass_through": held}, build={"state": "ok"})
+    assert text_of(page, "pass-through-intro").startswith("2 items that are usually quiet took in sums that are large")
+    assert text_of(page, "pass-through-do").startswith("If it was, open each item below and set its Flow to exclude")
 
 def test_an_item_link_finds_the_row_by_the_name_item_mapping_stores(client, held_sample):
     """The build names an item as it matched it, whitespace collapsed; the Settings filter matches the row's text, so the link carries
@@ -407,12 +418,14 @@ def test_an_item_link_lands_on_its_row_and_says_what_the_filter_shows(server, he
     out = json.loads(p.stdout)
     assert out["errors"] == [] and not out["sideways"] and not out["found"]["sideways"]
     assert [x["href"] for x in out["links"]] == ["/settings?find=Venmo%20Pass-Through#mapping"] * 2
-    if width == 390:
-        assert all(x["height"] >= 44 for x in out["links"]), out["links"]
+    if width == 390:   # by the rule itself: a one-line link is shorter than 44 px, and this name wraps to 61 px with or without it
+        assert all(x["display"] == "inline-flex" and x["minHeight"] == "44px" and x["height"] >= 44 for x in out["links"]), out["links"]
     f = out["found"]
     assert f["filter"] == "Venmo Pass-Through" and f["rows"] == ["Venmo Pass-Through"] and f["inView"]
     assert re.fullmatch(r"Showing 1 of \d+ Item mapping rows matching “Venmo Pass-Through”\. Clear the filter to see them all\.", f["status"]), f["status"]
     assert f["cls"] == "rowstatus ok"
+    c = out["cleared"]   # the count no longer holds once the filter is cleared, so it goes (and nothing new is said)
+    assert c["rows"] == c["all"] > 1 and c["status"] == "" and c["cls"] == "rowstatus"
     m = out["missing"]
     assert m["rows"] == 0 and m["cls"] == "rowstatus bad" and m["filterInView"]
     assert re.fullmatch(r"No Item mapping row matches “No such item”\. Clear the filter to see all \d+ Item mapping rows\.", m["status"]), m["status"]
