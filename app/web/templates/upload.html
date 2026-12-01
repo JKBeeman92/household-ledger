@@ -55,19 +55,19 @@ addEventListener('DOMContentLoaded', () => {
 <div class="row mt-4">
   <form class="panel" method="post" action="/upload" enctype="multipart/form-data">{{ csrf_field(request) }}
     <h2>1 · Upload the month's files</h2>
-    <ul class="checks">
-      <li><b>The month that just ended:</b> its transactions file and its budget file from your budget tool. From EveryDollar these end in <code>Transactions.csv</code> and <code>BudgetItems.csv</code>.</li>
-      <li><b>Several months at once:</b> a <code>.zip</code> of them, up to {{ max_upload_mb }} MB. Uploading a month again replaces it.</li>
-      <li><b>Another budget tool, first month:</b> upload its two CSVs together and set up a source profile once (kept on <a href="/settings/sources">Settings → Sources</a>).</li>
-      <li><b>Another budget tool, later months:</b> a <code>.zip</code> of them loads in one go, after you check the months it found.</li>
-      <li>Files in the <a href="https://github.com/JKBeeman92/household-ledger#the-internal-format">internal format</a> load as they are.</li>
-    </ul>
-    <p class="muted">On arrival each envelope's transactions are checked against its Spent, then the ledger rebuilds.</p>
+    <p class="measure">The month that just ended: its transactions file and its budget file. From EveryDollar these end in <code>Transactions.csv</code> and <code>BudgetItems.csv</code>.</p>
     <label for="files">Export files</label>
     <div id="dropzone" class="dropzone"><input id="files" name="files" type="file" accept=".csv,.zip" multiple required>
       <p class="muted dz-hint" hidden>Drop CSV or zip files here, or choose them above.</p></div>
     <ul id="file-list" class="muted file-list" aria-live="polite"></ul>
     <p class="mt-4"><button class="btn primary" type="submit" id="upload-btn" {% if build.state == 'running' %}disabled title="A rebuild is running"{% endif %}>Upload and rebuild</button></p>
+    <p class="muted">On arrival each envelope's transactions are checked against its Spent, then the ledger rebuilds.</p>
+    <details class="keyhelp" id="upload-which"><summary>Several months, another budget tool, the internal format</summary>
+    <ul class="indent-list">
+      <li><b>Several months at once:</b> a <code>.zip</code> of them, up to {{ max_upload_mb }} MB. Uploading a month again replaces it.</li>
+      <li><b>Another budget tool:</b> the first time, upload one month's two CSVs together and set up its source profile once (kept on <a href="/settings/sources">Sources</a>, linked from Settings). After that, a <code>.zip</code> of its other months loads in one go, after you check the months it found.</li>
+      <li>Files in the <a href="https://github.com/JKBeeman92/household-ledger#the-internal-format">internal format</a> load as they are.</li>
+    </ul></details>
   </form>
   <div class="panel" id="review">
     <h2>2 · Write the month's review</h2>

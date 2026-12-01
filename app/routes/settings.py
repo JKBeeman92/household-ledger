@@ -14,7 +14,7 @@ router = APIRouter()
 
 EDITORS = {
     "mapping": {"title": "Item mapping", "help": "Each item from your budget tool gets a canonical name and a flow; its category is its canonical item's. Every item must be here, or the build lists it as unmapped.", "help_long": "One row per item in your exports: Item, CanonicalItem, Category, Flow, Note, and optionally DebtType (mortgage, student, auto, card, medical, personal, other; a five-column CSV leaves types as they are). A canonical item has one category, so every row of it gives the same Category (in the row editor, leave Category blank to use the one it has); use Categories and canonical items to rename or move one. Flow is one of income, expense, debt, transfer, plug, zero, exclude, verify. Every item name in the exports must appear here or the build reports it UNMAPPED. Fund moves kept as income items (Fund Transfer, End of Year Rebalance) need Flow transfer, or they count as income; money held for someone else and paid out needs exclude. No name is read literally: the parts names play (which items are paychecks, which categories are recurring bills, and so on) are set under Pipeline rules, Roles (README, \"Roles\"); rules name canonical items, not raw ones."},
-    "goals": {"title": "Goals", "help": "One row per goal: key, label, value, unit, note. The dashboard's Goals tab and the month's review read these; values are also confirmed each month in the checklist on Close a month. A share is a fraction (0.07) or a percentage (7%)."},
+    "goals": {"title": "Goals", "help": "One row per goal: label, value, unit, note, and the key the app reads it by. The dashboard's Goals tab and the month's review read these; values are also confirmed each month in the checklist on Close a month. A share is a fraction (0.07) or a percentage (7%)."},
     "accounts": {"title": "Accounts", "help": "What the household owes and owns, for month-end balances (entered on Close a month). Kind is debt or asset. A debt's type is a debt type (empty: its linked item's); an asset's is cash, savings, retirement, brokerage, home, vehicle or other. Linked item is the canonical item a debt's payments go to, so the suggested balance can subtract last month's payment; APR adds a month's interest; escrow is the part of each payment that is not the loan. Person is one of the people, or empty for joint. Emergency marks an asset that counts toward the emergency fund (cash and savings by default). An account with balances is retired (Active no), not deleted: its balances are kept."},
     "events": {"title": "Life events", "help": "One row per event: month (YYYY-MM), label, and optionally its kind (job, move, family, health, purchase, debt, other) and the person it concerns (one of the people in Pipeline rules). Each is a marker on the timeline charts; the Employer chart shows job events and events with no kind."},
     "cpi": {"title": "CPI", "save": "CPI", "help": "CSV: month, cpi, source. The consumer price index (any base) behind the real-dollars toggle. US households: CPI-U, appending the newest month from FRED CPIAUCSL; mark estimates in source."},
@@ -766,8 +766,16 @@ async def rules_people_form(request: Request, user=Depends(auth.require_editor))
     """People and employers, the two rules every household sets, without editing JSON."""
     form = await request.form()
     people = [p.strip() for p in str(form.get("people", "")).split(",") if p.strip()]
-    employers = [{"match": m.strip().lower(), "name": n.strip()} for m, n in zip(form.getlist("emp_match"), form.getlist("emp_name"))
-                 if str(m).strip() and str(n).strip()]   # the pipeline searches the lower-cased merchant
+    pairs = [(str(m).strip(), str(n).strip()) for m, n in zip(form.getlist("emp_match"), form.getlist("emp_name"))]
+    typed = [{"match": m, "name": n} for m, n in pairs if m or n]   # a row with both fields cleared is removed
+    half = [(i, "match" if not e["match"] else "name") for i, e in enumerate(typed, 1) if not (e["match"] and e["name"])]
+    if half:   # one field of a row filled: refuse, name the row and the missing field, and give back what was typed (DS-WORD-4, DS-FORM-1)
+        missing = {"match": "the words in the paycheck description", "name": "an employer name"}
+        flash(request, "Not saved: " + "; ".join(f"row {i} needs {missing[f]}" for i, f in half)
+              + ". Fill in both fields of a row, or clear both to remove it.", "bad")
+        request.session["people_typed"] = {"people": people, "employers": typed, "emp_missing": {str(i): f for i, f in half}}
+        return RedirectResponse("/settings#rules/people", status_code=303)
+    employers = [{"match": m.lower(), "name": n} for m, n in pairs if m and n]   # the pipeline searches the lower-cased merchant
     with db.pool.connection() as conn:
         rules = {**(db.get_setting(conn, "rules", {}) or {}), "people": people, "employers": employers}
         problems = _save_setting(conn, "rules", rules)

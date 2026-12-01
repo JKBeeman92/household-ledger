@@ -41,7 +41,7 @@ var FMT = (function () {   // the household's locale and currency, as the server
     var kind = table.dataset.kind, fields = table.dataset.fields.split(","), flows = (table.dataset.flows || "").split(",");
     var choices = {}; try { choices = JSON.parse(table.dataset.choices || "{}"); } catch (e) { choices = {}; }   // fields picked from a fixed list (#109)
     var origKeys = kind === "events" ? ["original_m", "original_label"] : ["original"];
-    var origFields = kind === "events" ? ["m", "label"] : [fields[0]];
+    var origFields = kind === "events" ? ["m", "label"] : kind === "goals" ? ["key"] : [fields[0]];   // a goal is found by its key, shown last
     var tbody = table.tBodies[0];
 
     function heading(f) { var th = table.querySelector && table.querySelector('th[data-sort="' + f + '"]'); return th ? th.textContent.trim() : f; }
@@ -53,7 +53,7 @@ var FMT = (function () {   // the household's locale and currency, as the server
     function setOrig(tr, row) { origFields.forEach(function (f, i) { tr.dataset["o" + i] = row[f] == null ? "" : row[f]; }); }
     function whatOf(row) {   // the name a row's buttons carry (DS-A11Y-2); the grid macro in settings.html says the same
       var v = function (f) { return row[f] == null ? "" : String(row[f]); };
-      return kind === "events" ? (v(fields[0]) + " " + v(fields[1])).trim() || "this row" : v(fields[0]) || "this row";
+      return kind === "events" ? (v(fields[0]) + " " + v(fields[1])).trim() || "this row" : v(fields[0]) || (kind === "goals" && v("key")) || "this row";
     }
     function shown(f, row) {   // the figure as the grid macro in settings.html formats it (DS-WORD-6), or null to show the value as stored
       var v = row[f], n = Number(v), u = String(row.unit || "");
@@ -224,6 +224,27 @@ var FMT = (function () {   // the household's locale and currency, as the server
       reveal();   // and again once the status line has pushed the list down
       window.addEventListener("load", function () { setTimeout(function () { if (found === say) { status(say.msg, say.bad); reveal(); } }, 400); });
     }
+    // On a phone a wide table scrolls in its own box under the sticky Edit and Delete: a line above it names the columns out of
+    // sight, so a cut-off cell reads as an edge to scroll past, not as clipped data. It follows the scroll and any resize (a tab
+    // shown). Screen readers read the whole table, so the line is for the eye only.
+    var wrap = table.closest && table.closest(".tablewrap");
+    if (wrap && window.ResizeObserver) {
+      var cue = el("p", { "class": "muted scrollcue", "aria-hidden": "true" }); cue.hidden = true; wrap.parentNode.insertBefore(cue, wrap);
+      var update = function () {
+        var box = wrap.getBoundingClientRect(), acts = table.querySelector("th.acts"), edge = box.right;
+        if (!box.width || wrap.scrollWidth <= wrap.clientWidth + 1) { cue.hidden = true; return; }
+        if (acts && getComputedStyle(acts).position === "sticky") edge = acts.getBoundingClientRect().left;
+        var left = [], right = [];
+        fields.forEach(function (f) {
+          var th = table.querySelector('th[data-sort="' + f + '"]'); if (!th) return; var r = th.getBoundingClientRect();
+          if (r.right > edge + 2) right.push(heading(f)); else if (r.left < box.left - 2) left.push(heading(f));
+        });
+        var list = function (a) { return a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1]; };
+        var parts = []; if (right.length) parts.push("to the right: " + list(right)); if (left.length) parts.push("to the left: " + list(left));
+        cue.hidden = !parts.length; cue.textContent = parts.length ? "Scroll the table sideways for more columns " + parts.join("; ") + "." : "";
+      };
+      wrap.addEventListener("scroll", update, { passive: true }); new ResizeObserver(update).observe(wrap);
+    }
   });
 })();
 /* Settings → Chart appearance → Not in the data: Delete without reloading the page, so focus stays with the list (DS-A11Y-5), as del()
@@ -236,8 +257,9 @@ var FMT = (function () {   // the household's locale and currency, as the server
   table.addEventListener("submit", function (e) {
     var f = e.target, tr = f.closest("tr"), btn = f.querySelector("button");
     if (!tr || !btn) return;
-    e.preventDefault();
+    e.preventDefault(); e.stopPropagation();   // the confirm is asked here, once, not again by the page-wide data-confirm handler
     if (f.dataset.busy) return;   // one request per row
+    var ask = f.getAttribute("data-confirm"); if (ask && !confirm(ask)) return;
     f.dataset.busy = "1"; btn.setAttribute("aria-disabled", "true");
     function again() { delete f.dataset.busy; btn.removeAttribute("aria-disabled"); btn.focus(); }
     fetch(f.action, { method: "POST", body: new FormData(f), credentials: "same-origin", headers: { Accept: "application/json" } }).then(function (r) {

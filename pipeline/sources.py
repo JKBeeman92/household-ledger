@@ -41,7 +41,7 @@ DATE_FORMATS = ("MM/DD/YYYY", "DD/MM/YYYY", "YYYY-MM-DD", "DD.MM.YYYY", "YYYY/MM
 ED_TXN = ["Group", "Item", "Type", "Date", "Merchant", "Account", "Amount", "Note"]   # the internal format's columns (EveryDollar's too)
 ED_BUDGET = ["Group", "Item", "Planned", "Spent", "Remaining"]
 # EveryDollar, the first built-in profile: its exports are the internal format with MM/DD/YYYY dates and their own file names, so
-# uploads named like them need no mapping step. Shown, read-only and exportable, on Settings -> Other budget tools (#161).
+# uploads named like them need no mapping step. Shown, read-only and exportable, on Sources, linked from Settings (#161).
 BUILTIN = {"name": "EveryDollar (built in)",
            "transactions": {"headers": ED_TXN, "columns": {"date": "Date", "amount": "Amount", "debit": None, "credit": None, "type": "Type",
                                                            "merchant": "Merchant", "account": "Account", "note": "Note", "group": "Group", "item": "Item"},
@@ -68,7 +68,11 @@ BUDGET_SYNONYMS = dict(SYNONYMS, spent=["spent", "actual", "activity", "actual s
 
 
 class ProfileError(ValueError):
-    pass
+    """A profile that cannot be used. `fields` maps the field at fault ("transactions.date", "budget.spent", "transactions.date_format",
+    "name") to a short message, so the Set up a source profile page can put it under that field (DS-FORM-1)."""
+    def __init__(self, msg: str, fields: dict | None = None):
+        super().__init__(msg)
+        self.fields = dict(fields or {})
 
 
 def _key(h: str) -> str:
@@ -224,25 +228,63 @@ def _money(d: Decimal) -> str:
     return f"{d.quantize(Decimal('0.01')):.2f}"
 
 
-def validate_section(kind: str, sec: dict | None) -> None:
+def _sec(kind: str) -> str:
+    return "transactions" if kind == "transactions" else "budget"
+
+
+# The column names as Set up a source profile labels them, so an error names the field the person sees (DS-WORD-4)
+TXN_LABELS = {"date": "Date", "amount": "Amount (one signed column)", "debit": "Debit / money out", "credit": "Credit / money in",
+              "type": "Type (income or expense)", "merchant": "Merchant / payee", "account": "Account", "note": "Note / memo",
+              "group": "Group (budget category)", "item": "Item (budget line)"}
+BUDGET_LABELS = {"group": "Group (budget category)", "item": "Item (budget line)", "planned": "Planned", "spent": "Spent / actual"}
+
+
+def _and(words: list[str]) -> str:
+    return words[0] if len(words) == 1 else ", ".join(words[:-1]) + " and " + words[-1]
+
+
+def _section_problems(kind: str, sec) -> list[tuple[str, dict]]:
+    """Every problem with one section, each as (sentence, {field: message}), so the page can mark all of them at once (DS-FORM-1)."""
+    whose = "transactions file" if kind == "transactions" else "budget file"
     if not isinstance(sec, dict):
-        raise ProfileError(f"the profile has no {'transactions' if kind == 'transactions' else 'budget'} section")
+        return [(f"the profile has no {'transactions' if kind == 'transactions' else 'budget'} section", {})]
+    labels = TXN_LABELS if kind == "transactions" else BUDGET_LABELS
     cols = sec.get("columns") or {}
+    out = []
     missing = [f for f in REQUIRED[kind] if not cols.get(f)]
     if missing:
-        raise ProfileError(f"{'transactions' if kind == 'transactions' else 'budget'}: choose a column for {', '.join(missing)}")
+        out.append((f"choose the {_and([labels[f] for f in missing])} column{'s' if len(missing) > 1 else ''} of the {whose}",
+                    {f"{_sec(kind)}.{f}": "Choose a column." for f in missing}))
     if kind == "transactions":
         mode = sec.get("amount_mode", "signed")
         if mode not in ("signed", "split", "type"):
-            raise ProfileError("transactions: amount_mode must be signed, split or type")
+            out.append(("the amount mode of the transactions file must be signed, split or type", {}))
         if mode in ("signed", "type") and not cols.get("amount"):
-            raise ProfileError("transactions: choose the amount column")
+            out.append((f"choose the {labels['amount']} column of the {whose}", {"transactions.amount": "Choose the amount column."}))
         if mode == "split" and not (cols.get("debit") or cols.get("credit")):
-            raise ProfileError("transactions: choose the debit and/or credit columns")
+            both = "Choose a debit column, a credit column or both."
+            out.append((f"choose a {labels['debit']} or {labels['credit']} column (or both) of the {whose}",
+                        {"transactions.debit": both, "transactions.credit": both}))
         if mode == "type" and not cols.get("type"):
-            raise ProfileError("transactions: choose the type column, which says whether a row is income")
+            out.append((f"choose the {labels['type']} column of the {whose}, which says whether a row is income",
+                        {"transactions.type": "Choose the column that says whether a row is income."}))
         if sec.get("date_format", "MM/DD/YYYY") not in DATE_FORMATS:
-            raise ProfileError(f"transactions: unknown date format; use one of {', '.join(DATE_FORMATS)}")
+            out.append((f"choose one of the listed date formats ({', '.join(DATE_FORMATS)})",
+                        {"transactions.date_format": "Choose one of the listed formats."}))
+    return out
+
+
+def _raise(problems: list[tuple[str, dict]]) -> None:
+    if problems:
+        fields = {}
+        for _, f in problems:
+            fields.update(f)
+        msg = "; ".join(m for m, _ in problems)
+        raise ProfileError(msg, fields)
+
+
+def validate_section(kind: str, sec: dict | None) -> None:
+    _raise(_section_problems(kind, sec))
 
 
 def validate_month_from(mf) -> None:
@@ -264,10 +306,11 @@ def validate_month_from(mf) -> None:
 
 
 def validate_profile(p: dict) -> dict:
-    if not isinstance(p, dict) or not str(p.get("name", "")).strip():
-        raise ProfileError("a profile needs a name")
-    validate_section("transactions", p.get("transactions"))
-    validate_section("budget_items", p.get("budget"))
+    if not isinstance(p, dict):
+        raise ProfileError("a profile must be a JSON object")
+    problems = [] if str(p.get("name", "")).strip() else [("give the source a name", {"name": "Give the source a name."})]
+    problems += _section_problems("transactions", p.get("transactions")) + _section_problems("budget_items", p.get("budget"))
+    _raise(problems)   # every problem in both sections at once, so one round trip marks every field at fault (DS-FORM-1)
     validate_month_from(p.get("month_from"))
     return p
 
@@ -280,7 +323,8 @@ def apply(kind: str, data: bytes, profile: dict) -> list[dict]:
     cols = sec["columns"]
     absent = [c for c in cols.values() if c and c not in header]
     if absent:
-        raise ProfileError(f"columns not in the file: {', '.join(absent)}")
+        raise ProfileError(f"columns not in the file: {', '.join(absent)}",
+                           {f"{_sec(kind)}.{f}": f"“{c}” is not a column of this file." for f, c in cols.items() if c and c not in header})
     dec, th = sec.get("decimal", "."), sec.get("thousands", ",")
     get = lambda r, f: (r.get(cols[f], "") if cols.get(f) else "").strip()
     out = []

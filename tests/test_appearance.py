@@ -461,6 +461,7 @@ def test_deleting_an_orphan_keeps_focus_with_the_list_and_the_empty_list_hands_i
     out = orphans(sample, order=[0, -1, 0]); s = out["steps"]
     assert out["end"] == "st-appearance-event-kind"   # the strip's arrow keys skip the tab that went
     assert all(x["same"] for x in s)   # never reloaded
+    assert len(out["asked"]) == 3 and out["asked"][0].startswith("Delete the colour and hide switch kept for Gone A? If the name comes back")   # asked once each (0.9.0 UX review)
     assert s[0]["focus"] == "Delete the colour and hide switch kept for the category Gone B" and s[0]["count"] == "2"
     assert s[0]["status"] == "Deleted the colour and hide switch kept for Gone A; if Gone A comes back, it is automatic again."
     assert s[1]["focus"] == "Delete the colour and hide switch kept for the category Gone B" and s[1]["count"] == "1"   # the row before
