@@ -64,3 +64,23 @@ def test_stored_then_waiting_for_a_running_rebuild_is_warn_in_every_route():
 def test_an_import_rebuild_failure_says_not_rebuilt():
     assert 'flash(request, f"Not rebuilt: {e}", "bad")' in (ROUTES / "export.py").read_text(encoding="utf-8")
     assert "flash(request, str(e)" not in (ROUTES / "export.py").read_text(encoding="utf-8")
+
+
+def test_a_cpi_fetch_that_rebuilt_but_does_not_reconcile_is_check(client, reset_db, monkeypatch):
+    """The months were stored and the rebuild ran; a reconciliation that wants a look is warn (Check), not bad (Not done)."""
+    from app import cpi_fetch
+    from app.routes import cpi
+    monkeypatch.setattr(cpi_fetch, "fetch_latest", lambda conn: {"added": ["2099-01", "2099-02"], "replaced": []})
+    monkeypatch.setattr(cpi, "rebuild", lambda conn: {"summary": "1 envelope-month(s) do not reconcile", "reconciliation": {"clean": False}})
+    client.get("/cpi")
+    r = client.post("/cpi/fetch")
+    page = client.get(r.headers["location"]).text
+    assert ('<div class="flash warn" role="status"><span class="status-chip warn">Check</span> Added 2 month(s), replaced 0 '
+            'estimated month(s). Rebuilt: 1 envelope-month(s) do not reconcile.') in page
+
+
+def test_a_flash_a_template_writes_leads_with_its_verdict():
+    """No stamp on these, so their first words give the verdict (DS-FLASH-2)."""
+    tpl = ROUTES.parent / "web" / "templates"
+    assert '<p class="flash bad" role="alert">Not signed in: {{ error }}</p>' in (tpl / "login.html").read_text(encoding="utf-8")
+    assert '<p class="flash bad">Not read: {{ f.error }}</p>' in (tpl / "upload_map.html").read_text(encoding="utf-8")

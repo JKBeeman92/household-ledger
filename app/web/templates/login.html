@@ -5,5 +5,5 @@
 <p class="tagline">{{ words.tagline }}</p>
 <p class="muted">{{ household.name }}. {{ words.login_line }}</p>
 {% if signed_out %}<p class="flash ok">You are signed out.</p>{% endif %}
-{% if error %}<p class="flash bad">{{ error }}</p>{% endif %}
+{% if error %}<p class="flash bad" role="alert">Not signed in: {{ error }}</p>{% endif %}
 <p><a class="btn primary" href="/auth/start?next={{ next|urlencode }}">Sign in</a></p></div></div></div></body></html>
