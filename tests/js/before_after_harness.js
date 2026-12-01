@@ -28,16 +28,24 @@ function overview() {
 function lastmonth() {
   const ef = document.querySelector('[data-draw="lm-ef"]')
   const keyEl = document.querySelector('[data-draw="lm-cats-key"]')
-  const cats = [...document.querySelectorAll('[data-draw="lm-cats"] tr')].map((tr) => {
-    const td = tr.cells[6]
-    return { category: tr.cells[0].textContent, suggest: td.textContent, mark: !!td.querySelector('.key-mark[aria-hidden="true"]'), hidden: (td.querySelector('.visually-hidden') || {}).textContent || null }
+  const detail = document.querySelector('[data-draw="lm-cats"]').closest('table'), box = detail.closest('.tbl').getBoundingClientRect()
+  const heads = [...detail.querySelectorAll('thead th')], at = heads.findIndex((th) => th.dataset.field === 'suggest')   // the column by its field, not its place
+  const cats = [...detail.querySelectorAll('tbody tr')].map((tr) => {
+    const td = tr.cells[at], r = td.getBoundingClientRect()
+    return { category: tr.cells[0].textContent, suggest: td.textContent, mark: !!td.querySelector('.key-mark[aria-hidden="true"]'), hidden: (td.querySelector('.visually-hidden') || {}).textContent || null,
+      suggestInView: r.width > 0 && r.left >= box.left - 1 && r.right <= box.right + 1,   // seen without a sideways swipe inside the box (#238)
+      align: getComputedStyle(td).textAlign }
   })
+  const detailHeads = heads.map((th) => ({ field: th.dataset.field, text: th.textContent, align: getComputedStyle(th).textAlign }))
+  const detailOverflow = detail.closest('.tbl').scrollWidth - detail.closest('.tbl').clientWidth
   return {
     pageOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
     ef: { dts: [...ef.querySelectorAll('dt')].map((d) => d.textContent), stamps: [...ef.querySelectorAll('.status-chip')].map((s) => s.textContent),
       downs: ef.querySelectorAll('.down').length, text: ef.textContent, links: [...ef.querySelectorAll('a')].map((a) => [a.textContent, a.getAttribute('href')]) },
     key: [...keyEl.children].map((li) => ({ mark: (li.querySelector('.key-mark') || {}).textContent || null, text: li.textContent })),
     cats,
+    detailHeads,
+    detailOverflow,
     avgSince: document.querySelector('[data-draw="lm-avg-since"]').textContent,
     detailSince: document.querySelector('#lm-t-cats [data-draw="lm-since"]').textContent,
     aheadSince: document.querySelector('[data-draw="ahead-since"]').textContent,
