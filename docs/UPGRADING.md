@@ -11,6 +11,60 @@ Every upgrade, whatever the version:
 
 Migrations are not reversible. To roll back, pin the previous image tag in `docker-compose.yml` and restore the backup from step 2.
 
+## 1.0.0
+
+### The database moves to Postgres 18 (one time, by hand)
+
+1.0.0 runs its database on Postgres 18; every release before it ran 16. A database directory written by one major version does not
+start under another, and from 18 the image also keeps its files in a different place (`/var/lib/postgresql/18/docker`, under one
+mount at `/var/lib/postgresql`). So this upgrade is a dump and a restore into a new directory, `db/`, beside the old `postgres/`.
+The old directory is not touched, which is what makes the rollback below work. It takes a few minutes for a household's database.
+
+Two shortcuts go wrong, and neither loses data:
+
+- **Changing `ledger-db`'s image to 18 but keeping its old `volumes` line.** `ledger-db` stops at start with *"Error: in 18+, these
+  Docker images are configured to store database data in a format which is compatible with pg_ctlcluster"*, and the app waits for
+  it. Put the image back to `postgres:16-alpine`, `docker compose up -d`, and follow the steps below from step 1.
+- **Taking 1.0.0's compose file and skipping the restore.** The app starts on the new, empty `db/` and shows a first-run household.
+  Your data is still in `postgres/`. Run `docker compose down` and `sudo rm -rf db`, then follow the steps below from step 4.
+
+Paths below assume `LEDGER_DATA=/srv/ledger`; use yours.
+
+1. **On 0.9.x, still running, take a dump and check it:**
+
+   ```sh
+   cd /srv/ledger
+   docker compose --profile backup run --rm -e BACKUP_ONCE=1 backup
+   ls -l backups/                       # the newest ledger-<UTC time>.dump is the one to restore
+   docker compose exec -T ledger-db pg_restore --list < backups/ledger-YYYYMMDDTHHMMSSZ.dump | grep -c 'TABLE DATA'
+   ```
+
+   The last line must print a number well above zero. Also download `settings.zip` from **Close a month** as a second copy of the
+   settings.
+2. **Stop the stack and keep the old compose file:** `docker compose down`, then `cp docker-compose.yml docker-compose.yml.0.9`.
+3. **Take 1.0.0's `docker-compose.yml`** (from the release). If you edited yours, carry your edits over by hand; the lines that
+   change are `ledger-db`'s `image` and `volumes` and `backup`'s `image`.
+4. **Start only the new, empty database:** `mkdir -p db && docker compose up -d ledger-db`, then wait for
+   `docker compose ps ledger-db` to say `healthy`. It creates the `ledger` database and user from `.env`, as on a first install.
+5. **Restore the dump into it:**
+
+   ```sh
+   docker compose exec -T ledger-db pg_restore -U ledger -d ledger --no-owner < backups/ledger-YYYYMMDDTHHMMSSZ.dump
+   ```
+
+   It prints nothing when it succeeds.
+6. **Start the app:** `docker compose up -d && docker compose logs -f ledger`. The 1.0.0 migrations apply as for any upgrade.
+7. **Check it:** `docker compose exec ledger python -m app.admin rebuild` must exit 0 (every month reconciles), and the
+   [`FIRST-RUN.md`](FIRST-RUN.md) checklist must pass. Take a fresh backup on 18:
+   `docker compose --profile backup run --rm -e BACKUP_ONCE=1 backup`.
+
+**Rolling back**, before or after step 7: `docker compose down`, `cp docker-compose.yml.0.9 docker-compose.yml`,
+`docker compose up -d`. That is 0.9.x on the untouched `postgres/` directory; anything entered on 1.0.0 is not in it.
+
+**Afterwards.** Once a month has closed cleanly on 1.0.0, `postgres/` and `docker-compose.yml.0.9` can be deleted (`postgres/` is
+owned by the database container's user: `sudo rm -rf /srv/ledger/postgres`). `db/` is the database from now on. A later move to
+Postgres 19 can then upgrade in place within `db/`; it will have its own note here.
+
 ## 0.9.0
 
 - **Money held for someone else** (#107): no migration. Five new rules have defaults: `pass_through_multiple` (5),

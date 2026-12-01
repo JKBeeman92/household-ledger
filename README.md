@@ -63,7 +63,7 @@ You need: a host with Docker Compose (amd64 or arm64), a hostname with HTTPS in 
 [Sign-in](#sign-in-any-oidc-provider)). Create the client first: its ID, secret and issuer URL go in `.env`.
 
 ```sh
-mkdir -p /srv/ledger/{postgres,brand,seed,import,backups}
+mkdir -p /srv/ledger/{db,brand,seed,import,backups}
 cp docker-compose.yml .env.example /srv/ledger/ && cd /srv/ledger && mv .env.example .env
 openssl rand -hex 24    # POSTGRES_PASSWORD
 openssl rand -hex 32    # SESSION_SECRET
@@ -77,7 +77,7 @@ The settings the app refuses to start without: `SESSION_SECRET` (32+ characters)
 slash: sign-in redirects are built from it, and an `https` `BASE_URL` makes the session cookie HTTPS-only.
 
 **File ownership.** The app runs as uid 10001 and mounts `brand/`, `seed/` and `import/` read-only, so the files in them must be
-readable by that user (world-readable is enough: `chmod -R a+rX /srv/ledger/{brand,seed,import}`). `postgres/` belongs to the
+readable by that user (world-readable is enough: `chmod -R a+rX /srv/ledger/{brand,seed,import}`). `db/` belongs to the
 database container, which sets its own ownership on first start; leave it alone. `backups/` is written as root.
 
 First boot applies the migrations and seeds the reference tables. Seeds come from `SEED_DIR` (`/srv/ledger/seed/` in the compose file)
