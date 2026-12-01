@@ -43,7 +43,7 @@ services:
     volumes:
       - ${LEDGER_DATA:-./data}/db:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ledger -d ledger"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U ledger -d ledger"]   # TCP: the first-start init server listens on the socket only
       interval: 10s
       timeout: 5s
       retries: 10

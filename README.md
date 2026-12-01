@@ -250,13 +250,14 @@ The dump is the database only, and it includes the files uploaded from other bud
 To rebuild a household from nothing you also need the directories you maintain by hand: `seed/`, `brand/` and `import/` (the raw
 exports) complete the state. A one-off dump through the backup service: `docker compose --profile backup run --rm -e BACKUP_ONCE=1 backup`.
 
-**Restore** into an empty database, with the app stopped:
+**Restore** into an empty database, with the app stopped. The dumps are readable only by root, so the restore reads them inside the
+`backup` container, which has them mounted; it prints nothing on success, and on any error restores nothing:
 
 ```sh
 docker compose stop ledger
 docker compose exec -T ledger-db dropdb -U ledger --force ledger
 docker compose exec -T ledger-db createdb -U ledger ledger
-docker compose exec -T ledger-db pg_restore -U ledger -d ledger --no-owner < /srv/ledger/backups/ledger-YYYYMMDDTHHMMSSZ.dump
+docker compose --profile backup run --rm -T backup 'pg_restore --no-owner --single-transaction -d ledger /backups/ledger-YYYYMMDDTHHMMSSZ.dump'
 docker compose start ledger
 ```
 
