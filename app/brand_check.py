@@ -21,12 +21,18 @@ PAIRS = [
     ("accent", "surface-100", TEXT, "links"), ("accent", "surface-200", TEXT, "links in panels"),
     ("on-accent", "accent", TEXT, "primary button, selected tab, current nav"), ("on-accent", "accent-hover", TEXT, "primary button hover"),
     ("accent-2-text", "surface-100", TEXT, "eyebrow"), ("accent-2-text", "surface-200", TEXT, "eyebrow, 'how to read this' in panels"),
-    ("success", "surface-200", TEXT, "tile deltas"), ("warning", "surface-200", TEXT, "filled rows"), ("danger", "surface-200", TEXT, "negative amounts"),
+    # the 'Saved' message in a settings row sits on a light tint of --success over the sheet (a color-mix(), which this module cannot
+    # evaluate), so success on surface-200 stands in for it
+    ("success", "surface-200", TEXT, "tile deltas, 'Saved' in a row"), ("warning", "surface-200", TEXT, "filled rows"), ("danger", "surface-200", TEXT, "negative amounts"),
     ("success", "surface-100", TEXT, "status stamps and flashes on the page"), ("warning", "surface-100", TEXT, "status stamps on the page"),
-    ("danger", "surface-100", TEXT, "errors under a field, failed flashes"), ("info", "surface-200", TEXT, "status stamps"),
+    ("danger", "surface-100", TEXT, "errors under a field, failed flashes"), ("danger", "surface-300", TEXT, "errors in a row being edited"),
+    ("info", "surface-200", TEXT, "status stamps"),
     ("focus", "surface-100", GRAPHIC, "focus ring"), ("focus", "surface-200", GRAPHIC, "focus ring in panels"), ("focus", "surface-300", GRAPHIC, "focus ring on inputs"),
-    ("line-strong", "surface-100", GRAPHIC, "button borders"), ("line-strong", "surface-300", GRAPHIC, "input borders"),
+    ("line-strong", "surface-100", GRAPHIC, "button borders"), ("line-strong", "surface-200", GRAPHIC, "sheet inner rule, buttons in panels"),
+    ("line-strong", "surface-300", GRAPHIC, "input borders"),
     ("accent-2", "surface-200", GRAPHIC, "dotted <dfn> underline"),
+    # --chart-grid is a faint guide behind the marks and is not held to 3:1
+    ("chart-axis", "surface-200", GRAPHIC, "zero lines, axis lines, hover rules"), ("chart-reference", "surface-200", GRAPHIC, "reference lines"),
 ] + [(f"series-{i}", "surface-200", GRAPHIC, "chart marks") for i in range(1, 9)]
 MODES = ("dark", "light")
 

@@ -97,7 +97,7 @@ pages use tokens only.
 | `--accent-2`, `--accent-2-deep`, `--accent-2-text`, `--on-accent-2` | Destinations only: goals, waypoints, reference lines, eyebrows |
 | `--success`, `--warning`, `--danger`, `--info`, `--on-status` | Verdicts |
 | `--series-1` … `--series-8` | Chart series, in this order on every chart, unless the household gives a name a slot (DS-CHART-4) |
-| `--chart-grid`, `--chart-axis`, `--chart-reference`, `--graticule` | Chart furniture, and the page's grid |
+| `--chart-grid`, `--chart-axis`, `--chart-reference`, `--graticule` | Chart furniture, and the page's grid. Axis and reference lines are chart marks (3:1 on a sheet); the grid and graticule are faint guides and are not |
 | `--focus` | The focus ring |
 
 - **DS-COLOR-1** The accent is never a verdict. A kit's `--accent` and `--accent-2` should stand clear of its `--success`,
