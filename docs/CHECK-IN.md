@@ -13,7 +13,9 @@ Set aside half an hour, with last month's statements to hand (or your bank's app
 1. **Files.** Export the month's two files from your budget tool and upload them here. The step is done once both are loaded and the
    ledger has rebuilt.
 2. **Clean books.** Every envelope's transactions should add up to what the budget tool says was spent, and every item should have a
-   mapping. Fix what you can (map a new item, re-export a month); a difference you have decided to live with can be acknowledged.
+   Item mapping row. An item without one stops the ledger being built; the step says so and links to Close a month, where you add
+   Item mapping rows and the ledger is rebuilt. Fix what you can (add the rows, re-export a month); a difference you have decided to
+   live with can be acknowledged.
 3. **Balances.** One figure per account: what it stood at on the last day of the month. Each field is filled in with a suggestion
    (last month's balance; for a debt, less the month's payment, plus interest at its APR). Saving a suggestion unchanged confirms it.
    The step appears once you have accounts (Settings → Accounts). Under each debt, its estimated payoff month at last month's

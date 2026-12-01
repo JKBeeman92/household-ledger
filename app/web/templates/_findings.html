@@ -28,7 +28,7 @@
 </div>
 {% endif %}
 <div class="panel mt-4" id="unmapped-panel">
-  <h2>Unmapped items</h2>
+  <h2>Unmapped items: add Item mapping rows</h2>
   {% if findings.build_id is none %}<p class="muted">Nothing to report until the first build finishes.</p>
   {% elif not un %}<p class="muted" id="unmapped-none">Every item in the last build has an Item mapping row.</p>
   {% else %}
