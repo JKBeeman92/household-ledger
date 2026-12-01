@@ -12,7 +12,7 @@ sample that a test reads.
 
 Send a pull request that adds, for one tool:
 
-1. `<tool>.profile.json`: the profile, as **Settings → Sources** exports it after you have mapped one month (add a `month_from` if
+1. `<tool>.profile.json`: the profile, as **Sources** (linked from Settings) exports it after you have mapped one month (add a `month_from` if
    the tool's export names carry the month, e.g. `{"filename": "(?P<yyyy>\\d{4})-(?P<mm>\\d{2})"}`, or
    `{"column": "date", "rule": "mode"}` if they do not).
 2. `<tool>/`: one real month's transactions and budget export from that tool, **anonymised**: replace every merchant, payee, note,

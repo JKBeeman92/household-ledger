@@ -41,7 +41,7 @@ DATE_FORMATS = ("MM/DD/YYYY", "DD/MM/YYYY", "YYYY-MM-DD", "DD.MM.YYYY", "YYYY/MM
 ED_TXN = ["Group", "Item", "Type", "Date", "Merchant", "Account", "Amount", "Note"]   # the internal format's columns (EveryDollar's too)
 ED_BUDGET = ["Group", "Item", "Planned", "Spent", "Remaining"]
 # EveryDollar, the first built-in profile: its exports are the internal format with MM/DD/YYYY dates and their own file names, so
-# uploads named like them need no mapping step. Shown, read-only and exportable, on Settings -> Other budget tools (#161).
+# uploads named like them need no mapping step. Shown, read-only and exportable, on Sources, linked from Settings (#161).
 BUILTIN = {"name": "EveryDollar (built in)",
            "transactions": {"headers": ED_TXN, "columns": {"date": "Date", "amount": "Amount", "debit": None, "credit": None, "type": "Type",
                                                            "merchant": "Merchant", "account": "Account", "note": "Note", "group": "Group", "item": "Item"},
@@ -68,7 +68,11 @@ BUDGET_SYNONYMS = dict(SYNONYMS, spent=["spent", "actual", "activity", "actual s
 
 
 class ProfileError(ValueError):
-    pass
+    """A profile that cannot be used. `fields` maps the field at fault ("transactions.date", "budget.spent", "transactions.date_format",
+    "name") to a short message, so the Set up a source profile page can put it under that field (DS-FORM-1)."""
+    def __init__(self, msg: str, fields: dict | None = None):
+        super().__init__(msg)
+        self.fields = dict(fields or {})
 
 
 def _key(h: str) -> str:
@@ -224,25 +228,33 @@ def _money(d: Decimal) -> str:
     return f"{d.quantize(Decimal('0.01')):.2f}"
 
 
+def _sec(kind: str) -> str:
+    return "transactions" if kind == "transactions" else "budget"
+
+
 def validate_section(kind: str, sec: dict | None) -> None:
     if not isinstance(sec, dict):
         raise ProfileError(f"the profile has no {'transactions' if kind == 'transactions' else 'budget'} section")
     cols = sec.get("columns") or {}
     missing = [f for f in REQUIRED[kind] if not cols.get(f)]
     if missing:
-        raise ProfileError(f"{'transactions' if kind == 'transactions' else 'budget'}: choose a column for {', '.join(missing)}")
+        raise ProfileError(f"{'transactions' if kind == 'transactions' else 'budget'}: choose a column for {', '.join(missing)}",
+                           {f"{_sec(kind)}.{f}": "Choose a column." for f in missing})
     if kind == "transactions":
         mode = sec.get("amount_mode", "signed")
         if mode not in ("signed", "split", "type"):
             raise ProfileError("transactions: amount_mode must be signed, split or type")
         if mode in ("signed", "type") and not cols.get("amount"):
-            raise ProfileError("transactions: choose the amount column")
+            raise ProfileError("transactions: choose the amount column", {"transactions.amount": "Choose the amount column."})
         if mode == "split" and not (cols.get("debit") or cols.get("credit")):
-            raise ProfileError("transactions: choose the debit and/or credit columns")
+            raise ProfileError("transactions: choose the debit and/or credit columns",
+                               {"transactions.debit": "Choose a debit column, a credit column or both.", "transactions.credit": "Choose a debit column, a credit column or both."})
         if mode == "type" and not cols.get("type"):
-            raise ProfileError("transactions: choose the type column, which says whether a row is income")
+            raise ProfileError("transactions: choose the type column, which says whether a row is income",
+                               {"transactions.type": "Choose the column that says whether a row is income."})
         if sec.get("date_format", "MM/DD/YYYY") not in DATE_FORMATS:
-            raise ProfileError(f"transactions: unknown date format; use one of {', '.join(DATE_FORMATS)}")
+            raise ProfileError(f"transactions: unknown date format; use one of {', '.join(DATE_FORMATS)}",
+                               {"transactions.date_format": "Choose one of the listed formats."})
 
 
 def validate_month_from(mf) -> None:
@@ -265,7 +277,7 @@ def validate_month_from(mf) -> None:
 
 def validate_profile(p: dict) -> dict:
     if not isinstance(p, dict) or not str(p.get("name", "")).strip():
-        raise ProfileError("a profile needs a name")
+        raise ProfileError("a profile needs a name", {"name": "Give the source a name."})
     validate_section("transactions", p.get("transactions"))
     validate_section("budget_items", p.get("budget"))
     validate_month_from(p.get("month_from"))
@@ -280,7 +292,8 @@ def apply(kind: str, data: bytes, profile: dict) -> list[dict]:
     cols = sec["columns"]
     absent = [c for c in cols.values() if c and c not in header]
     if absent:
-        raise ProfileError(f"columns not in the file: {', '.join(absent)}")
+        raise ProfileError(f"columns not in the file: {', '.join(absent)}",
+                           {f"{_sec(kind)}.{f}": f"“{c}” is not a column of this file." for f, c in cols.items() if c and c not in header})
     dec, th = sec.get("decimal", "."), sec.get("thousands", ",")
     get = lambda r, f: (r.get(cols[f], "") if cols.get(f) else "").strip()
     out = []

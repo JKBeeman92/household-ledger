@@ -51,7 +51,7 @@ reaching a waypoint, and a chart border.
 - **DS-WORD-3** The same thing has the same name on every page. *Budget month*, *check-in*, *close a month*, *review*,
   *rebuild* and *reconciled* are fixed terms. The act of having the model read a month back is **Write review** (a second
   time, **Write review again**), and the page that chooses the model is **Review provider**, everywhere: never "generate",
-  "provider settings" or "write one". How another budget tool's columns are read is its **source profile** (Settings → Sources),
+  "provider settings" or "write one". How another budget tool's columns are read is its **source profile** (the **Sources** page, linked from Settings),
   set up on upload; **Item mapping** is only the rows that give each item a canonical name, a category and a flow (Settings →
   Item mapping). Neither is called a "mapping" alone. The row of per-person figures that no rule gives one person is **Joint** (DS-WORD-7)
   in its heading and in the words under it; an average's window (#236) is counted one way: the budget months averaged, the latest one included, so the pace, the

@@ -136,7 +136,7 @@ async def map_confirm(request: Request, batch: str, background: BackgroundTasks,
             old = existing.get(name)
             spec = {"name": name}
             if old and old["spec"].get("month_from"):
-                spec["month_from"] = old["spec"]["month_from"]   # the month rule is set on Settings → Sources; this page keeps it (#165)
+                spec["month_from"] = old["spec"]["month_from"]   # the month rule is set on Sources (linked from Settings); this page keeps it (#165)
             for kind, key, prefix in (("transactions", "transactions", "t_"), ("budget_items", "budget", "b_")):
                 if kind in by_kind:
                     spec[key] = _section_from_form(form, prefix, kind, src.headers_of(by_kind[kind]["data"]), income_groups(conn))
@@ -157,8 +157,16 @@ async def map_confirm(request: Request, batch: str, background: BackgroundTasks,
             conn.execute("DELETE FROM upload_pending WHERE batch=%s", (batch,)); conn.commit()
         except (src.ProfileError, ValueError) as e:
             conn.rollback()
+            prefix = {"transactions": "t_col_", "budget": "b_col_"}   # the field at fault, by its id on the page, gets the message under it (DS-FORM-1)
+            bad = {}
+            for k, msg in getattr(e, "fields", {}).items():
+                sec, _, f = k.partition(".")
+                fid = "profile_name" if k == "name" else ("t_date_format" if k == "transactions.date_format" else prefix.get(sec, "") + f)
+                bad[fid] = msg
+            order = ["profile_name"] + [f"t_col_{f}" for f in TXN_LABELS] + ["t_date_format"] + [f"b_col_{f}" for f in BUDGET_LABELS]
+            bad = {fid: bad[fid] for fid in order if fid in bad}   # in page order: the first is linked from the banner and focused
             return render(request, "upload_map.html", user, active="upload", batch=batch, plan=plan, txn_labels=TXN_LABELS, budget_labels=BUDGET_LABELS,
-                          date_formats=src.DATE_FORMATS, kind_label=KIND_LABEL, default_income_groups=plan["income_groups"], error=str(e), form=form)
+                          date_formats=src.DATE_FORMATS, kind_label=KIND_LABEL, default_income_groups=plan["income_groups"], error=str(e), form=form, bad=bad)
         running = build_running(conn)
     if not running:
         background.add_task(run_background)
@@ -331,5 +339,6 @@ def profile_delete(request: Request, pid: int, user=Depends(auth.require_editor)
         if used:
             flash(request, f"That profile still reads {used} stored file{'s' if used != 1 else ''}; delete those months first.", "bad")
         else:
-            conn.execute("DELETE FROM source_profiles WHERE id=%s", (pid,)); conn.commit(); flash(request, "Profile deleted.")
+            gone = conn.execute("DELETE FROM source_profiles WHERE id=%s RETURNING name", (pid,)).fetchone(); conn.commit()
+            flash(request, f"Deleted the profile “{gone['name']}”." if gone else "That profile was already deleted.")
     return RedirectResponse("/settings/sources", status_code=303)
