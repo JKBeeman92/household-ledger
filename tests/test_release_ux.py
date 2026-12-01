@@ -25,7 +25,7 @@ def test_the_column_rule_is_a_source_profile_and_item_mapping_is_the_category_ro
     assert "source profile" not in card   # the first-run card names the place, not a term it has not introduced (DS-FIRST-1)
     assert "mapping" not in card.replace("Item mapping", "")   # no bare "mapping" left for either thing
     page = _text("upload_map.html")
-    assert '<h1 class="page-title">Set up a source profile</h1>' in page and ">Save the source profile, store and rebuild</button>" in page
+    assert '<h1 class="page-title">Set up a source profile</h1>' in page and ">Save profile and rebuild</button>" in page
     assert "The source profile is saved under this name" in page and "mapping" not in page.replace("map/", "").replace("map(", "")
     upload = _text("upload.html")
     assert "set up its source profile once" in upload and "after editing Item mapping, CPI" in upload and "map their columns" not in upload

@@ -126,7 +126,8 @@ async def map_confirm(request: Request, batch: str, background: BackgroundTasks,
         try:
             kinds = {f["id"]: form.get(f"kind_{f['id']}") for f in files}
             if sorted(kinds.values()) != sorted(set(kinds.values())) or not set(kinds.values()) <= {"transactions", "budget_items"}:
-                raise src.ProfileError("say which file is the transactions file and which is the budget file (one of each)")
+                raise src.ProfileError("say which file is the transactions file and which is the budget file (one of each)",
+                                       {f"kind_{i}": "Choose one: one file is the transactions file, the other the budget file." for i in kinds})
             by_kind = {k: next(f for f in files if f["id"] == i) for i, k in kinds.items()}
             existing = {p["name"]: p for p in plan["profiles"]}
             name = (form.get("profile_name") or "").strip()
@@ -141,10 +142,19 @@ async def map_confirm(request: Request, batch: str, background: BackgroundTasks,
                     spec[key] = old["spec"][key]   # one file of the pair: the other half of a saved profile stays as it was
                 else:
                     raise src.ProfileError("a new source needs both files, its transactions and its budget, to set up its source profile")
-            src.validate_profile(spec)
+            month = form.get("month") or ""
+            month_err = None if re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", month) else src.ProfileError(   # ingest() refuses it too, under no field
+                "choose the budget month these files are for", {"month": "Choose a budget month."})
+            try:
+                src.validate_profile(spec)
+            except src.ProfileError as e:   # a bad month and a bad profile are marked at once
+                if month_err:
+                    raise src.ProfileError(f"{month_err}; {e}", {**month_err.fields, **e.fields}) from e
+                raise
+            if month_err:
+                raise month_err
             for kind, f in by_kind.items():   # read both before storing anything, so a bad mapping stores nothing
                 src.apply(kind, f["data"], spec)
-            month = form.get("month") or ""
             changed = old is not None and old["spec"] != spec and old["files"]
             pid = save_profile(conn, spec, commit=not changed)
             if changed:
@@ -158,9 +168,11 @@ async def map_confirm(request: Request, batch: str, background: BackgroundTasks,
             bad = {}
             for k, msg in getattr(e, "fields", {}).items():
                 sec, _, f = k.partition(".")
-                fid = "profile_name" if k == "name" else ("t_date_format" if k == "transactions.date_format" else prefix.get(sec, "") + f)
+                fid = ("profile_name" if k == "name" else "t_date_format" if k == "transactions.date_format"
+                       else k if k == "month" or k.startswith("kind_") else prefix.get(sec, "") + f)
                 bad[fid] = msg
-            order = ["profile_name"] + [f"t_col_{f}" for f in TXN_LABELS] + ["t_date_format"] + [f"b_col_{f}" for f in BUDGET_LABELS]
+            order = ([f"kind_{f['id']}" for f in files] + ["month", "profile_name"] + [f"t_col_{f}" for f in TXN_LABELS] + ["t_date_format"]
+                     + [f"b_col_{f}" for f in BUDGET_LABELS])
             bad = {fid: bad[fid] for fid in order if fid in bad}   # in page order: the first is linked from the banner and focused
             return render(request, "upload_map.html", user, active="upload", batch=batch, plan=plan, txn_labels=TXN_LABELS, budget_labels=BUDGET_LABELS,
                           date_formats=src.DATE_FORMATS, kind_label=KIND_LABEL, default_income_groups=plan["income_groups"], error=str(e), form=form, bad=bad)
