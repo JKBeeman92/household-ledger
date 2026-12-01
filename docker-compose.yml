@@ -31,7 +31,9 @@ services:
         condition: service_healthy
 
   ledger-db:
-    image: postgres:16-alpine
+    # Postgres 18. An install from before 1.0.0 ran 16 in postgres/: moving it over is a dump and restore, not a tag change
+    # (docs/UPGRADING.md, "1.0.0: the database moves to Postgres 18"). 18 keeps each major's files in db/<major>/docker.
+    image: postgres:18-alpine
     container_name: ledger-db
     restart: unless-stopped
     environment:
@@ -39,9 +41,9 @@ services:
       POSTGRES_USER: ledger
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     volumes:
-      - ${LEDGER_DATA:-./data}/postgres:/var/lib/postgresql/data
+      - ${LEDGER_DATA:-./data}/db:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ledger -d ledger"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U ledger -d ledger"]   # TCP: the first-start init server listens on the socket only
       interval: 10s
       timeout: 5s
       retries: 10
@@ -49,7 +51,7 @@ services:
   # Optional nightly dump of the database: `docker compose --profile backup up -d`. Not started by a plain `up`.
   # Writes ${LEDGER_DATA}/backups/ledger-<UTC time>.dump (pg_dump custom format) and deletes dumps older than BACKUP_KEEP_DAYS.
   backup:
-    image: postgres:16-alpine
+    image: postgres:18-alpine   # the same major as ledger-db: pg_dump refuses a server newer than itself
     container_name: ledger-backup
     profiles: ["backup"]
     restart: unless-stopped

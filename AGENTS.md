@@ -90,5 +90,7 @@ the database, not in prompts — read them there.
   release-please reads.
 - **Releases are automatic.** release-please keeps a `chore(main): release x.y.z` PR open on `main`; merging it tags `vx.y.z`, writes
   `CHANGELOG.md`, bumps `version.txt`. `feat` bumps minor, `fix` bumps patch (while < 1.0, a breaking change bumps minor).
+  Until 1.0.0 is cut, `release-please-config.json` pins `"release-as": "1.0.0"`; remove it in the first PR after the release
+  (`tests/test_release_config.py` fails until it is gone).
 - **Images**: every push to `main` publishes (amd64 + arm64) `ghcr.io/jkbeeman92/bearings:latest` and `:sha-<short>`; a release additionally
   publishes `:x.y.z`, `:x.y`, `:x`. Deployments that want stability pin `:x`; `:latest` follows `main`.

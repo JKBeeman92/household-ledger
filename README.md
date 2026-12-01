@@ -67,7 +67,7 @@ You need: a host with Docker Compose (amd64 or arm64), a hostname with HTTPS in 
 [Sign-in](#sign-in-any-oidc-provider)). Create the client first: its ID, secret and issuer URL go in `.env`.
 
 ```sh
-mkdir -p /srv/ledger/{postgres,brand,seed,import,backups}
+mkdir -p /srv/ledger/{db,brand,seed,import,backups}
 cp docker-compose.yml .env.example /srv/ledger/ && cd /srv/ledger && mv .env.example .env
 openssl rand -hex 24    # POSTGRES_PASSWORD
 openssl rand -hex 32    # SESSION_SECRET
@@ -81,7 +81,7 @@ The settings the app refuses to start without: `SESSION_SECRET` (32+ characters)
 slash: sign-in redirects are built from it, and an `https` `BASE_URL` makes the session cookie HTTPS-only.
 
 **File ownership.** The app runs as uid 10001 and mounts `brand/`, `seed/` and `import/` read-only, so the files in them must be
-readable by that user (world-readable is enough: `chmod -R a+rX /srv/ledger/{brand,seed,import}`). `postgres/` belongs to the
+readable by that user (world-readable is enough: `chmod -R a+rX /srv/ledger/{brand,seed,import}`). `db/` belongs to the
 database container, which sets its own ownership on first start; leave it alone. `backups/` is written as root.
 
 First boot applies the migrations and seeds the reference tables. Seeds come from `SEED_DIR` (`/srv/ledger/seed/` in the compose file)
@@ -254,13 +254,14 @@ The dump is the database only, and it includes the files uploaded from other bud
 To rebuild a household from nothing you also need the directories you maintain by hand: `seed/`, `brand/` and `import/` (the raw
 exports) complete the state. A one-off dump through the backup service: `docker compose --profile backup run --rm -e BACKUP_ONCE=1 backup`.
 
-**Restore** into an empty database, with the app stopped:
+**Restore** into an empty database, with the app stopped. The dumps are readable only by root, so the restore reads them inside the
+`backup` container, which has them mounted; it prints nothing on success, and on any error restores nothing:
 
 ```sh
 docker compose stop ledger
 docker compose exec -T ledger-db dropdb -U ledger --force ledger
 docker compose exec -T ledger-db createdb -U ledger ledger
-docker compose exec -T ledger-db pg_restore -U ledger -d ledger --no-owner < /srv/ledger/backups/ledger-YYYYMMDDTHHMMSSZ.dump
+docker compose --profile backup run --rm -T backup 'pg_restore --no-owner --single-transaction -d ledger /backups/ledger-YYYYMMDDTHHMMSSZ.dump'
 docker compose start ledger
 ```
 

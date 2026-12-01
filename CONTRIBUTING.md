@@ -28,7 +28,7 @@ the app more than once a month, and tax preparation.
 
 ```sh
 python -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
-docker run -d --name ledger-pg -e POSTGRES_PASSWORD=ledger -e POSTGRES_USER=ledger -e POSTGRES_DB=ledger -p 5432:5432 postgres:16-alpine
+docker run -d --name ledger-pg -e POSTGRES_PASSWORD=ledger -e POSTGRES_USER=ledger -e POSTGRES_DB=ledger -p 5432:5432 postgres:18-alpine
 export DATABASE_URL=postgresql://ledger:ledger@localhost:5432/ledger AUTH_DISABLED=true SESSION_SECRET=$(openssl rand -hex 32)
 uvicorn app.main:app --reload --port 8010 --no-proxy-headers --no-access-log   # as the image runs it: the app writes the access line
 ```
@@ -44,7 +44,7 @@ DATABASE_URL=postgresql://ledger:ledger@localhost:5432/ledger_test python -m pyt
 
 `DATABASE_URL` must name a Postgres database you can throw away: every table the app uses is truncated in it before each test, and
 nothing outside it is touched. Without it the database tests are skipped and only the pipeline golden test runs. CI runs the same
-thing against a `postgres:16` service container, and the image is not built unless it passes.
+thing against a `postgres:18` service container, and the image is not built unless it passes.
 
 The pipeline test runs `build_ledger`, `aggregate`, `make_datasets` and `make_budget_items` on `tests/fixtures/golden/` and diffs the
 output against `tests/fixtures/golden/expected/`. When you change the arithmetic on purpose, regenerate with `UPDATE_GOLDENS=1 python
