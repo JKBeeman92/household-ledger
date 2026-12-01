@@ -3,10 +3,17 @@
 (YYYY-MM-transactions.csv / YYYY-MM-budget.csv, ISO dates; pipeline/filenames.py), the others as EveryDollar names its exports,
 so a first run exercises both (#161).
 
+With --years N it writes N years of the same household instead (#167, the ten-year scale check): the shipped 18 months, unchanged,
+are its last 18, and the years before them are drawn from a random stream of their own, at lower prices and pay (a raise each July,
+the rent up at each October renewal), with a few life events of their own spread over them. The month-end balances start half a year
+before the first export and carry on into the shipped months' figures. The shipped files are written only without --years, which
+needs an output directory other than this script's own.
+
 Deterministic (fixed seed, no clock, no environment). Everything here is invented.
-    python -I generate.py [output-dir]      # default: the directory this script lives in
+    python -I generate.py [output-dir]              # default: the directory this script lives in
+    python -I generate.py --years 10 OUTPUT-DIR     # ten years, 2016-07 to 2026-06: 240 exports
 """
-import csv, json, random, sys
+import argparse, csv, json, random
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -155,6 +162,22 @@ APPEARANCE = [
 ]
 HOUSEHOLD = {"name": "Sample Household", "title": "Sample Household Ledger", "currency": "USD", "locale": "en-US"}
 
+# --years N (#167): the years before FIRST. Prices are lower by INFLATION a calendar year, Rosie's pay by RAISE_EACH_JULY at each July,
+# the rent by RENEWAL at each October; the events below, counted in months before FIRST, are kept when they fall inside the catalogue,
+# and each does to the exports what its comment says. None of it touches the months from FIRST on.
+INFLATION, RAISE_EACH_JULY, RENEWAL = 1.025, 1.035, 1.03
+EARLIER_EVENTS = [  # months before FIRST, label, kind, person
+    (90, "Rosie and Sam marry", "family", None),                     # the wedding: Holiday and Charity spent on it
+    (72, "Moved into the first hole", "move", None),                 # the rent before it is 85% of what follows
+    (54, "Sam's knee first gives out", "health", "Sam"),             # three months: medicine up, contracts down
+    (42, "Rosie made shift lead at Hobbiton Mill", "job", "Rosie"),  # 5% on top of that July's raise
+    (40, "Bought the pony and cart", "purchase", "Sam"),             # no fuel, cart insurance or repairs before it; paid from savings
+    (27, "Rosie's long winter cough", "health", "Rosie"),            # four months of medicine
+    (14, "Sam's garden round grows", "job", "Sam"),                  # contract income before it is 80% of what follows
+]
+CART_ITEMS = ("Fuel", "Car Insurance", "Car Maintenance", "Cart Registration")
+CART_PRICE = 1400000   # cents, from savings in the month it is bought
+
 
 def money(c): return f"{'-' if c < 0 else ''}{abs(c) // 100}.{abs(c) % 100:02d}"
 def split(rng, total, n):
@@ -170,21 +193,36 @@ def month_list():
         y, m = (y + 1, 1) if m == 12 else (y, m + 1)
 
 
+def ym(i): return i // 12, i % 12 + 1   # a month index (y * 12 + m - 1) as (y, m)
+def ix(y, m): return y * 12 + m - 1
+
+
 def pay_dates(y, m):
     d, out = PAY_START, []
+    if (y, m) < (d.year, d.month):   # --years: step back from the first payday in whole pay periods, so the dates line up with it
+        d -= timedelta(days=PAY_EVERY * ((d - date(y, m, 1)).days // PAY_EVERY + 1))
     while d.year * 12 + d.month <= y * 12 + m:
         if (d.year, d.month) == (y, m): out.append(d)
         d += timedelta(days=PAY_EVERY)
     return out
 
 
-def build_month(rng, y, m):
+def build_month(rng, y, m, era=None):
+    """One month's transactions and plan. `era` (--years, a month before FIRST; see `era_of`) scales the plan and says which items
+    the household did not have yet; without it the month is built exactly as the shipped files have it."""
     bm = f"{y}-{m:02d}"; last = 28
     txns, planned = [], {}   # txns: (day, group, item, type, merchant, cents, note)
     for g, item, canon, cat, flow, plan, merch, ntx, spread in ITEMS:
         base = plan * 100
+        if era:
+            if item in era["absent"]:
+                planned[item] = 0
+                continue
+            if item != "Student Loan":   # the loan's payment is fixed; everything else cost less then
+                base = round(plan * era["price"] * era["boost"].get(item, 1.0)) * 100
         if item in YEARLY:   # once a year, in its month
             mo, cents, day = YEARLY[item]
+            if era: cents = round(cents * era["price"] / 100) * 100
             planned[item] = cents if m == mo else 0
             if m == mo: txns.append((day, g, item, "Expense", merch[0], -cents, "the yearly bill"))
             continue
@@ -196,14 +234,16 @@ def build_month(rng, y, m):
             planned[item] = base
             continue
         if item == "Rosie Paycheck":
-            days = pay_dates(y, m); net = (RAISE[1] if bm >= RAISE[0] else NET_PAY) * 100
+            days = pay_dates(y, m); net = (era["pay"] if era else RAISE[1] if bm >= RAISE[0] else NET_PAY) * 100
             planned[item] = net * len(days)
             for d in days: txns.append((d.day, g, item, "Income", merch[0], net, "three-paycheck month" if len(days) == 3 else ""))
             continue
         if item == "Rent" and bm >= RENT_UP[0]: base = RENT_UP[1] * 100
+        if item == "Rent" and era: base = era["rent"] * 100
         planned[item] = base
-        if (bm, item) in EXTRA:
-            ms, tot = EXTRA[(bm, item)]
+        extra = era["extra"] if era else EXTRA
+        if (bm, item) in extra:
+            ms, tot = extra[(bm, item)]
             planned[item] = tot if item == "Holiday" else base + tot
             for part in split(rng, tot, len(ms)):
                 txns.append((rng.randint(3, last), g, item, "Expense", ms[0] if len(ms) == 1 else rng.choice(ms), -part, "holiday"))
@@ -232,26 +272,29 @@ def build_month(rng, y, m):
     return bm, txns, planned
 
 
-def write_balances(out: Path, export_months: list[str], kept: dict[str, int]):
+def write_balances(out: Path, export_months: list[str], kept: dict[str, int], earlier: dict | None = None):
+    """`earlier` (--years): where the month-ends start, what the accounts held then, and the month the cart was bought."""
     rng = random.Random(SEED * 143)
     with open(out / "accounts.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f, lineterminator="\n"); w.writerow(["name", "kind", "type", "person", "debt_item", "apr", "escrow", "emergency", "in_net_worth", "active"])
         for name, kind, typ, person, item, apr, em, nw in ACCOUNTS: w.writerow([name, kind, typ, person, item, apr, "", em, nw, "yes"])
-    y, m = BALANCES_FROM; ends = []
+    y, m = earlier["from"] if earlier else BALANCES_FROM; ends = []
     while f"{y}-{m:02d}" < export_months[-1]:
         ends.append((y, m)); y, m = (y + 1, 1) if m == 12 else (y, m + 1)
-    loan, saved, checking, pension, cart, broker = 2100000, 300000, 240000, 1400000, 900000, 500000   # cents
+    loan, saved, checking, pension, cart, broker = earlier["opening"] if earlier else (2100000, 300000, 240000, 1400000, 900000, 500000)   # cents
+    bought = earlier["cart_bought"] if earlier else None
     rows = []
     for y, m in ends:
         bm = f"{y}-{m:02d}"
         loan = max(0, loan + loan * 55 // 12000 - 27500)     # 5.5% APR, $275 a month: what the suggestion works out, so it reads as confirmed
         saved += 30000 + (38000 if bm == "2025-12" else 0) - (60000 if bm == "2026-03" else 0)   # the monthly envelope; the baby's first spring
+        if bm == bought: saved -= CART_PRICE; cart = CART_PRICE
         was = checking; checking = 180000 + rng.randint(0, 120000)
         pension = pension * (1000 + rng.randint(-12, 18)) // 1000 + 65000   # 10% of gross in, the market does the rest
         broker = broker * (1000 + rng.randint(-15, 20)) // 1000 + kept.get(bm, 0) - (checking - was)   # the month's net, less what stayed in checking
         rows += [("Lembas Student Loan", bm, loan), ("Green Hills Savings", bm, saved), ("Bywater Checking", bm, checking), ("Hobbiton Mill Pension", bm, pension),
                  ("Tuckborough Brokerage", bm, broker)]
-        if m % 3 == 0:
+        if m % 3 == 0 and (bought is None or bm >= bought):
             cart = cart * 97 // 100; rows.append(("Pony and Cart", bm, cart))
     with open(out / "balances.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f, lineterminator="\n"); w.writerow(["account", "month", "amount"])
@@ -275,13 +318,61 @@ def write_decisions(out: Path, months_rows: dict[str, list]):
     (out / "decisions.json").write_text(json.dumps(items, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
-def main(out: Path):
+def era_of(y: int, m: int) -> dict:
+    """What a month before FIRST looks like (--years): its price level, Rosie's net pay and the rent in whole dollars, the items the
+    household did not have yet, the events' boosts, and the December (or wedding) extras, all from the constants above."""
+    first, i = ix(*FIRST), ix(y, m)
+    at = {label: ym(first - back) for back, label, *_ in EARLIER_EVENTS}
+    def before(label): return (y, m) < at[label]
+    def within(label, n): return 0 <= i - ix(*at[label]) < n
+    julys = sum(1 for Y in range(y, FIRST[0] + 1) if (y, m) < (Y, 7) <= FIRST)
+    octobers = sum(1 for Y in range(y, FIRST[0] + 1) if (y, m) < (Y, 10) <= FIRST)
+    price = INFLATION ** -(FIRST[0] - y)
+    pay = NET_PAY * RAISE_EACH_JULY ** -julys / (1.05 if before("Rosie made shift lead at Hobbiton Mill") else 1)
+    rent = 1450 * RENEWAL ** -octobers * (0.85 if before("Moved into the first hole") else 1)
+    boost = {}
+    if within("Sam's knee first gives out", 3): boost.update({"Medicine": 4.0, "Sam Contract Income": 0.4})
+    elif before("Sam's garden round grows"): boost["Sam Contract Income"] = 0.8
+    if within("Rosie's long winter cough", 4): boost["Medicine"] = 2.5
+    bm, extra = f"{y}-{m:02d}", {}
+    if m == 12:   # the December presents and gift, as in the shipped December
+        extra = {(bm, "Holiday"): (EXTRA[("2025-12", "Holiday")][0], round(38000 * price / 100) * 100),
+                 (bm, "Charity"): (EXTRA[("2025-12", "Charity")][0], round(20000 * price / 100) * 100)}
+    if (y, m) == at["Rosie and Sam marry"]:
+        extra = {(bm, "Holiday"): (["Green Dragon Inn", "Bywater Market", "Tuckborough Timber"], 240000),
+                 (bm, "Charity"): (["Bywater Parish Alms"], 15000)}
+    return {"price": price, "pay": round(pay / 10) * 10, "rent": round(rent / 5) * 5, "boost": boost, "extra": extra,
+            "absent": set(CART_ITEMS) if before("Bought the pony and cart") else set()}
+
+
+def earlier_years(years: int) -> tuple[list[tuple[int, int]], list[tuple], dict]:
+    """--years: the months before FIRST that make `years` whole years with the shipped ones, the events among them, and where the
+    month-ends start and what the accounts held then (the loan worked back from what the shipped files open with)."""
+    total = 12 * years
+    if total < MONTHS:
+        raise SystemExit(f"--years must be at least {-(-MONTHS // 12)}: the shipped {MONTHS} months are the last of the catalogue")
+    first = ix(*FIRST); start = first - (total - MONTHS)
+    months = [ym(i) for i in range(start, first)]
+    events = [(f"{y}-{m:02d}", label, kind, person) for back, label, kind, person in EARLIER_EVENTS
+              for y, m in [ym(first - back)] if first - back >= start]
+    back = ix(*BALANCES_FROM) - (start - 6)   # month-ends from half a year before the first export, as in the shipped files
+    loan = 2100000
+    for _ in range(back): loan = (loan + 27500) * 12000 // 12055   # the student loan, amortised backwards
+    bought = next((m for m, label, *_ in events if label == "Bought the pony and cart"), None)
+    opening = (loan, 150000 + (CART_PRICE if bought else 0), 240000, max(150000, 1400000 - 65000 * back),
+               0 if bought else int(900000 / 0.97 ** (back // 3)), 500000)
+    return months, events, {"from": ym(start - 6), "opening": opening, "cart_bought": bought}
+
+
+def main(out: Path, years: int | None = None):
     out.mkdir(parents=True, exist_ok=True)
     rng = random.Random(SEED)
-    months = list(month_list())
+    early, early_events, earlier = earlier_years(years) if years else ([], [], None)
+    months = early + list(month_list())
     flow_of, kept, months_rows = {item: flow for g, item, canon, cat, flow, *_ in ITEMS}, {}, {}
+    early_rng = random.Random(SEED * 167)   # the years before FIRST draw from a stream of their own, so FIRST on is as shipped
     for y, m in months:
-        bm, txns, planned = build_month(rng, y, m)
+        bm, txns, planned = build_month(early_rng, y, m, era_of(y, m)) if (y, m) < FIRST else build_month(rng, y, m)
         kept[bm] = sum(c for d, g, item, typ, merch, c, note in txns if flow_of[item] != "exclude")   # the month's net, in cents
         neutral = (y, m) == months[-1]
         tname, bname = (f"{y}-{m:02d}-transactions.csv", f"{y}-{m:02d}-budget.csv") if neutral else \
@@ -303,11 +394,18 @@ def main(out: Path):
     with open(out / "item_mapping.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f, lineterminator="\n"); w.writerow(["Item", "CanonicalItem", "Category", "Flow", "Note", "DebtType"])
         for g, item, canon, cat, flow, *_ in ITEMS: w.writerow([item, canon, cat, flow, MAPPING_NOTES.get(canon, ""), DEBT_TYPES.get(canon, "")])
-    write_balances(out, [f"{y}-{m:02d}" for y, m in months], kept)
+    write_balances(out, [f"{y}-{m:02d}" for y, m in months], kept, earlier)
     write_decisions(out, months_rows)
-    for name, obj in [("tax_outcomes.json", TAX_OUTCOMES), ("goals.json", GOALS), ("events.json", [{"m": e[0], "label": e[1], "kind": e[2], **({"person": e[3]} if e[3] else {}), **({"on_chart": False} if len(e) > 4 and not e[4] else {}), **({"new_normal": True} if (e[0], e[1]) in NEW_NORMAL else {})} for e in EVENTS]), ("rules.json", RULES), ("household.json", HOUSEHOLD), ("appearance.json", APPEARANCE)]:
+    for name, obj in [("tax_outcomes.json", TAX_OUTCOMES), ("goals.json", GOALS), ("events.json", [{"m": e[0], "label": e[1], "kind": e[2], **({"person": e[3]} if e[3] else {}), **({"on_chart": False} if len(e) > 4 and not e[4] else {}), **({"new_normal": True} if (e[0], e[1]) in NEW_NORMAL else {})} for e in early_events + EVENTS]), ("rules.json", RULES), ("household.json", HOUSEHOLD), ("appearance.json", APPEARANCE)]:
         (out / name).write_text(json.dumps(obj, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parent)
+    ap = argparse.ArgumentParser(description="Write the synthetic sample household's exports and seed files.")
+    here = Path(__file__).resolve().parent
+    ap.add_argument("out", nargs="?", type=Path, help="output directory (default: beside this script; required with --years)")
+    ap.add_argument("--years", type=int, help="whole years of exports, ending where the shipped ones end (#167); at least 2")
+    a = ap.parse_args()
+    if a.years is not None and (a.out is None or a.out.resolve() == here):   # the shipped files are written only without --years
+        ap.error("--years needs an output directory of its own")
+    main(a.out or here, a.years)

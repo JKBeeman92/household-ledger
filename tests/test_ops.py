@@ -89,3 +89,12 @@ def test_configure_is_opt_in(monkeypatch):
     ls.configure("json")
     assert isinstance(root.handlers[0].formatter, ls.JsonFormatter)
     monkeypatch.setattr(logging.getLogger("uvicorn.access"), "disabled", False)
+
+
+def test_api_datasets_lists_datasets_in_a_fixed_order(client, reset_db):
+    """The same build gives the same bytes, so a checksum of /api/datasets can compare two installs (home-lab rehearsal, #252)."""
+    upload_files(client, GOLDEN / "exports")
+    first = client.get("/api/datasets")
+    names = list(first.json())
+    assert len(names) > 5 and names == sorted(names)
+    assert client.get("/api/datasets").content == first.content
