@@ -47,7 +47,8 @@ reaching a waypoint, and a chart border.
   the words a person acts on, and no nautical term replaces a plain one on a control, a heading or an error.
 - **DS-WORD-2** Flourish belongs to the kit and lives in `words.json`. The keys are `name`, `tagline`, `dashboard_eyebrow`,
   `checkin_eyebrow`, `login_line` and `footer`, and there are no others: the eyebrows of working pages (Close a month, Settings,
-  Reviews) are plain and typed. A page reads the six from `words`; it never types them.
+  Reviews) are plain and typed. A page reads the six from `words`; it never types them. An eyebrow does not repeat the heading
+  under it: on Close a month it names the latest budget month loaded (*Latest budget month: November 2026*).
 - **DS-WORD-3** The same thing has the same name on every page. *Budget month*, *check-in*, *close a month*, *review*,
   *rebuild* and *reconciled* are fixed terms. The act of having the model read a month back is **Write review** (a second
   time, **Write review again**), and the page that chooses the model is **Review provider**, everywhere: never "generate",
@@ -174,6 +175,9 @@ out falls back. Ids: `dashboard check-in close-month reviews settings day night 
 - **DS-BTN-2** A button's label is a verb and its object: *Close the month*, not *Submit*. In a table, where the row is the
   object, a bare verb (*Edit*, *Delete*) is allowed if the button's accessible name adds the row (*Edit Groceries*). A button
   never shares its word with a status: the stamp says *Done*, the button says *Finish the check-in*.
+- **DS-BTN-3** A control that is locked says why beside it, in visible words that also say when it unlocks (*A rebuild is
+  running; this unlocks when it finishes.*), and points at them with `aria-describedby`. A `title` alone is not a reason: touch
+  never shows it. Several locked controls in one panel may share one line.
 - **DS-FORM-1** A field has a visible label above it, a shoal ground and a strong border. An error sits under its field in
   words, and the field is marked `aria-invalid`.
 - **DS-FOCUS-1** Keyboard focus is a 2 px `--focus` ring, 2 px off the control, on every control without exception: buttons,

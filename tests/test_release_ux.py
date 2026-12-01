@@ -30,9 +30,11 @@ def test_the_column_rule_is_a_source_profile_and_item_mapping_is_the_category_ro
     upload = _text("upload.html")
     assert "set up its source profile once" in upload and "after editing Item mapping, CPI" in upload and "map their columns" not in upload
     assert "need no setting up" in _text("sources.html")
-    # the working pages of Close a month take its name for their eyebrow (DS-WORD-3), as the header's tab does
-    for n in ("upload.html", "upload_map.html", "upload_batch.html"):
+    # the working pages of Close a month take its name for their eyebrow (DS-WORD-3), as the header's tab does; the main page,
+    # whose heading already says it, names the latest budget month instead (DS-WORD-2; tests/test_close_month_status.py)
+    for n in ("upload_map.html", "upload_batch.html"):
         assert '<p class="eyebrow">Close a month</p>' in _text(n) and "Month close" not in _text(n), n
+    assert '<h1 class="page-title loose">Close a month</h1>' in upload and "Month close" not in upload
     rule = (ROOT / "docs" / "DESIGN.md").read_text(encoding="utf-8")
     assert "**source profile**" in rule and "**Item mapping**" in rule
 

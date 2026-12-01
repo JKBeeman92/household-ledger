@@ -5,13 +5,20 @@ from fastapi import APIRouter, BackgroundTasks, Request, Depends, Form
 from fastapi.responses import RedirectResponse
 
 from .. import db, auth, mapping_hints
-from ..web_helpers import flash
+from ..web_helpers import flash, number_text
 from ..builds import run_background
 from pipeline.run_pipeline import norm, build_running
 from pipeline import mapping_store
 
 router = APIRouter()
 FLOWS = ["expense", "income", "debt", "transfer", "plug", "zero", "exclude", "verify"]
+
+
+def added_what(items: list[str]) -> str:
+    """The items a flash names (DS-WORD-4): up to three by name, more as a count, so one item is never "1 item(s)"."""
+    if len(items) <= 3:
+        return ", ".join(items[:-1]) + (" and " if len(items) > 1 else "") + items[-1]
+    return f"{number_text(len(items))} items"
 
 
 def guess(item: str, group: str, rules: dict | None = None) -> dict:
@@ -64,9 +71,10 @@ def map_items(request: Request, background: BackgroundTasks, item: list[str] = F
             return again(f"{str(e)[:1].upper()}{str(e)[1:]}.")
         conn.commit()
         busy = build_running(conn)
+    what = added_what([r[0] for r in rows])
     if busy:
-        flash(request, f"Added {len(rows)} item(s) to Item mapping. A rebuild is already running; press Rebuild when it finishes.", "bad")
+        flash(request, f"Added {what} to Item mapping. A rebuild is already running; press Rebuild when it finishes.", "bad")
     else:
         background.add_task(run_background)
-        flash(request, f"Added {len(rows)} item(s) to Item mapping. Rebuilding in the background; progress is shown below.")
+        flash(request, f"Added {what} to Item mapping. Rebuilding in the background; progress is shown below.")
     return RedirectResponse("/upload#findings-panel", status_code=303)
