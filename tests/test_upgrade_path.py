@@ -112,6 +112,17 @@ def figures(conn) -> dict:
             "datasets": {n: r["rows"] for n, r in ds.items()}}
 
 
+RAW = {"source_files": "id, kind, budget_month, filename, sha256, row_count, uploaded_at, uploaded_by, profile_id, content",
+       "transactions": "id, source_file_id, budget_month, row_no, grp, item, type, date, merchant, account, amount, note",
+       "budget_items": "id, source_file_id, budget_month, grp, item, planned, spent, remaining"}
+
+
+def raw_rows(conn) -> dict[str, list[dict]]:
+    """Every raw row on its 0.3.0 columns, so a migration that rewrites a note, an account or a file's hash is caught, not only one
+    that changes a count or a sum."""
+    return {t: rows(conn, f"SELECT {cols} FROM {t} ORDER BY id") for t, cols in RAW.items()}
+
+
 def categories(conn) -> set[str]:
     return {r["c"] for r in rows(conn, "SELECT DISTINCT r->>'category' c FROM datasets, jsonb_array_elements(rows) r WHERE name = 'cat_month'")}
 
@@ -121,15 +132,13 @@ def test_populated_0_3_0_database_upgrades_to_the_current_code(scratch_pair, tmp
     restore(old)
     with psycopg.connect(old, row_factory=dict_row) as conn:
         assert [r["filename"] for r in rows(conn, "SELECT filename FROM schema_migrations ORDER BY filename")] == AT_0_3_0
-        raw_before = rows(conn, "SELECT (SELECT count(*) FROM source_files) files, (SELECT count(*) FROM transactions) txns, "
-                                "(SELECT sum(amount) FROM transactions) txn_sum, (SELECT count(*) FROM budget_items) budget_items, "
-                                "(SELECT sum(spent) FROM budget_items) spent")[0]
-        refs_before = {"mapping": rows(conn, "SELECT item, canonical_item, flow, note FROM item_mapping ORDER BY item"),
+        raw_before = raw_rows(conn)
+        refs_before = {"mapping": rows(conn, "SELECT item, canonical_item, category, flow, note FROM item_mapping ORDER BY item"),
                        "cpi": rows(conn, "SELECT month, cpi, source FROM cpi ORDER BY month"),
                        "goals": rows(conn, "SELECT key, value, unit, label, note FROM goals ORDER BY key"),
                        "events": rows(conn, "SELECT month, label FROM life_events ORDER BY month, label"),
                        "settings": rows(conn, "SELECT key, value FROM settings ORDER BY key")}
-        assert raw_before["files"] == 36 and len(refs_before["events"]) > 0 and len(refs_before["goals"]) > 0
+        assert len(raw_before["source_files"]) == 36 and len(refs_before["events"]) > 0 and len(refs_before["goals"]) > 0
         assert "Fun" in categories(conn)   # 0.3.0's own build drew Date Night under Fun
         write_inputs(conn, tmp_path / "seed", tmp_path / "exports")
 
@@ -147,10 +156,14 @@ def test_populated_0_3_0_database_upgrades_to_the_current_code(scratch_pair, tmp
         assert rows(conn, "SELECT count(*) n FROM canonical_items")[0]["n"] == len({r["canonical_item"] for r in refs_before["mapping"]})
 
         # raw and reference data survived; the columns later migrations added read as before (#109, #140, #141, #158, #159)
-        assert rows(conn, "SELECT (SELECT count(*) FROM source_files) files, (SELECT count(*) FROM transactions) txns, "
-                          "(SELECT sum(amount) FROM transactions) txn_sum, (SELECT count(*) FROM budget_items) budget_items, "
-                          "(SELECT sum(spent) FROM budget_items) spent")[0] == raw_before
-        assert rows(conn, "SELECT item, canonical_item, flow, note FROM item_mapping ORDER BY item") == refs_before["mapping"]
+        assert raw_rows(conn) == raw_before
+        assert rows(conn, "SELECT item, canonical_item, flow, note FROM item_mapping ORDER BY item") == \
+            [{k: r[k] for k in ("item", "canonical_item", "flow", "note")} for r in refs_before["mapping"]]
+        # every item keeps its category except Date Night, the one row #133 had to move
+        moved = {r["item"]: r["category"] for r in refs_before["mapping"]}
+        assert moved["Date Night"] == "Fun"
+        moved["Date Night"] = "Food"
+        assert {r["item"]: r["category"] for r in rows(conn, "SELECT item, category FROM mapping_rows")} == moved
         assert rows(conn, "SELECT month, cpi, source FROM cpi ORDER BY month") == refs_before["cpi"]
         assert rows(conn, "SELECT key, value, unit, label, note FROM goals ORDER BY key") == refs_before["goals"]
         assert rows(conn, "SELECT count(*) n FROM goals WHERE target_amount IS NOT NULL OR target_month IS NOT NULL OR done_at IS NOT NULL")[0]["n"] == 0
