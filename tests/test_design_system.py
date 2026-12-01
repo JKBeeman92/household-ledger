@@ -216,3 +216,28 @@ def test_no_line_comment_swallows_code_on_the_dashboard():
     page = (ROOT / "app" / "web" / "templates" / "dashboard.html").read_text()
     bad = [ln for ln in page.splitlines() if re.search(r";\s+//[^\n]*;\s*(const|let|var|el\.|track\.)\s", ln)]
     assert not bad, bad[:3]
+
+
+def test_nothing_a_page_runs_on_load_scrolls_the_page_away_from_its_fragment():
+    """DS-NAV-6 (#207): the shell brings the current header tab into view by scrolling the tab row sideways, never with
+    scrollIntoView, which also moved the page back to the top bar on a phone and lost every #fragment link."""
+    base = (WEB / "templates" / "base.html").read_text(encoding="utf-8")
+    load = base[base.index("addEventListener('load'"):base.index("addEventListener('resize'")]
+    assert "scrollIntoView" not in load and "nav.scrollLeft +=" in load
+
+
+def test_every_title_block_is_text_only():
+    """A script put in the title block never runs, and shows its source in the window's title (#207)."""
+    bad = [p.name for p in sorted((WEB / "templates").rglob("*.html"))
+           if any("<" in m for m in re.findall(r"\{% block title %\}(.*?)\{% endblock %\}", p.read_text(encoding="utf-8"), re.S))]
+    assert not bad, bad
+
+
+def test_the_review_instructions_preview_lands_on_its_result_and_names_its_object(client, reset_db):
+    """DS-NAV-6: the preview form is sent to #preview, and both outcomes (the context, or why there is none) carry that id.
+    DS-BTN-2: a button outside a table names its object."""
+    page = client.get("/reviews/prompt?month=bad").text
+    assert 'action="/reviews/prompt#preview"' in page and ">Preview the context</button>" in page and ">Preview</button>" not in page
+    assert '<div class="panel mt-4" id="preview"><p>Pick a budget month' in page
+    assert re.search(r"<title>[^<]*</title>", page)
+    assert page.index('id="preview-btn"') < page.index("const first = ta.value")   # the unsaved-edits guard runs after the button exists

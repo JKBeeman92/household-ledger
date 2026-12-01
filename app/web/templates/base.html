@@ -58,7 +58,10 @@
   // horizontal scrollers say where more is hidden (CSS fades that edge)
   const more = (el) => { const l = el.scrollLeft > 4, r = el.scrollWidth - el.clientWidth - el.scrollLeft > 4; if (l || r) el.dataset.more = l && r ? 'both' : l ? 'start' : 'end'; else delete el.dataset.more; };
   const scrollers = () => document.querySelectorAll('.topbar nav, #dash-root .tabs');
-  addEventListener('load', () => { const cur = document.querySelector('.topbar nav [aria-current=page]'); if (cur) cur.scrollIntoView({ inline: 'nearest', block: 'nearest' });   // on a phone the current tab is never off-screen (DS-NAV-1)
+  // on a phone the current tab is never off-screen (DS-NAV-1). Only the tab row scrolls, sideways: scrollIntoView would also move
+  // the page, and take it away from the #fragment a link or a form was sent to (DS-NAV-6)
+  addEventListener('load', () => { const cur = document.querySelector('.topbar nav [aria-current=page]'), nav = cur && cur.closest('nav');
+    if (nav) { const n = nav.getBoundingClientRect(), c = cur.getBoundingClientRect(); if (c.left < n.left) nav.scrollLeft += c.left - n.left; else if (c.right > n.right) nav.scrollLeft += c.right - n.right; }
     scrollers().forEach((el) => { more(el); el.addEventListener('scroll', () => more(el), { passive: true }); }); });
   addEventListener('resize', () => scrollers().forEach(more));
   // a form that returns where it was sent from keeps the URL's hash too (Settings tabs), which the server never sees
