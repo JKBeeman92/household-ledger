@@ -871,13 +871,15 @@ curl -i https://ledger.example.com/mcp -H "Authorization: Bearer $(cat token-fil
 ```
 
 - **200** with a list of tools: the token and the endpoint are fine; look at the client's configuration.
-- **400 `Invalid HTTP request received.`**: the header itself is malformed, usually a control character or a line break in the
-  token (a corrupted token file, a pasted newline). uvicorn rejects it before Bearings sees it, so the access log has no line for
-  it, only uvicorn's own `Invalid HTTP request received.` warning, with no path. Look at the token with `od -c token-file`: it should
-  be `hl_` and letters, digits, `-` and `_`, nothing else.
+- **400 `Invalid HTTP request received.`** (or your reverse proxy's own 400 page): the header itself is malformed, usually a
+  control character or a line break in the token (a corrupted token file, a pasted newline). uvicorn rejects it before Bearings
+  sees it, so the access log has no line for it, only uvicorn's own `Invalid HTTP request received.` warning, with no path; a
+  proxy that rejects it first leaves nothing in the app's log at all. To skip the proxy, run the same curl against the app's port
+  on the host (`http://127.0.0.1:8010/mcp`). Look at the token with `od -c token-file`: it should be `hl_` and letters, digits,
+  `-` and `_`, then at most a final `\n`, nothing else (a `\r` or anything else is the fault).
 - **401 `an API token is required: Authorization: Bearer hl_...`**: no `Authorization: Bearer` header (a header without the
-  word `Bearer` counts as none), or a token that is wrong or revoked. With a token sent, `WWW-Authenticate` ends in
-  `error="invalid_token"`. Create a new one on **Settings → API tokens**.
+  word `Bearer` counts as none), or a token that is empty, wrong or revoked. With a token sent (even an empty one),
+  `WWW-Authenticate` ends in `error="invalid_token"`. Create a new one on **Settings → API tokens**.
 - **307** to `/mcp`: the URL ends in `/mcp/`; drop the slash.
 - **`save_review` fails with `this token's scope (read) does not include review`**: the connection is fine (the reply is a 200
   with `"isError": true`); the token is `read` only. Create a `read+review` token.
