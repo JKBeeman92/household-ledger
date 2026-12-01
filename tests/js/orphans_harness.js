@@ -21,6 +21,7 @@ const o = JSON.parse(raw || '{}')
     const page = await ctx.newPage()
     page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()) })
     page.on('pageerror', (e) => errors.push(String(e)))
+    const asked = []; page.on('dialog', (d) => { asked.push(d.message()); d.accept() })   // each Delete asks first (data-confirm); the harness says yes
     await page.goto(base + '/settings#appearance/orphans')
     if (o.nojs) {
       await Promise.all([page.waitForNavigation(), (async () => { await page.locator('#appearance-orphans-table button').first().focus(); await page.keyboard.press('Enter') })()])
@@ -66,7 +67,7 @@ const o = JSON.parse(raw || '{}')
     // the tab strip still moves with the arrow keys once a tab has gone
     await page.keyboard.press('End')
     const end = await page.evaluate(() => document.activeElement.id)
-    console.log(JSON.stringify({ errors, steps, end }))
+    console.log(JSON.stringify({ errors, steps, end, asked }))
   } finally {
     await browser.close()
   }
