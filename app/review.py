@@ -73,10 +73,27 @@ def continuity(conn, month: str, prev: str) -> dict:
 
 def decisions_context(conn, month: str) -> list[dict]:
     """The household's decisions in force this month and the month before, with both verdicts (#155). The text is the household's
-    own words, as a life event's label is; the private note never leaves."""
+    own words, as a life event's label is; the private note never leaves, and a debt in the target is named by its type (#167)."""
     r = conn.execute("SELECT rows FROM datasets WHERE name='decisions'").fetchone()
     rows = [x for x in (r["rows"] if r else []) if x["m"] in (_month_before(month), month)]
-    return [{k: x[k] for k in ("m", "made_in", "text", "kind", "target", "auto_verdict", "auto_figure", "verdict")} for x in rows]
+    types = debt_types(conn) if any((x.get("target") or {}).get("debt") for x in rows) else {}
+    return [{k: public_target(x[k], types) if k == "target" else x[k] for k in ("m", "made_in", "text", "kind", "target", "auto_verdict", "auto_figure", "verdict")}
+            for x in rows]
+
+
+def debt_types(conn) -> dict[str, str | None]:
+    """Each account's debt type: its own, else its linked budget item's (#141)."""
+    return {r["name"]: r["type"] for r in conn.execute("SELECT a.name, coalesce(a.type, c.debt_type) AS type FROM accounts a "
+                                                       "LEFT JOIN canonical_items c ON c.name = a.debt_item").fetchall()}
+
+
+def public_target(target: dict | None, types: dict) -> dict | None:
+    """A decision's target as it may leave the box: a debt is named by its type, as coming_up's public label names it, never by its
+    account (the privacy line, AGENTS.md); a category or a budget item is the household's own budget line and stays."""
+    from pipeline.payoff import TYPE_WORDS
+    if not target or not target.get("debt"):
+        return target
+    return {**target, "debt": TYPE_WORDS.get(types.get(target["debt"]) or "", "A debt")}
 
 
 PAYCHECK_ITEMS_DEFAULT = ["Paycheck"]   # role default: build_ledger.RULES["paycheck_items"]
