@@ -21,13 +21,14 @@ def _text(name: str) -> str:
 def test_the_column_rule_is_a_source_profile_and_item_mapping_is_the_category_rows():
     first = _text("dashboard.html")
     card = first[first.index('id="empty-state"'):first.index("</ol>", first.index('id="empty-state"'))]
-    assert "read through a <b>source profile</b>, set up once on upload" in card and "<b>Item mapping</b> (Settings)" in card
+    assert 'Using another budget tool? See <a href="/settings/sources">Sources</a>.' in card and "<b>Item mapping</b> (Settings)" in card
+    assert "source profile" not in card   # the first-run card names the place, not a term it has not introduced (DS-FIRST-1)
     assert "mapping" not in card.replace("Item mapping", "")   # no bare "mapping" left for either thing
     page = _text("upload_map.html")
     assert '<h1 class="page-title">Set up a source profile</h1>' in page and ">Save the source profile, store and rebuild</button>" in page
     assert "The source profile is saved under this name" in page and "mapping" not in page.replace("map/", "").replace("map(", "")
     upload = _text("upload.html")
-    assert "set up a source profile once" in upload and "after editing Item mapping, CPI" in upload and "map their columns" not in upload
+    assert "set up its source profile once" in upload and "after editing Item mapping, CPI" in upload and "map their columns" not in upload
     assert "need no setting up" in _text("sources.html")
     # the working pages of Close a month take its name for their eyebrow (DS-WORD-3), as the header's tab does
     for n in ("upload.html", "upload_map.html", "upload_batch.html"):
@@ -107,7 +108,7 @@ def test_life_events_name_one_switch_and_event_kinds_have_a_colour_only(client, 
     grid = grid[:grid.index("</section>")]
     assert "hidden kind" not in grid.lower() and 'id="hidden-kinds"' not in grid
     help_ = grid[grid.index('id="events-columns"'):]
-    assert "What On the chart and New normal do" in help_ and "the one switch that takes an event off the charts" in help_
+    assert "What the On the chart and New normal columns do" in help_ and "the one switch that takes an event off the charts" in help_
     assert "only narrow what one viewer sees" in help_ and 'href="/settings#appearance/event-kind"' in help_ and "Drawn as markers" not in grid
     assert "Life-event kinds have a colour only" in page[page.index('id="appearance-how"'):]
     kinds = page[page.index('id="appearance-event-kind"'):]

@@ -285,7 +285,7 @@ A file in the internal format, or EveryDollar's, needs no setup. Any other tool 
 pair each month: **a transactions CSV and a budget CSV**. Upload both on **Close a month**. Files not named like exports go to
 a **Set up a source profile** page that shows their first rows, guesses which column is which, which file is which and the budget month, and asks
 you to confirm. What you confirm is saved as a *source profile* under a name you choose and is offered again automatically
-for next month's files with the same columns. Profiles can be edited, exported and imported as JSON on **Settings → Sources**.
+for next month's files with the same columns. Profiles can be edited, exported and imported as JSON on **Sources**, linked from Settings.
 
 | File | Required columns | Optional |
 |---|---|---|
@@ -300,7 +300,7 @@ for next month's files with the same columns. Profiles can be edited, exported a
 - **Signs**: say whether spending is negative or positive in each file; lines in the income groups (default `Income`) are income.
 
 The files are stored exactly as uploaded, and their rows are read through the profile, so correcting a profile re-reads every
-month stored with it; nothing needs uploading again. The built-in EveryDollar profile is shown, read-only and exportable, on **Settings → Sources**.
+month stored with it; nothing needs uploading again. The built-in EveryDollar profile is shown, read-only and exportable, on **Sources**.
 
 **A back catalogue.** Map one month first, as above. After that the rest can arrive together, and every bulk path reads them
 through the saved profiles:
@@ -318,7 +318,7 @@ through the saved profiles:
   `--dry-run` prints it and stores nothing.
 
 A file is recognised by its exact set of column names, which also says which file of the pair it is. Its budget month comes from the
-profile's optional **month rule**, `month_from`, set in the profile's JSON on **Settings → Sources**:
+profile's optional **month rule**, `month_from`, set in the profile's JSON on **Sources**:
 
 | `month_from` | The budget month is |
 |---|---|
@@ -440,7 +440,7 @@ empty value (`null`) keeps the default, an empty value turns the check off (`pas
 `pass_through_quiet_share`: only its part of the first condition). The defaults
 are a first guess: on a long back catalogue, check what it lists and move them.
 
-**A first mapping for a back catalogue.** Settings → Item mapping offers **Draft Item mapping rows from my budget groups** whenever the stored
+**A first mapping for a back catalogue.** Settings → Item mapping offers **Draft rows for the N unmapped items** whenever the stored
 exports carry items with no mapping row. The draft fills only those items and never changes an existing row: Category is the budget
 group; CanonicalItem is the item name without a year's suffix (` 2`, ` Fund`, ` Goal`); Flow is `income` for the `income_groups` (default `Income`), `debt`
 for the `debt_groups` (default `Debt`), `transfer` for names such as `Fund Transfer`, `Transfer Funds`, `… Rebalance` or `Transfer to …`, and `expense` otherwise.

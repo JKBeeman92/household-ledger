@@ -11,21 +11,22 @@
   {% if replacing %}{% set rn = replacing|length %}{% set rm = replacing|map(attribute='month')|unique|list %}<p class="measure" id="batch-replacing"><span class="status-chip warn">Replaces</span><strong>{{ rn }} file{{ '' if rn == 1 else 's' }} replace{{ 's' if rn == 1 else '' }} {{ 'a month' if rm|length == 1 else rm|length ~ ' months' }} you already have</strong>
   ({{ rm|map('month_short')|join(', ') }}): storing {{ 'it' if rn == 1 else 'them' }} replaces the {{ 'file' if rn == 1 else 'files' }} stored for {{ 'that month' if rm|length == 1 else 'those months' }}. They are listed after any refused file.</p>{% endif %}
   {% if profiles %}<p class="measure" id="batch-months">The months are guesses from the dates or the file names: check the Budget month column below. If a month is wrong,
-  discard these files, change the profile's month rule on <a href="/settings/sources">Settings → Sources</a>, and upload them again.</p>{% endif %}{% endif %}
+  discard these files, change the profile's month rule on <a href="/settings/sources">Sources</a> (linked from Settings), and upload them again.</p>{% endif %}{% endif %}
   {% if refused %}<p class="measure"><strong>{{ refused|length }} file{{ '' if refused|length == 1 else 's' }} will not be stored</strong>, listed first with the reason. To store them,
-  fix the files or the profile's month rule on <a href="/settings/sources">Settings → Sources</a>, and upload them again.</p>{% endif %}
+  fix the files or the profile's month rule on <a href="/settings/sources">Sources</a> (linked from Settings), and upload them again.</p>{% endif %}
   {% if unchanged %}<p class="muted measure">Already stored exactly as uploaded, and left alone: {{ unchanged|length }} file{{ '' if unchanged|length == 1 else 's' }}.</p>{% endif %}
   <div class="row mt-4">
     {% if ready %}<form method="post" action="/upload/batch/{{ batch }}">{{ csrf_field(request) }}<button class="btn primary" type="submit" id="batch-confirm">Store {{ ready|length }} file{{ '' if ready|length == 1 else 's' }} and rebuild</button></form>{% endif %}
-    <form method="post" action="/upload/batch/{{ batch }}/discard">{{ csrf_field(request) }}<button class="btn" type="submit">Discard these files</button></form>
+    <form method="post" action="/upload/batch/{{ batch }}/discard" data-confirm="Discard these {{ plan|length }} file{{ '' if plan|length == 1 else 's' }}? Nothing has been stored; upload them again to bring them back.">{{ csrf_field(request) }}<button class="btn" type="submit">Discard these files</button></form>
   </div>
 </section>
 
 <section class="panel mt-4" id="batch-files">
   <h2>The {{ plan|length }} file{{ '' if plan|length == 1 else 's' }}</h2>
+  <details class="keyhelp" id="batch-method"><summary>How the files and months are found</summary>
   <p class="muted measure">Each file was matched to a saved source profile by its column names, which also say whether it is the transactions file or the budget file.
   A month comes from the file name when the profile has a pattern for it, or else from the most common month of the transaction dates; a budget file with no month in its name is paired with the transactions file whose sums give its spent figures.
-  A file named like an export (EveryDollar's names, or the internal format) is read by its name, and wins its month over another tool's file.</p>
+  A file named like an export (EveryDollar's names, or the internal format) is read by its name, and wins its month over another tool's file.</p></details>
   {% if plan|length > 8 %}<p class="filterbox"><label for="batch-filter">Filter the {{ plan|length }} files</label><input type="search" id="batch-filter" data-filter-table="batch-table" aria-describedby="batch-filter-count" placeholder="Part of a name, month or reason"></p>
   <p class="muted" id="batch-filter-count" aria-live="polite"></p>{% endif %}
   <div class="tablewrap" role="region" tabindex="0" aria-label="What would be stored, file by file"><table class="plain" id="batch-table" data-list="unbounded">
