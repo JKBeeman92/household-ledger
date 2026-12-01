@@ -86,7 +86,7 @@
     },
     "pass_through_quiet_share": {
       "type": ["number", "null"], "minimum": 0, "maximum": 1,
-      "description": "Money held for someone else (#107): the item counts as usually quiet only when its usual month (the median absolute monthly net over the trailing 12 budget months) is under this share of the household's usual monthly income, so a large refund on an envelope spent from every month is not listed. Default 0.01. Money held for someone else that passes through an envelope the household also uses regularly is then missed. Empty (null) turns this part off: only pass_through_multiple applies."
+      "description": "Money held for someone else (#107): the item counts as usually quiet only when its usual month (the median absolute monthly net over the trailing 12 budget months) is at most this share of the household's usual monthly income, so a large refund on an envelope whose usual month is over it (groceries, eating out) is not listed; one on an envelope usually empty or small beside the income (a subscription) still is. Default 0.01. 0 (or a household with no counted income) leaves only items that are usually empty. Money held for someone else that passes through an envelope the household also uses regularly is then missed. Empty (null) turns this part off: only pass_through_multiple applies."
     },
     "pass_through_window": {
       "type": ["integer", "null"], "minimum": 1, "maximum": 12,

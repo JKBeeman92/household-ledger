@@ -51,8 +51,8 @@ RULES = {
   "offbudget_since": None,             # "YYYY-MM": count unpaired off-budget outflows from here (exclusions table)
   # ---- money held for someone else (#107): a month's net inflow on an expense or debt item that is usually quiet, more than
   # pass_through_multiple times its usual month and more than a floor: pass_through_income_share of the household's usual monthly
-  # income, and never under pass_through_floor dollars; the item's usual month must also be under pass_through_quiet_share of that
-  # income. The pass_through_window budget months after it are shown as evidence, never a condition. Empty (null) in rules.json
+  # income, and never under pass_through_floor dollars; the item's usual month must also be at most pass_through_quiet_share of
+  # that income. The pass_through_window budget months after it are shown as evidence, never a condition. Empty (null) in rules.json
   # turns the check off (the window: the evidence; the quiet share: only that part), unlike the other rules, where null keeps the
   # default ----
   "pass_through_multiple": 5,
@@ -186,15 +186,17 @@ with open("ledger.csv","w",newline="") as f:
 # loan_categories category: a loan from family comes in and is paid back by design, and the Method tab counts it), both must hold:
 #   1. the item is usually quiet: the month's net inflow is more than pass_through_multiple times the item's usual month, the median
 #      absolute monthly net over the trailing 12 budget months (a month with no rows counts as 0; months before the first export
-#      are not counted, and the first export month, with none before it, is not judged), and that usual month is under
-#      pass_through_quiet_share times the household's usual monthly income (null leaves only the multiple);
+#      are not counted, and the first export month, with none before it, is not judged), and that usual month is at
+#      most pass_through_quiet_share times the household's usual monthly income (null leaves only the multiple; 0, or a household
+#      with no counted income, leaves only items that are usually empty);
 #   2. the inflow is large for this household: more than pass_through_income_share times its usual monthly income (the median, over
 #      the same months, of income as the ledger counts it: Flow income, not transfers or plugs), and more than pass_through_floor.
-# Money held for someone else in practice goes through an envelope kept for it, normally empty. A refund on an item the household
-# spends from every month (a returned appliance on Household Supplies, a large refund on Eating Out) stays out by the quiet share;
-# one on an item that is usually empty (a yearly bill refunded) is listed. The known trade-off: money held for someone else that
-# passes through an envelope the household also uses regularly (gift money in a Gifts envelope) is missed. The sinking-fund kind
-# of inflow (a few hundred dollars back into a fund) stays out because it is small beside the household's income.
+# Money held for someone else in practice goes through an envelope kept for it, normally empty. A refund on an item whose usual
+# month is over the quiet share (a returned appliance on Household Supplies, a large refund on Eating Out) stays out by it; one
+# on an item that is usually empty (a yearly bill refunded) or small beside the income (a subscription envelope) is listed.
+# The known trade-off: money held for someone else that passes through an envelope the household also uses regularly (gift
+# money in a Gifts envelope) is missed. The sinking-fund kind of inflow (a few hundred dollars back into a fund) stays out
+# because it is small beside the household's income.
 # What went back out is evidence, shown with the finding and never a condition: the item's outflows in the pass_through_window budget
 # months after, counting in each only what is above the usual month. Money handed over by a transfer never shows there.
 # Items already excluded never reach here.
@@ -226,7 +228,7 @@ def pass_through(out, first_month, multiple, income_share, floor, window, loan_c
         usual_income = statistics.median(income.get(b, 0.0) for b in months)
         bar = max(floor, income_share * usual_income)
         quiet = None if quiet_share is None else quiet_share * usual_income
-        if inflow > multiple * usual and inflow > bar and (quiet is None or usual < quiet):
+        if inflow > multiple * usual and inflow > bar and (quiet is None or usual <= quiet):
             h = {"m": m, "item": ci, "items": sorted(raw[(m, ci)]), "inflow": round(inflow, 2), "median": round(usual, 2),
                  "quiet": None if quiet is None else round(quiet, 2), "floor": round(bar, 2), "income": round(usual_income, 2),
                  "later_outflows": None, "window": window, "months_after": 0}

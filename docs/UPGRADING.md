@@ -16,11 +16,13 @@ Migrations are not reversible. To roll back, pin the previous image tag in `dock
 - **Money held for someone else** (#107): no migration. Five new rules have defaults: `pass_through_multiple` (5),
   `pass_through_income_share` (0.10), `pass_through_floor` (250), `pass_through_quiet_share` (0.01) and `pass_through_window` (3);
   an empty value turns the check off (the window: only its evidence; the quiet share: only its part). After the first rebuild,
-  Close a month may list months where an item that is usually quiet (its usual month under a hundredth of the household's usual
+  Close a month may list months where an item that is usually quiet (its usual month at most a hundredth of the household's usual
   monthly income) and not excluded took in more than a tenth of that income, with what went back out through it after as
-  evidence; nothing else changes. Items in a `loan_categories` category are left out. Refunds on items spent from every month
-  are not listed; a refund on an item usually empty is: leave it as it is. Money held for someone else in an envelope the
-  household also uses every month is missed; an empty `pass_through_quiet_share` looks there too.
+  evidence; nothing else changes. Items in a `loan_categories` category are left out. A refund on an item whose usual month is over
+  that hundredth (groceries, eating out) is not listed; a large one on an item usually empty, or on a small everyday one (a
+  subscription envelope), is: leave it as it is. Money held for someone else in an envelope the household also uses every month
+  is missed; an empty `pass_through_quiet_share` looks there too. A quiet share of 0, or a household whose exports record no
+  income, looks only at items that are usually empty.
 - **Pipeline rules check their maximums**: a rule saved above the maximum the rules schema states for it (`yearly_bill_tolerance`,
   `yearly_bill_min_years`, `decision_partly_over`, `decision_partly_share`, `assumed_growth_pct`, `year_start_month`, and the new
   `pass_through_income_share`, `pass_through_quiet_share` and `pass_through_window`) is now rejected on the next Pipeline rules

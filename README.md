@@ -400,19 +400,20 @@ when both hold:
 1. **the item is usually quiet**: its net inflow that month is more than `pass_through_multiple` times its usual month, the median
    absolute monthly amount over the trailing 12 budget months (a month with no rows counts as 0, so on an item that is usually
    empty any inflow passes; months before the first export are not counted, and the first export month is not judged at all),
-   and that usual month is under `pass_through_quiet_share` of the household's usual monthly income (below);
+   and that usual month is at most `pass_through_quiet_share` of the household's usual monthly income (below; a household whose
+   exports record no `income` rows has a usual income of 0, so only items that are usually empty pass);
 2. **the inflow is large for this household**: more than `pass_through_income_share` of the household's usual monthly income (the
    median of its monthly income, as the ledger counts it, over the same 12 budget months), and never less than `pass_through_floor`
    dollars.
 
 The second keeps out what a household moves through its own sinking funds and giving envelopes: a few hundred dollars back into
-an emergency or vacation fund, or a tax refund on the tax envelope, is small beside a month's income. Refunds stay out by the
-first: a refund lands on an item the household spends from every month, so its usual month is not small beside the household's
-income, and even a large one (a returned appliance on Household Supplies, a big refund on Eating Out) is not listed. A refund on
-an item that is usually empty (a yearly bill refunded in another month) is listed; leave it as it is. Money held for someone else
-in practice goes through an envelope kept for it, normally empty. **The known trade-off**: money held for someone else that passes
-through an envelope the household also uses regularly (gift money collected in a Gifts envelope it buys presents from every month)
-is missed. Set `pass_through_quiet_share` empty to look at those envelopes too, at the cost of listing large refunds again.
+an emergency or vacation fund, or a tax refund on the tax envelope, is small beside a month's income. Most refunds stay out by
+the first: on an item whose usual month is over `pass_through_quiet_share` of the household's income (groceries, eating out,
+household supplies) even a large refund is not listed. A large refund on an item that is usually empty (a yearly bill refunded in
+another month), or on a small everyday one whose usual month is at most a hundredth of the income by default (a subscription or
+a haircut envelope), is listed; leave it as it is. Money held for someone else in practice goes through an envelope kept for it,
+normally empty. **The known trade-off**: money held for someone else that passes through an envelope the household also uses
+regularly (gift money collected in a Gifts envelope it buys presents from every month) is missed. Set `pass_through_quiet_share` empty to look at those envelopes too, at the cost of listing large refunds again.
 
 What went back out is shown as evidence and is never a condition: each entry says how much more than its usual month left through
 the item in the `pass_through_window` budget months after ("$X more than usual went back out"), or that none did. Money collected
@@ -425,7 +426,7 @@ hint, not an error: the build still succeeds and the exit code stays reconciliat
 | `pass_through_multiple` | `5` | How many times the item's usual month the inflow must be. |
 | `pass_through_income_share` | `0.10` | The share of the household's usual monthly income the inflow must be over (0 to 1; 0 leaves only the floor). |
 | `pass_through_floor` | `250` | The smallest inflow, in dollars, that is ever listed, whatever the income. |
-| `pass_through_quiet_share` | `0.01` | The share of the household's usual monthly income the item's usual month must be under (0 to 1; empty: only `pass_through_multiple` decides what is quiet). |
+| `pass_through_quiet_share` | `0.01` | The share of the household's usual monthly income the item's usual month must be under (0 to 1; 0: only items that are usually empty; empty: only `pass_through_multiple` decides what is quiet). |
 | `pass_through_window` | `3` | How many budget months after the inflow are shown as evidence (1 to 12). |
 
 Set them in the rules JSON (Settings → Pipeline rules) or with `python -m app.admin set-rules`. Unlike the other rules, where an

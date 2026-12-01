@@ -148,7 +148,7 @@ def test_the_rules_are_the_thresholds(tmp_path):
 
 
 # ---- a household that reproduces what a real back catalogue showed, without its numbers ----
-# Usual monthly income 9,000. Five quiet items (savings and giving envelopes, usually 0 to 90 a month) each take in a few hundred
+# Usual monthly income 9,000. Five quiet items (savings and giving envelopes, usually 0 to 120 a month) each take in a few hundred
 # dollars once (a fund topped back up, a tax refund), then spend far more the month after: the earlier, paid-back-out test listed
 # all five. One envelope that is always empty collects 20,000 for a relative; 4,000 of it leaves through the envelope over the next
 # months and the rest is handed over by a transfer, which the ledger leaves out: the earlier test missed it.
@@ -158,7 +158,7 @@ QUIET = {   # item: (usual monthly outflow, month of the inflow, inflow, spent t
     "Vacation Fund": (0.00, "2025-02", 520.00, -1900.00),
     "Tax Payments": (-80.00, "2025-03", 450.00, -1500.00),
     "Education Fund": (-25.00, "2025-04", 640.00, -1200.00),
-    "Tithe": (-90.00, "2025-05", 560.00, -800.00),
+    "Tithe": (-120.00, "2025-05", 700.00, -800.00),   # usually over the quiet limit (90): kept out by the quiet share too
 }
 DONATION = ("Family Help", "2025-01")
 
@@ -202,12 +202,47 @@ def test_sinking_fund_inflows_on_quiet_items_are_not_flagged_and_a_donation_left
 
 
 def test_the_quiet_items_are_kept_out_by_the_income_floor(tmp_path):
-    """Every one of the five passes the multiple and the dollar floor, and four are under the quiet limit (90, a hundredth of 9,000):
-    the income floor is what keeps those four out. Tithe (usually 90, not under 90) is kept out by the quiet share as well."""
+    """Every one of the five passes the multiple and the dollar floor, and four are within the quiet limit (90, a hundredth of
+    9,000): the income floor is what keeps those four out. Tithe (usually 120, over 90) is kept out by the quiet share as well."""
     found = run_build(quiet_household(tmp_path / "share0", {"pass_through_income_share": 0}))
     assert sorted(hits(found)) == sorted([DONATION[::-1]] + [(at, item) for item, (_, at, _, _) in QUIET.items() if item != "Tithe"])
     found = run_build(quiet_household(tmp_path / "both-off", {"pass_through_income_share": 0, "pass_through_quiet_share": None}))
     assert sorted(hits(found)) == sorted([DONATION[::-1]] + [(at, item) for item, (_, at, _, _) in QUIET.items()])
+
+
+def test_a_quiet_share_of_0_looks_only_at_items_that_are_usually_empty(tmp_path):
+    """0 is a limit, not off: an item whose usual month is 0 is within it (the donation, and Vacation Fund once the income floor is
+    off); every item spent from at all is out."""
+    assert hits(run_build(quiet_household(tmp_path / "q0", {"pass_through_quiet_share": 0}))) == [DONATION[::-1]]
+    found = run_build(quiet_household(tmp_path / "q0-share0", {"pass_through_quiet_share": 0, "pass_through_income_share": 0}))
+    assert sorted(hits(found)) == sorted([DONATION[::-1], ("2025-02", "Vacation Fund")]) and all(h["quiet"] == 0 for h in found)
+
+
+def test_a_household_with_no_counted_income_still_sees_inflows_on_empty_items(tmp_path):
+    """With no Flow income the usual income is 0, so the quiet limit is 0 and the floor is pass_through_floor (250): an inflow on an
+    item that is usually empty is still listed, one on an item spent from is not."""
+    wd = quiet_household(tmp_path)
+    mapping = (wd / "item_mapping.csv").read_text()
+    (wd / "item_mapping.csv").write_text(mapping.replace("Paycheck,Paycheck,Income,income,", "Paycheck,Paycheck,Income,exclude,"))
+    found = run_build(wd)
+    assert sorted(hits(found)) == sorted([DONATION[::-1], ("2025-02", "Vacation Fund")])
+    assert all(h["income"] == 0 and h["quiet"] == 0 and h["floor"] == 250 for h in found)
+
+
+def test_a_large_refund_on_a_small_everyday_item_is_listed(tmp_path):
+    """The other side of the quiet share (README): a subscription envelope spent from every month (usually 60, within the quiet
+    limit of 90) that gets a 1,500 refund is listed by default; leave it as it is."""
+    wd = quiet_household(tmp_path)
+    with open(wd / "item_mapping.csv", "a", newline="") as f:
+        csv.writer(f, lineterminator="\n").writerow(["Streaming", "Streaming", "Fun", "expense", ""])
+    for m in MONTHS:
+        rows = [["Fun", "Streaming", "Expense", f"{m}-07", "Streaming Service", "Checking", "-60.00", ""]]
+        if m == "2025-06":
+            rows.append(["Fun", "Streaming", "Income", f"{m}-18", "Streaming Service", "Checking", "1500.00", "refund"])
+        with open(wd / "txns" / f"{m}-transactions.csv", "a", newline="") as f:
+            csv.writer(f, lineterminator="\n").writerows(rows)
+    found = run_build(wd)
+    assert hits(found) == [DONATION[::-1], ("2025-06", "Streaming")] and found[1]["median"] == 60 and found[1]["quiet"] == 90
 
 
 def test_money_held_for_someone_else_in_an_envelope_used_every_month_is_missed(tmp_path):
