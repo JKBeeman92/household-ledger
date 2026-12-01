@@ -9,7 +9,7 @@ a minor release: the pages and their URLs, the database schema, the Python modul
 
 | Surface | What is stable | Where it is described |
 |---|---|---|
-| Configuration | the environment variables in `.env.example`, by name and meaning; the `docker-compose.yml` volume layout under `LEDGER_DATA` (`postgres/`, `brand/`, `seed/`, `import/`, `backups/`) and the container paths they mount at | README, "Run it" |
+| Configuration | the environment variables in `.env.example`, by name and meaning; the `docker-compose.yml` volume layout under `LEDGER_DATA` (`db/`, `brand/`, `seed/`, `import/`, `backups/`) and the container paths they mount at (`db/` at `/var/lib/postgresql`, `brand/` at `/data/brand`, `seed/` at `/data/seed`, `import/` at `/data/import`, `backups/` at `/backups`) | README, "Run it" |
 | Seed and settings files | the shape of every seed-directory file and of `settings.zip`; `rules.json` keys (additive only) | README, "Run it"; [`app/schemas/rules.schema.json`](../app/schemas/rules.schema.json) |
 | Input formats | the internal format (`YYYY-MM-transactions.csv`, `YYYY-MM-budget.csv`); EveryDollar's exports as the built-in profile; source-profile JSON | README, "The internal format" and "Other budget tools"; `pipeline/sources.py` |
 | Data out | dataset **names and fields** at `/api/datasets`, `/api/dataset/{name}` and in `datasets.zip`; `ledger.csv` columns; `/metrics` names | below |
@@ -61,8 +61,10 @@ without account names, so their MCP fields are recorded separately (`mcp_dataset
 `move-canonical`, `set-debt-type`, `checkin`, `decisions`, `yearly-bills`, `purchases`, `yearly-checklist`, `quarter`,
 `by-person`, `tax`, `new-token`, `list-tokens`, `revoke-token`, `preview-mapping-migration`. What a command prints for a person to
 read may change; what it prints for a script (`new-token`'s token alone on stdout, `export`'s file contents) may not.
-Exit codes: 0 done; 1 refused (the validation message is printed), or a rebuild that failed or does not reconcile; 2 usage; 75 a
-rebuild is already running.
+Exit codes: 0 done; 1 refused (the validation message is printed), nothing to act on (no build yet, no such token or item), or a
+rebuild or import that failed or does not reconcile; 2 usage: an unknown command or flag, a missing argument, or a period in the
+wrong form (`quarter 2026Q3`, `by-person April`); 75 a rebuild is already running. `checkin status` is a question rather than an
+action: it exits 0 when the month's check-in is done, 1 while steps are still to do, and 2 when the month is refused.
 
 **Other command lines**: `python -m pipeline.import_exports [--profile NAME] [--dry-run] PATH…` (exit 0 when every file loaded and
 the ledger reconciles, 1 otherwise); `python -m pipeline.sources propose …` and `python -m pipeline.sources normalize …`; and the
@@ -113,7 +115,8 @@ From those it records, in `tests/fixtures/interface.json`:
 It compares what the code produces now with the snapshot:
 
 - **A removal or rename fails** unless the change is marked breaking: a pull request title with `!:` (`feat!: …`) or containing
-  `BREAKING CHANGE`. CI passes the title to the test in `PR_TITLE`. On a pull request it also compares with the base branch's
+  `BREAKING CHANGE`. CI passes the title to the test in `PR_TITLE`, and reruns the test when
+  the title or base branch is edited ("Re-run jobs" replays the old title, so it does not count). On a pull request it also compares with the base branch's
   snapshot, so regenerating the snapshot does not hide a removal.
 - **An addition fails until the snapshot is regenerated**: `UPDATE_INTERFACE=1 python -m pytest tests/test_interface.py`, then read
   `git diff tests/fixtures/interface.json` and commit it with the change (like `UPDATE_GOLDENS` for the pipeline). Regenerating

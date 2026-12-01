@@ -281,3 +281,24 @@ def test_the_doc_names_everything_the_snapshot_records():
              *snap["settings_zip_files"]["settings.zip"], *snap["metrics"]["/metrics"]]
     missing = sorted({n for n in names if f"`{n}`" not in doc})
     assert not missing, f"docs/INTERFACE.md does not name: {missing}"
+
+
+def test_the_doc_names_the_volume_layout_docker_compose_mounts():
+    """The Configuration row's directories under LEDGER_DATA, and where each mounts, are the ones docker-compose.yml uses."""
+    mounts = dict(re.findall(r"\$\{LEDGER_DATA[^}]*\}/(\w+):(/[^\s:]+)", (ROOT / "docker-compose.yml").read_text()))
+    row = next(line for line in DOC.read_text().splitlines() if line.startswith("| Configuration |"))
+    listed = re.search(r"under `LEDGER_DATA` \(([^)]*)\)", row).group(1)
+    assert sorted(re.findall(r"`(\w+)/`", listed)) == sorted(mounts)
+    for d, path in mounts.items():
+        assert f"`{d}/` at `{path}`" in row, f"docs/INTERFACE.md does not say {d}/ mounts at {path}"
+
+
+def test_ci_reruns_the_check_when_the_title_is_edited():
+    """The breaking marker is read from the title, so a retitled pull request must rerun the test (#166); the image is not rebuilt."""
+    import yaml
+    wf = yaml.safe_load((ROOT / ".github" / "workflows" / "build.yml").read_text())
+    on = wf.get("on", wf.get(True))   # YAML 1.1 reads a bare `on` key as True
+    assert "edited" in on["pull_request"]["types"]
+    steps = wf["jobs"]["test"]["steps"]
+    assert any(s.get("run") == "python -m pytest -q" and "PR_TITLE" in s.get("env", {}) for s in steps)
+    assert "edited" in wf["jobs"]["image-check"]["if"]

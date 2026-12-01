@@ -11,7 +11,11 @@ name: build
 on:
   push:
     branches: [main]
+  # `edited` (a change to the title, base branch or description) reruns the test job: the interface test reads the title
+  # (PR_TITLE below) and compares with the base branch, so a retitled PR must not keep the result for its old title.
+  # "Re-run jobs" replays the original event, old title included; only a new edit or push picks up the current title.
   pull_request:
+    types: [opened, synchronize, reopened, edited]
 permissions:
   contents: read
 jobs:
@@ -123,7 +127,8 @@ jobs:
 
   image-check:
     needs: [test]
-    if: github.event_name == 'pull_request'
+    # An edit to the title, base or description changes no file, so the image is not rebuilt for it.
+    if: github.event_name == 'pull_request' && github.event.action != 'edited'
     runs-on: ubuntu-latest
     permissions:
       contents: read
