@@ -82,7 +82,7 @@
     <div class="card" id="ba-card">
       <h2 id="ba">Before and after a life event</h2>
       <p class="finding" data-draw="fd-ba" data-source="before_after"></p>
-      <ul class="key row"><li>every figure is a month's average: the months before the event against its month and the months after</li><li>the Dollars switch applies, so inflation is not read as a change of life</li></ul>
+      <ul class="key row"><li>every figure is a month's average: the budget months before the event against its month and the budget months after</li><li>the Dollars switch applies, so inflation is not read as a change of life</li></ul>
       <details class="how"><summary>How to read this</summary><p>Before is the budget months before the event; after is the event's own month and the months after it, as many on each side as you choose. Each figure is a month's average over the months loaded on that side, so a side with fewer months still compares fairly, and the line above the table says when a side is short. Savings rate is net kept over income. The categories are living spend: debt payments and the savings groups are in the rows above. A category is new when nothing was spent on it in any loaded month before the event and its first spending falls in the event's month or the two after it, so one that starts much later is not put down to the event. In real dollars the categories are ranked by their change in real dollars. The period filter does not apply here: the event sets the months. On Settings → Life events, an event marked as the new normal also starts the averages the look ahead, the emergency fund and the suggested plan use.</p></details>
       <div data-draw="ba-empty" data-source="before_after events"></div>
       <div id="ba-body">
@@ -154,7 +154,7 @@
     </div>
     <div class="card" id="lm-people-card" hidden>
       <h2 id="lm-people">By person</h2>
-      <ul class="key row"><li>what each person earned, and their part of the month's income</li><li>what each person's own envelopes spent</li><li>the change since last month</li></ul>
+      <ul class="key row"><li>what each person earned, and their part of the month's income</li><li>what each person's own envelopes spent</li><li>Joint: the income and envelopes no rule gives to one person</li><li>the change since last month</li></ul>
       <p data-draw="lm-people-month" data-source="by_person budget_items"></p>
       <div class="tbl" role="region" tabindex="0" aria-labelledby="lm-people"><table><thead><tr><th scope="col">Person</th><th scope="col" class="num">Earned</th><th scope="col" class="num">Part of income</th><th scope="col" class="num">Earned, change</th><th scope="col" class="num">Spent from own envelopes</th><th scope="col" class="num">Spent, change</th></tr></thead><tbody data-draw="lm-people-rows" data-source="by_person"></tbody></table></div>
       <details class="how mt-3"><summary>How to read this</summary><p><b>Earned</b>: the income each person brings in, by the earner rule. It is the Income by earner chart on the People tab, one month at a time.</p><p><b>Spent from own envelopes</b>: what the envelopes the payer rules give each person spent. It is the Spend by payer chart, so it shows whose envelope, not who paid.</p><p><b>Joint</b>: what no rule gives to one person, which is joint income and the joint envelopes.</p><p>Accounts sit under the person Settings → Accounts names, and decisions under the person they name. One that names no one, or someone the People rule no longer has, sits under Joint. A change that rounds to nothing reads no change. These are figures, not a fair-share reckoning. The card shows when the People rule names two or more people; the earner, payer and People rules are on <a href="/settings#rules">Settings → Pipeline rules</a>.</p></details>
@@ -397,12 +397,12 @@
       <h2 id="q-compare">The quarter, a month at a time</h2>
       <ul class="key row"><li>each figure is a month's average, so a partial quarter compares fairly</li></ul>
       <details class="how"><summary>How to read this</summary><p>A quarter is three budget months, counted from the year's first month (January unless changed in Settings). Each figure is the quarter's total divided by its months, so a quarter with only two months loaded is compared fairly; it says so. "A year before" is the same quarter of the year before, which takes out the seasons; when that quarter is not loaded the column says so rather than showing zero. Real figures (the toggle) are in one month's prices.</p></details>
-      <div class="tbl" role="region" tabindex="0" aria-labelledby="q-compare"><table><thead><tr><th scope="col">Figure</th><th scope="col" class="num" data-draw="q-head-this" data-source="quarter_review">This quarter</th><th scope="col" class="num" data-draw="q-head-prev" data-source="quarter_review">Previous</th><th scope="col" class="num">Change</th><th scope="col" class="num" data-draw="q-head-ago" data-source="quarter_review">A year before</th><th scope="col" class="num">Change</th></tr></thead><tbody data-draw="q-compare" data-source="quarter_review"></tbody></table></div>
+      <div class="tbl" role="region" tabindex="0" aria-labelledby="q-compare"><table><thead><tr><th scope="col">Figure</th><th scope="col" class="num" data-draw="q-head-this" data-source="quarter_review">This quarter</th><th scope="col" class="num" data-draw="q-head-prev" data-source="quarter_review">Previous</th><th scope="col" class="num" data-draw="q-head-prev-ch" data-source="quarter_review">Change from the previous</th><th scope="col" class="num" data-draw="q-head-ago" data-source="quarter_review">A year before</th><th scope="col" class="num" data-draw="q-head-ago-ch" data-source="quarter_review">Change from a year before</th></tr></thead><tbody data-draw="q-compare" data-source="quarter_review"></tbody></table></div>
       <p class="note" data-draw="q-balances" data-source="quarter_review"></p>
     </div>
     <div class="card">
       <h2 id="q-movers">What moved</h2>
-      <ul class="key row"><li>the biggest moves in living spend, in dollars a month</li><li>debt and savings lines follow, marked (debt or savings)</li><li><i>also last year</i>: the same move happened a year before, so it is a season or a yearly bill, not a new habit</li></ul>
+      <ul class="key row"><li>the biggest moves in living spend, in dollars a month</li><li>debt and savings lines follow, marked (debt or savings)</li><li><span><i>also last year</i>: the same move happened a year before, so it is a season or a yearly bill, not a new habit</span></li></ul>
       <details class="how"><summary>How to read this</summary><p>The categories whose monthly spending changed most, in dollars, against the previous quarter and against the same quarter a year before.</p></details>
       <div class="grid"><div><h3 class="sub" id="q-movers-prev-h">Against the previous quarter</h3><div class="tbl short" role="region" tabindex="0" aria-labelledby="q-movers q-movers-prev-h"><table><thead><tr><th scope="col">Category</th><th scope="col" class="num">A month now</th><th scope="col" class="num">Then</th><th scope="col" class="num">Change</th></tr></thead><tbody data-draw="q-movers-prev" data-source="quarter_review" data-list="unbounded"></tbody></table></div></div>
         <div><h3 class="sub" id="q-movers-ago-h">Against a year before</h3><div class="tbl short" role="region" tabindex="0" aria-labelledby="q-movers q-movers-ago-h"><table><thead><tr><th scope="col">Category</th><th scope="col" class="num">A month now</th><th scope="col" class="num">Then</th><th scope="col" class="num">Change</th></tr></thead><tbody data-draw="q-movers-ago" data-source="quarter_review" data-list="unbounded"></tbody></table></div></div></div>
@@ -485,8 +485,8 @@
       <div class="card">
         <h2 id="earner-chart">Income by earner</h2>
         <p class="finding" data-draw="fd-earner" data-source="people"></p>
-        <ul class="key row"><li>from the income_by_person rule</li><li>income not tied to a person: Household</li></ul>
-      <details class="how"><summary>How to read this</summary><p>The income items named for each person in the income_by_person rule (Settings → Pipeline rules) belong to that person. Everything else, such as refunds and interest, is Household. If a person is missing here, add their income items to the rule and rebuild.</p></details>
+        <ul class="key row"><li>from the earner rule</li><li>income not tied to a person: Household</li></ul>
+      <details class="how"><summary>How to read this</summary><p>The income items the earner rule names for each person (Settings → Pipeline rules → All rules as JSON) belong to that person. Everything else, such as refunds and interest, is Household. If a person is missing here, add their income items to the rule and rebuild.</p></details>
         <div class="chart" data-draw="earner" data-source="people"></div>
         <div class="legend" data-draw="earner-legend" data-source="people"></div>
       </div>
@@ -494,7 +494,7 @@
         <h2 id="payer-chart">Spend by payer</h2>
         <p class="finding" data-draw="fd-payer" data-source="people"></p>
         <ul class="key row"><li>payer means envelope owner, not who paid</li><li>shared envelopes left out: <span data-draw="payer-shared" data-source="people">—</span></li></ul>
-      <details class="how"><summary>How to read this</summary><p>The exports have no payer field, so payer means envelope ownership: the envelopes the payer_prefix_by_person and payer_items_by_person rules (Settings → Pipeline rules) give each person. Shared envelopes are left out of the chart. It answers “how much discretionary money did each person direct,” not “who tapped the card.”</p></details>
+      <details class="how"><summary>How to read this</summary><p>The exports have no payer field, so payer means envelope ownership: the envelopes the payer rules give each person: the items, or items whose names start a certain way, that are each person's spending (Settings → Pipeline rules → All rules as JSON). Shared envelopes are left out of the chart. It answers “how much discretionary money did each person direct,” not “who tapped the card.”</p></details>
         <div class="chart" data-draw="payer" data-source="people"></div>
         <div class="legend" data-draw="payer-legend" data-source="people"></div>
       </div>
@@ -866,6 +866,9 @@ dash.calc('lm_items', { inputs: ['budget_items'], title: 'Last month envelopes b
 // DS-STATUS-1: a verdict is a stamp with a word from a fixed set (On track, Needs a look, No goal set); the figure beside it is plain text
 HL.stamp = (tone) => { if (tone === 'neutral') return null; const s = document.createElement('span'); s.className = 'status-chip' + (tone === 'good' ? ' ok' : tone === 'off' ? ' bad' : '');
   s.textContent = tone === 'good' ? 'On track' : tone === 'off' ? 'Needs a look' : 'No goal set'; return s; };
+// a change, signed through dash.fmt: +$12, −$12, and $0 with no sign when it rounds to nothing; a rate's change in points, +2.1
+HL.signed = (v) => (v == null ? '—' : dash.fmt.signed0(v));
+HL.points = (d) => dash.fmt.dec(1, true)(d * 100);
 HL.tone = (r, gap) => Math.abs(gap) < 0.5 ? 'neutral' : ((r.want_more ? gap > 0 : gap < 0) ? 'good' : 'off');
 const goalConfig = HL.goalConfig = () => { const g = dash.data('goal_config'); const c = g.status === 'ok' && g.data[0] ? g.data[0] : {};
   return { giving_categories: c.giving_categories || ['Giving'], housing_categories: c.housing_categories || ['Housing', 'Utilities'], savings_groups: c.savings_groups || [], catchall_items: c.catchall_items || [] }; };   // role default
@@ -1076,8 +1079,10 @@ dash.draw('event-list', (ul) => {
     : lastM && e.m > lastM ? ' · after the chart’s last month' : '';
   const n = evs.length;
   // display, not the hidden attribute: dash-shim skips draws inside [hidden], so a hidden box could never show itself again
-  if (box) { box.style.display = n ? '' : 'none'; box.querySelector('summary').textContent = `Life events in this period (${n})`; }
-  if (!n) return;
+  const f = HL.evFilter(), chips = f.kind || f.person;   // a Kind or Person chip that matches nothing says so, rather than the list going
+  if (box) { box.style.display = n || chips ? '' : 'none'; box.querySelector('summary').textContent = `Life events in this period (${n})`; }
+  if (!n) { if (chips) { const what = [f.kind && (HL.KIND_WORDS[f.kind] || f.kind), f.person].filter(Boolean), back = [f.kind && 'All', f.person && 'Everyone'].filter(Boolean);
+    ul.append(Object.assign(document.createElement('li'), { textContent: `No life event in this period matches ${what.join(' and ')}. Choose ${back.join(' or ')} to see them.` })); } return; }
   for (const e of [...evs].sort((a, b) => a.m < b.m ? -1 : 1)) { const li = document.createElement('li'); const gl = document.createElement('span'); gl.className = 'key-mark'; gl.setAttribute('aria-hidden', 'true'); gl.textContent = '┊';
     li.append(gl, `${HL.fmtM(HL.parseM(e.m))}: ${HL.evText(e)}${why(e)}`); ul.append(li); }
 });
@@ -1101,7 +1106,7 @@ const baRow = () => { const e = baEvent(); if (!e) return null; const rs = baRow
   return rs.find((r) => r.n === n) || rs.find((r) => r.n === 6) || rs[0]; };
 const baM = (m) => HL.fmtM(HL.parseM(m));
 const BA_PCT_FLOOR = 25;   // PCT_FLOOR in pipeline/before_after.py: a month's spend before, below which a change in percent is not ranked
-const baSigned = (v) => (v == null ? '—' : (v > 0 ? '+' : v < 0 ? '−' : '') + HL.usd0(Math.abs(v)));
+const baSigned = HL.signed;
 const baPct = (v) => (v == null ? '' : `(${v > 0 ? '+' : v < 0 ? '−' : ''}${dash.fmt.pct(0)(Math.abs(v))})`);
 const baChange = (v, pct) => { const p = baPct(pct); return p ? [baSigned(v), p] : baSigned(v); };   // the percent goes under the amount on a phone, so Change stays in view
 const baName = (e) => HL.evText ? HL.evText(e) : e.label;
@@ -1117,21 +1122,21 @@ dash.draw('ba-pick', (box) => { const sel = box.querySelector('#ba-event'), seg 
   sel.value = baKey(cur); sel.onchange = () => dash.setParams({ ba_event: sel.value });
   const have = new Set(baRows().filter((x) => baKey(x) === baKey(cur)).map((x) => x.n));
   for (const b of seg.querySelectorAll('button[data-n]')) { const n = Number(b.dataset.n), off = !have.has(n); b.setAttribute('aria-pressed', String(r && r.n === n));
-    if (off) b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled');   // still reached by the keyboard; the line under the field says why (baGone)
+    if (off) { b.setAttribute('aria-disabled', 'true'); b.setAttribute('aria-describedby', 'ba-gone'); } else { b.removeAttribute('aria-disabled'); b.removeAttribute('aria-describedby'); }   // still reached by the keyboard; the reason (baGone, in the line under the field) is its description
     b.onclick = () => { if (!off) dash.setParams({ ba_n: n === 6 ? null : n }); }; } });
 const baGone = () => { const e = baEvent(); if (!e) return []; const have = new Set(baRows().filter((x) => baKey(x) === baKey(e)).map((x) => x.n)); return [3, 6, 12].filter((n) => !have.has(n)); };
 dash.draw('ba-span', (el) => { const r = baRow(), e = baEvent(); el.textContent = ''; if (!r) return; const b = r.before, a = r.after;
   const side = (s, what) => `${what} ${baM(s.from)} to ${baM(s.to)}` + (s.months < r.n ? `, only ${s.months} of ${r.n} months loaded` : '');
   const gone = baGone();
-  el.textContent = (e && e.new_normal ? `${baName(e)} is the household's new normal (Settings → Life events). ` : '') + side(b, `Before: ${r.n} budget months,`) + '. ' + side(a, 'After: the event’s month and the months after,') + '.' + (HL.basis() === 'real' ? ' In {{ span.cpi_base_short }} prices.' : '')
-    + (gone.length ? ` No ${gone.join(' or ')}-month comparison: no budget month is loaded in that many months before the event.` : ''); });
+  el.replaceChildren((e && e.new_normal ? `${baName(e)} is the household's new normal (Settings → Life events). ` : '') + side(b, `Before: ${r.n} budget months,`) + '. ' + side(a, 'After: the event’s month and the months after,') + '.' + (HL.basis() === 'real' ? ' In {{ span.cpi_base_short }} prices.' : ''));
+  if (gone.length) el.append(' ', Object.assign(document.createElement('span'), { id: 'ba-gone', textContent: `No ${gone.join(' or ')}-month comparison: no budget month is loaded in that many months before the event.` })); });
 const baCells = (tb, rows) => { for (const cells of rows) { const tr = document.createElement('tr'); cells.forEach((c, i) => { const td = document.createElement(i ? 'td' : 'th'); if (!i) td.scope = 'row'; else td.className = 'num';
   if (Array.isArray(c)) td.append(c[0], ' ', Object.assign(document.createElement('span'), { className: 'ba-pct', textContent: c[1] })); else td.textContent = c; tr.append(td); }); tb.append(tr); } };
 dash.draw('ba-compare', (tb) => { tb.replaceChildren(); const r = baRow(); if (!r) return; const f = HL.fld, ch = r.change;
   baCells(tb, [['Income', 'income'], ['Living spend', 'spend'], ['Debt payments', 'debt'], ['Net kept', 'net']].map(([lab, k]) =>   /* label, not a role */
     [lab, HL.usd0(r.before[f(k)]), HL.usd0(r.after[f(k)]), baChange(ch[f(k)], ch[f(k) + '_pct'])]));
   const sr = (v) => (v == null ? '—' : dash.fmt.pct(1)(v)), d = ch[f('savings_rate')];
-  baCells(tb, [['Savings rate', sr(r.before[f('savings_rate')]), sr(r.after[f('savings_rate')]), d == null ? '—' : [(d > 0 ? '+' : d < 0 ? '−' : '') + Math.abs(d * 100).toFixed(1), 'points']]]); });
+  baCells(tb, [['Savings rate', sr(r.before[f('savings_rate')]), sr(r.after[f('savings_rate')]), d == null ? '—' : [HL.points(d), 'points']]]); });
 const baMovers = (key) => (tb) => { tb.replaceChildren(); const r = baRow(); if (!r) return; const real = HL.basis() === 'real', list = (real && r.movers[key + '_real']) || r.movers[key];   // ranked in the active basis
   if (!list.length) { const tr = document.createElement('tr'), td = document.createElement('td'); td.colSpan = 4; td.textContent = key === 'by_pct' ? `No category to rank by percent. A category is ranked here when it averaged ${HL.usd0(BA_PCT_FLOOR)} or more a month before the event and changed after it.` : 'No living-spend category moved.'; tr.append(td); tb.append(tr); return; }
   baCells(tb, list.map((x) => [x.category + (x.new ? ' (new)' : ''), HL.usd0(real ? x.before_real : x.before), HL.usd0(real ? x.after_real : x.after),
@@ -1142,7 +1147,7 @@ dash.draw('ba-new', (el) => { const r = baRow(); el.textContent = ''; if (!r) re
     : `No category is new since ${r.label}.`; });
 dash.draw('fd-ba', (el) => { const r = baRow(); el.textContent = ''; if (!r) return; const f = HL.fld, ch = r.change;
   const way = (v, up, down) => (v > 0 ? `${up} ${HL.usd0(v)}` : v < 0 ? `${down} ${HL.usd0(-v)}` : 'stayed level');
-  el.textContent = `Since ${r.label} (${baM(r.m)}), living spend ${way(ch[f('spend')], 'rose', 'fell')} a month and the household kept ${ch[f('net')] > 0 ? HL.usd0(ch[f('net')]) + ' more' : ch[f('net')] < 0 ? HL.usd0(-ch[f('net')]) + ' less' : 'the same'} a month, against the ${r.before.months} months before.`; });
+  el.textContent = `Since ${r.label} (${baM(r.m)}), living spend ${way(ch[f('spend')], 'rose', 'fell')} a month and the household kept ${ch[f('net')] > 0 ? HL.usd0(ch[f('net')]) + ' more' : ch[f('net')] < 0 ? HL.usd0(-ch[f('net')]) + ' less' : 'the same'} a month, against the ${r.before.months} budget months before.`; });
 dash.draw('annual', (el) => {
   const g = HL.rd('yearly'); el.replaceChildren();
   if (g.status !== 'ok') { el.textContent = '—'; return; }
@@ -1402,21 +1407,23 @@ dash.draw('q-intro', (el) => { const r = qr(); if (!r) { el.replaceChildren('No 
 dash.draw('q-head-this', (el) => { const r = qr(); el.textContent = r ? qName(r.quarter) + (r.partial ? ` (${r.months} of 3)` : '') : 'This quarter'; });
 dash.draw('q-head-prev', (el) => { const r = qr(); el.textContent = r && r.previous ? qName(r.previous.quarter) : 'Previous'; });
 dash.draw('q-head-ago', (el) => { const r = qr(); el.textContent = r && r.year_ago ? qName(r.year_ago.quarter) : 'A year before'; });
-dash.draw('q-compare', (tb) => { tb.replaceChildren(); const r = qr(); if (!r) return; const f = HL.fld, sg = (v) => v == null ? '—' : (v > 0 ? '+' : v < 0 ? '−' : '') + HL.usd0(Math.abs(v));
+dash.draw('q-head-prev-ch', (el) => { const r = qr(); el.textContent = 'Change from ' + (r && r.previous ? qName(r.previous.quarter) : 'the previous'); });   // two Change columns, each named (DS-A11Y-2)
+dash.draw('q-head-ago-ch', (el) => { const r = qr(); el.textContent = 'Change from ' + (r && r.year_ago ? qName(r.year_ago.quarter) : 'a year before'); });
+dash.draw('q-compare', (tb) => { tb.replaceChildren(); const r = qr(); if (!r) return; const f = HL.fld, sg = HL.signed;
   const pc = (v) => v == null ? '' : ` (${v > 0 ? '+' : v < 0 ? '−' : ''}${dash.fmt.pct(0)(Math.abs(v))})`;
   const col = (o, k) => o ? [HL.usd0(o[f(k)]), sg(o[f(k) + '_change']) + (o[f(k) + '_turned'] ? ` (turned ${o[f(k) + '_turned']})` : pc(o[f(k) + '_pct']))] : ['not loaded', '—'];
   const rows = [['Income', 'income'], ['Living spend', 'spend'], ['Debt payments', 'debt'], ['Net kept', 'net']].map(   /* label, not a role */
 ([lab, k]) => [lab, HL.usd0(r.this[f(k)]), ...col(r.previous, k), ...col(r.year_ago, k)]);
   const sr = (v) => v == null ? '—' : dash.fmt.pct(1)(v);
-  const pts = (o) => o && o.savings_rate != null && r.this.savings_rate != null ? ((d) => (d > 0 ? '+' : d < 0 ? '−' : '') + Math.abs(d * 100).toFixed(1) + ' points')(r.this.savings_rate - o.savings_rate) : '—';
+  const pts = (o) => o && o.savings_rate != null && r.this.savings_rate != null ? HL.points(r.this.savings_rate - o.savings_rate) + ' points' : '—';
   rows.push(['Savings rate', sr(r.this.savings_rate), r.previous ? sr(r.previous.savings_rate) : 'not loaded', pts(r.previous), r.year_ago ? sr(r.year_ago.savings_rate) : 'not loaded', pts(r.year_ago)]);
   for (const cells of rows) { const tr = document.createElement('tr'); cells.forEach((c, i) => { const td = document.createElement(i ? 'td' : 'th'); if (!i) td.scope = 'row'; else td.className = 'num'; td.textContent = c; tr.append(td); }); tb.append(tr); } });
-dash.draw('q-balances', (el) => { const r = qr(); el.textContent = ''; if (!r) return; const sg = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + HL.usd0(Math.abs(v)), bits = [];
+dash.draw('q-balances', (el) => { const r = qr(); el.textContent = ''; if (!r) return; const sg = HL.signed, bits = [];
   if (r.net_worth_change != null) bits.push(`Net worth ${sg(r.net_worth_change)} over the quarter`); if (r.debt_change != null) bits.push(`debt balances ${sg(r.debt_change)}`);
   el.textContent = bits.length ? bits.join('; ') + '.' : 'Net worth and debt balances need month-end balances (Settings → Accounts).'; });
 const x0real = (m) => [...(m.by_dollars || []), ...(m.set_apart || [])].every((x) => x.per_month_real != null);
 const qMovers = (key) => (tb) => { tb.replaceChildren(); const r = qr(), m = r && r[key]; if (!m) { const tr = document.createElement('tr'), td = document.createElement('td'); td.colSpan = 4; td.textContent = r ? 'That quarter is not loaded.' : '—'; tr.append(td); tb.append(tr); return; }
-  const sg = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + HL.usd0(Math.abs(v));
+  const sg = HL.signed;
   const rl = HL.basis() === 'real' && x0real(m);   // the Real/Nominal toggle, like the table above (a build before 0.8.0 has nominal only)
   const row = (x, apart) => { const tr = document.createElement('tr'); const note = x.new ? 'new this quarter' : x.also_last_year ? 'also last year' : '';
     [x.category + (apart ? ' (debt or savings)' : ''), HL.usd0(rl ? x.per_month_real : x.per_month), HL.usd0(rl ? x.was_real : x.was), sg(rl ? x.change_real : x.change)].forEach((c, i) => { const td = document.createElement(i ? 'td' : 'th'); if (!i) td.scope = 'row'; else td.className = 'num'; td.textContent = c;
@@ -1434,7 +1441,7 @@ dash.draw('q-next-items', (ul) => { ul.replaceChildren(); const r = qr(); if (!r
   for (const c of r.next.coming_up) ul.append(Object.assign(document.createElement('li'), { textContent: `${HL.fmtM(HL.parseM(c.m))} · ${kinds[c.kind] || c.kind}: ${c.public_label || c.label}${c.amount != null ? ', ' + HL.usd0(c.amount) : ''}` })); });
 // the year in review (#157): the budget year so far against the year before; totals are sums of months, changes a month at a time
 const yr = () => { const g = dash.data('year_review'); return g.status === 'ok' && g.data.length ? g.data[0] : null; };
-const ySigned = (v) => (v == null ? '—' : (v > 0 ? '+' : v < 0 ? '−' : '') + HL.usd0(Math.abs(v)));
+const ySigned = HL.signed;
 dash.draw('y-head-this', (el) => { const r = yr(); el.textContent = r ? r.year + (r.partial ? ` (${r.months} of 12)` : '') : 'This year'; });
 dash.draw('y-head-prev', (el) => { const r = yr(), p = r && r.previous; el.textContent = p ? p.year + (p.months < 12 ? ` (${p.months} of 12)` : '') : 'Year before'; });
 dash.draw('y-compare', (tb) => { tb.replaceChildren(); const r = yr();
@@ -1443,8 +1450,8 @@ dash.draw('y-compare', (tb) => { tb.replaceChildren(); const r = yr();
   for (const [f, name] of [['income', 'Income'], ['spend', 'Living spend'], ['debt', 'Debt payments'], ['net', 'Net kept']]) {   // label, not a role
     const tr = document.createElement('tr'); [name, HL.usd0(r.this[f]), p ? HL.usd0(p[f]) : 'not loaded', ch[f] ? ySigned(ch[f].per_month) : '—'].forEach((c, i) => {
       const td = document.createElement(i ? 'td' : 'th'); if (!i) td.scope = 'row'; else td.className = 'num'; td.textContent = c; tr.append(td); }); tb.append(tr); }
-  const sr = (x) => (x == null ? '—' : (x * 100).toFixed(1) + '%');
-  const tr = document.createElement('tr'); ['Savings rate', sr(r.this.savings_rate), p ? sr(p.savings_rate) : 'not loaded', ch.savings_rate == null ? '—' : (ch.savings_rate > 0 ? '+' : ch.savings_rate < 0 ? '−' : '') + Math.abs(ch.savings_rate * 100).toFixed(1) + ' points'].forEach((c, i) => {
+  const sr = (x) => (x == null ? '—' : dash.fmt.pct(1)(x));
+  const tr = document.createElement('tr'); ['Savings rate', sr(r.this.savings_rate), p ? sr(p.savings_rate) : 'not loaded', ch.savings_rate == null ? '—' : HL.points(ch.savings_rate) + ' points'].forEach((c, i) => {
     const td = document.createElement(i ? 'td' : 'th'); if (!i) td.scope = 'row'; else td.className = 'num'; td.textContent = c; tr.append(td); }); tb.append(tr); });
 dash.draw('y-facts', (el) => { el.replaceChildren(); const r = yr(); if (!r) return;
   const add = (dt, dd) => el.append(Object.assign(document.createElement('dt'), { textContent: dt }), Object.assign(document.createElement('dd'), { textContent: dd }));
@@ -1465,7 +1472,7 @@ dash.draw('y-movers', (tb) => { tb.replaceChildren(); const r = yr(), mv = r && 
 HL.sizeOnce = (d, open) => { if (!d || d.dataset.sized) return; d.open = open; d.dataset.sized = '1'; };
 // the look ahead (#148): three horizons at the current pace; every figure's inputs are listed under "How it is calculated"
 const ahead = () => { const g = dash.data('look_ahead'); return g.status === 'ok' ? g.data : []; };
-const aheadSigned = (v) => (v == null ? '—' : (v < 0 ? '−' : '') + HL.usd0(Math.abs(v)));
+const aheadSigned = (v) => (v == null ? '—' : HL.usd0(v));   // a minus and no plus: the figure is a total, not a change
 const aheadMonth = (m) => HL.fmtM(HL.parseM(m));
 dash.draw('ahead-rows', (tb) => { tb.replaceChildren(); const rows = ahead();
   if (!rows.length) { const tr = document.createElement('tr'), td = document.createElement('td'); td.colSpan = 4; td.textContent = dash.data('look_ahead').status === 'missing' ? 'Rebuild the ledger to see where the pace leads (Close a month).' : 'Load a month to see where the pace leads.'; tr.append(td); tb.append(tr); return; }
@@ -2123,7 +2130,7 @@ table('slush', 'slush', byYThen('item'), [(r) => HL.yearLabel(r.y), (r) => r.ite
 table('radar', 'cat_year', byYThen('category'), [(r) => HL.yearLabel(r.y), (r) => r.category, (r) => $(r[HL.fld('amount')] ?? r.amount)], ySpan);
 table('net', 'yearly', byY, [(r) => HL.yearLabel(r.y), (r) => $(r[HL.fld('net')]), (r) => P1(r.savings_rate)], ySpan);
 // Last month's two bar charts, as figures (DS-CHART-5): the same order as the bars
-const sg = (v) => (Number(v) >= 0 ? '+' : '−') + $(Math.abs(Number(v)));
+const sg = (v) => HL.signed(Number(v));
 const lmFigures = (name, field, cells, keep) => dash.draw('dt-' + name, (tb) => { const g = dash.data('lm_cats'); if (g.status !== 'ok') { tb.replaceChildren(); return; }
   HL.fillTable(tb, g.data.filter(keep).sort((a, b) => b[field] - a[field]), cells); });
 lmFigures('lm-var', 'vs_plan', [(r) => r.category, (r) => $(r.planned), (r) => $(r.actual), (r) => sg(r.vs_plan)], () => true);
