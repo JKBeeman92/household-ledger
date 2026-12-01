@@ -34,11 +34,23 @@ def test_the_lines_on_a_chart_and_the_grounds_of_a_row_are_checked():
     pairs = {(fg, bg): need for fg, bg, need, _ in bc.PAIRS}
     assert pairs[("chart-axis", "surface-200")] == pairs[("chart-reference", "surface-200")] == pairs[("line-strong", "surface-200")] == bc.GRAPHIC
     assert pairs[("danger", "surface-300")] == pairs[("success", "surface-200")] == bc.TEXT
+    assert ("success", "success", 14, "surface-200", bc.TEXT, "'Saved' in a row") in bc.TINTS
     assert ("chart-grid", "surface-200") not in pairs   # a faint guide, not a mark
     problems = bc.check(SHIPPED.read_text() + '\n:root[data-theme="light"] { --chart-axis: #9c947d; --danger: #e06a5c; }')
     assert "theme.css light: chart-axis on surface-200 = 2.89 (< 3.0) for zero lines, axis lines, hover rules" in problems
     assert any(p.startswith("theme.css light: danger on surface-300 = ") and p.endswith("for errors in a row being edited") for p in problems)
     assert all(" light: " in p for p in problems)
+
+
+def test_the_saved_message_is_checked_on_its_tinted_row_not_on_the_bare_sheet():
+    # #207: 'Saved' is drawn in --success on a 14% --success tint over the sheet, which lowers the contrast by about a fifth, so a
+    # --success that passes on surface-200 (4.73:1) can still be under 4.5:1 on the row it is shown on
+    light = bc.tokens(SHIPPED.read_text(), "light")
+    assert round(bc.ratio("#3f7d4c", bc.resolve("surface-200", light)), 2) == 4.73
+    assert bc.blend("#ffffff", "#000000", 14) == "#242424" and bc.blend("#17633e", "#fcfaf2", 0) == "#fcfaf2"
+    problems = bc.check(SHIPPED.read_text() + '\n:root[data-theme="light"] { --success: #3f7d4c; }')
+    assert not any("success on surface-200" in p for p in problems)
+    assert "theme.css light: success on 14% success over surface-200 = 3.95 (< 4.5) for 'Saved' in a row" in problems
 
 
 def test_a_missing_token_and_an_unreadable_value_are_reported_not_raised():

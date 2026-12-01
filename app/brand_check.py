@@ -1,6 +1,7 @@
 """Contrast of the token pairs the app draws (issue #15), for any theme.css: the shipped theme and the example kits in the tests, and a
 household's own kit in BRAND_DIR at start and whenever its theme.css changes (issue #110). Text pairs need 4.5:1 (small text); borders,
-focus rings and chart marks need 3:1. Add a pair here when app.css or the dashboard starts using a new combination.
+focus rings and chart marks need 3:1. Text on a tint that app.css mixes from a token (TINTS) is checked against the blended colour.
+Add a pair here when app.css or the dashboard starts using a new combination.
 
 Values may be #rgb, #rrggbb, #rrggbbaa, rgb(), hsl(), oklab() or oklch(), or var() chains of them. A value that is none of those (a
 color-mix(), a translucent colour, a keyword) is reported as "could not evaluate", never raised. Local @imports inside the kit's own
@@ -21,9 +22,7 @@ PAIRS = [
     ("accent", "surface-100", TEXT, "links"), ("accent", "surface-200", TEXT, "links in panels"),
     ("on-accent", "accent", TEXT, "primary button, selected tab, current nav"), ("on-accent", "accent-hover", TEXT, "primary button hover"),
     ("accent-2-text", "surface-100", TEXT, "eyebrow"), ("accent-2-text", "surface-200", TEXT, "eyebrow, 'how to read this' in panels"),
-    # the 'Saved' message in a settings row sits on a light tint of --success over the sheet (a color-mix(), which this module cannot
-    # evaluate), so success on surface-200 stands in for it
-    ("success", "surface-200", TEXT, "tile deltas, 'Saved' in a row"), ("warning", "surface-200", TEXT, "filled rows"), ("danger", "surface-200", TEXT, "negative amounts"),
+    ("success", "surface-200", TEXT, "tile deltas"), ("warning", "surface-200", TEXT, "filled rows"), ("danger", "surface-200", TEXT, "negative amounts"),
     ("success", "surface-100", TEXT, "status stamps and flashes on the page"), ("warning", "surface-100", TEXT, "status stamps on the page"),
     ("danger", "surface-100", TEXT, "errors under a field, failed flashes"), ("danger", "surface-300", TEXT, "errors in a row being edited"),
     ("info", "surface-200", TEXT, "status stamps"),
@@ -34,6 +33,12 @@ PAIRS = [
     # --chart-grid is a faint guide behind the marks and is not held to 3:1
     ("chart-axis", "surface-200", GRAPHIC, "zero lines, axis lines, hover rules"), ("chart-reference", "surface-200", GRAPHIC, "reference lines"),
 ] + [(f"series-{i}", "surface-200", GRAPHIC, "chart marks") for i in range(1, 9)]
+# Text drawn on a tint: (foreground token, tint token, share of the tint, ground token, minimum ratio, where it is used). The tint is
+# app.css's `color-mix(in srgb, var(--tint) N%, transparent)` laid over the opaque ground, which is the plain blend N% tint + (100-N)%
+# ground per sRGB channel; the foreground is checked against that blend. Keep N in step with app.css.
+TINTS = [
+    ("success", "success", 14, "surface-200", TEXT, "'Saved' in a row"),   # table.edit tr.saved td, .rowmsg
+]
 MODES = ("dark", "light")
 
 
@@ -202,7 +207,27 @@ def ratio(a: str, b: str) -> float:
     return (la + 0.05) / (lb + 0.05)
 
 
+def blend(tint: str, ground: str, pct: float) -> str:
+    """`color-mix(in srgb, tint pct%, transparent)` over an opaque ground, as #rrggbb: pct% of the tint and the rest of the ground in each
+    sRGB channel (mixing with transparent keeps the tint's colour at pct% alpha, and that alpha is composited over the ground)."""
+    w = pct / 100
+    return "#" + "".join(f"{round((w * t + (1 - w) * g) * 255):02x}" for t, g in zip(rgb(tint), rgb(ground)))
+
+
 # ------------------------------------------------------------------ checking
+
+def _values(names, toks: dict[str, str], missing: set, unreadable: set) -> list[str] | None:
+    """The tokens' values, or None after noting the first one that is missing or unreadable."""
+    vals = []
+    for t in names:
+        try:
+            vals.append(resolve(t, toks)); rgb(vals[-1])
+        except KeyError as e:
+            missing.add(str(e).strip("'\"")); return None
+        except Unreadable as e:
+            unreadable.add(f"--{t}: {e}"); return None
+    return vals
+
 
 def check(css: str, label: str = "theme.css") -> list[str]:
     """Every problem with a theme, one line each, e.g. `theme.css light: line-strong on surface-300 = 2.41 (< 3.0) for input borders`."""
@@ -210,18 +235,11 @@ def check(css: str, label: str = "theme.css") -> list[str]:
     for mode in MODES:
         toks, missing, unreadable = tokens(css, mode), set(), set()
         for fg, bg, need, use in PAIRS:
-            vals = []
-            for t in (fg, bg):
-                try:
-                    vals.append(resolve(t, toks)); rgb(vals[-1])
-                except KeyError as e:
-                    missing.add(str(e).strip("'\"")); vals = None; break
-                except Unreadable as e:
-                    unreadable.add(f"--{t}: {e}"); vals = None; break
-            if vals:
-                r = ratio(*vals)
-                if r < need:
-                    out.append(f"{label} {mode}: {fg} on {bg} = {r:.2f} (< {need}) for {use}")
+            if (vals := _values((fg, bg), toks, missing, unreadable)) and (r := ratio(*vals)) < need:
+                out.append(f"{label} {mode}: {fg} on {bg} = {r:.2f} (< {need}) for {use}")
+        for fg, tint, pct, bg, need, use in TINTS:
+            if (vals := _values((fg, tint, bg), toks, missing, unreadable)) and (r := ratio(vals[0], blend(vals[1], vals[2], pct))) < need:
+                out.append(f"{label} {mode}: {fg} on {pct}% {tint} over {bg} = {r:.2f} (< {need}) for {use}")
         out += [f"{label} {mode}: {m if m.startswith('--') else '--' + m} is not defined" for m in sorted(missing)]
         out += [f"{label} {mode}: {u}" for u in sorted(unreadable)]
     return out

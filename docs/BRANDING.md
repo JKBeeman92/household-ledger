@@ -69,6 +69,8 @@ few of the pairs the app draws. The ones that fail most often:
 - a dark or slate series colour (`--series-N`) on the dark panel surface (`--surface-200`, 3:1);
 - a pale series colour on the light panel surface (3:1).
 - a pale grey `--chart-axis` (zero lines, hover rules) on the light panel surface (3:1).
+- a `--success` only just over 4.5:1 on the light panel surface. The "Saved" message in a Settings row is drawn on a 14% tint of
+  `--success` over that surface, which takes about a fifth off the ratio, so it needs about 5.5:1 on the bare surface (4.5:1 on the tint).
 
 Keep the design system's file as it is and do the fixing in the kit's own `theme.css`: define each contract token from the design
 system (`--accent: var(--brand-green-600);`), then, for each failing pair, override that contract token in the mode that fails,
