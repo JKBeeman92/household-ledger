@@ -42,7 +42,7 @@
   <main id="main" tabindex="-1">
   {% block content %}{% endblock %}
   </main>
-  <p class="foot">{{ household.name }} · {{ words.name }} · built from your budget tool's exports. {{ words.footer }}</p>
+  <p class="foot">{{ household.name }} · {{ words.name }} · built from your budget tool's exports. {{ words.footer }}{% if user and feedback_repo() %} · <a href="/suggest">Suggest a feature</a>{% endif %}</p>
 </div>
 <script nonce="{{ csp_nonce(request) }}">
   document.getElementById('theme-toggle').addEventListener('click', () => {
