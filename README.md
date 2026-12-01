@@ -853,7 +853,10 @@ uvicorn app.main:app --port 8010 --no-proxy-headers --no-access-log
 ```
 
 Seeding only happens into empty tables, so start from an empty database. `python -I examples/sample-household/generate.py` rebuilds
-the files byte for byte (fixed seed, no clock); everything in them is invented.
+the files byte for byte (fixed seed, no clock); everything in them is invented. To try the app on a longer history,
+`python -I examples/sample-household/generate.py --years 10 /tmp/ten-years` writes ten years of the same household (240 exports,
+2016-07 to 2026-06) into a folder of its own: the shipped 18 months are its last, and the years before them have their own raises,
+renewals and life events. Point `SEED_DIR` and `IMPORT_DIR` at that folder instead.
 
 ## Sign-in (any OIDC provider)
 
