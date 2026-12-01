@@ -96,6 +96,20 @@ def test_the_quarter_names_each_change_column_and_keeps_the_key_line_whole():
     assert "<li><span><i>also last year</i>: the same move happened a year before" in PAGE
 
 
+def test_the_look_ahead_inputs_are_short_rows_and_freed_is_defined_once_in_each_card():
+    """#240 (DS-WORD-4), checked in the source so CI covers it: the browser test in test_before_after.py is skipped there (no node).
+    Each horizon is its own short dt/dd rows, the old one-line formula is gone, and both "How it is worked out" paragraphs (Last month
+    and Quarter) define "freed" once."""
+    draw = PAGE[PAGE.index("dash.draw('ahead-inputs'"):PAGE.index("dash.draw('lm-payoff-empty'")]
+    for label in ("kept", "freed", "paid down", "growth", "net worth"):
+        assert f"add(`In ${{r.h}} months, {label}`" in draw, label
+    assert "debts paid down ${" not in PAGE and "'; growth '" not in PAGE and "; net worth ${" not in PAGE
+    freed = "Freed is a debt's monthly payment once that debt is paid off"
+    assert PAGE.count(freed) == 2
+    hows = re.findall(r'<details class="how"><summary>How it is worked out</summary><p>(.*?)</p><dl class="dti" data-draw="ahead-inputs"', PAGE)
+    assert len(hows) == 2 and all(h.count(freed) == 1 for h in hows)
+
+
 # ------------------------------------------------------------------ in a real browser, at a phone's width and a desk's, both modes
 
 def run(url: str, **opts) -> dict:
