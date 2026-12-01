@@ -6,7 +6,8 @@ so a first run exercises both (#161).
 With --years N it writes N years of the same household instead (#167, the ten-year scale check): the shipped 18 months, unchanged,
 are its last 18, and the years before them are drawn from a random stream of their own, at lower prices and pay (a raise each July,
 the rent up at each October renewal), with a few life events of their own spread over them. The month-end balances start half a year
-before the first export and carry on into the shipped months' figures. The shipped files are written only without --years.
+before the first export and carry on into the shipped months' figures. The shipped files are written only without --years, which
+needs an output directory other than this script's own.
 
 Deterministic (fixed seed, no clock, no environment). Everything here is invented.
     python -I generate.py [output-dir]              # default: the directory this script lives in
@@ -401,7 +402,10 @@ def main(out: Path, years: int | None = None):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description="Write the synthetic sample household's exports and seed files.")
-    ap.add_argument("out", nargs="?", type=Path, default=Path(__file__).resolve().parent, help="output directory (default: beside this script)")
+    here = Path(__file__).resolve().parent
+    ap.add_argument("out", nargs="?", type=Path, help="output directory (default: beside this script; required with --years)")
     ap.add_argument("--years", type=int, help="whole years of exports, ending where the shipped ones end (#167); at least 2")
     a = ap.parse_args()
-    main(a.out, a.years)
+    if a.years is not None and (a.out is None or a.out.resolve() == here):   # the shipped files are written only without --years
+        ap.error("--years needs an output directory of its own")
+    main(a.out or here, a.years)

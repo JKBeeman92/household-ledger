@@ -72,6 +72,15 @@ def test_generator_writes_the_shipped_files_byte_for_byte(tmp_path):
     assert [f for f in shipped if (tmp_path / f).read_bytes() != (SAMPLE / f).read_bytes()] == []
 
 
+def test_years_needs_an_output_directory_of_its_own():
+    """--years never writes over the shipped files: with no directory, or with the script's own, it stops before writing anything."""
+    before = {f.name: f.read_bytes() for f in SAMPLE.iterdir() if f.is_file()}
+    for args in (["--years", "3"], ["--years", "3", str(SAMPLE)]):
+        p = subprocess.run([sys.executable, "-I", str(SAMPLE / "generate.py"), *args], capture_output=True, text=True, timeout=60)
+        assert p.returncode == 2 and "an output directory of its own" in p.stderr
+    assert {f.name: f.read_bytes() for f in SAMPLE.iterdir() if f.is_file()} == before
+
+
 def test_three_years_of_the_sample_household_reconcile(client, reset_db, tmp_path):
     """#167: --years N writes N whole years ending where the shipped files end, the shipped 18 months unchanged among them, with the
     earlier years' events and month-ends carried on; it imports and reconciles clean."""
