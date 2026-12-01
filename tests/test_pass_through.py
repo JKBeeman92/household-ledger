@@ -5,7 +5,7 @@ through the item after is shown as evidence, never a condition. Runs build_ledge
 Venmo Pass-Through is mapped exclude, so the test maps it expense, as a household that has not set exclude yet would have it) and on
 a synthetic household that reproduces what a real back catalogue showed, then end to end through the build log and Close a month."""
 from __future__ import annotations
-import csv, json, os, shutil, subprocess, sys
+import csv, json, os, re, shutil, socket, subprocess, sys, time, urllib.request
 from pathlib import Path
 
 import psycopg
@@ -302,7 +302,7 @@ def test_the_finding_reaches_the_build_log_and_close_a_month(client, reset_db):
     assert "\nPass-through: 2025-09 Venmo Pass-Through: 1,140.00 came in, against a usual 0.00 a month and a floor of " in detail
     assert "more than usual went back out through it in the 3 months after. Money held" in detail and "Set Flow exclude on Venmo Pass-Through." in detail
     page = client.get("/upload").text
-    assert 'id="pass-through-panel"' in page and 'id="pass-through-intro">An item that is usually quiet took in' in page   # one item, two months
+    assert 'id="pass-through-panel"' in page and 'id="pass-through-intro">An item that is usually quiet took in a sum that is large' in page   # one item, two months
     assert "more than usual, in the 3 months after" in page and "for this household</div>" in page   # the evidence and the floor
     # each flagged item links to its own mapping row, and the table scrolls by keyboard as well (DS-A11Y-1)
     assert page.count('<a href="/settings?find=Venmo%20Pass-Through#mapping">Venmo Pass-Through</a>') == 2
@@ -317,3 +317,102 @@ def test_the_finding_reaches_the_build_log_and_close_a_month(client, reset_db):
     page = client.get("/upload").text
     assert "None through this item in the 3 months after<div class=\"muted\">A transfer may have carried it.</div>" in page
     assert '<span class="muted">Not shown</span>' in page
+
+
+PANEL_WORDS = {   # the panel's copy (UX review of #224, DS-WORD-4): what was seen, what to do, when to do nothing; the rules in the note
+    "pass-through-intro": "An item that is usually quiet took in a sum that is large for this household. That can be money held for "
+                          "someone else, such as a group gift.",
+    "pass-through-do": "If it was, open the item below and set its Flow to exclude in Item mapping, then rebuild. If it was a refund or "
+                       "your own money, do nothing.",
+    "pass-through-note": "With Flow exclude its rows stay in the exports and in reconciliation, and leave the charts. What counts as "
+                         "usually quiet and as large for this household is set by the pass_through_* rules in Settings → Pipeline rules.",
+}
+
+
+def text_of(page: str, id_: str) -> str:
+    return re.sub(r"<[^>]+>", "", re.search(rf'<p [^>]*id="{id_}">(.*?)</p>', page, re.S).group(1))
+
+
+@pytest.fixture
+def held_sample(client, reset_db):
+    """The sample household with Venmo Pass-Through mapped expense and rebuilt, so Close a month lists its two months."""
+    reset_db(SAMPLE)
+    assert import_exports.main([str(SAMPLE)]) == 0
+    with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+        conn.execute("UPDATE item_mapping SET flow='expense' WHERE item='Venmo Pass-Through'"); conn.commit()
+    client.post("/rebuild")
+    assert client.get("/api/build").json()["state"] == "ok"
+
+
+def test_the_panel_says_what_was_seen_what_to_do_and_when_to_do_nothing_in_few_words(client, held_sample):
+    page = client.get("/upload").text
+    assert {k: text_of(page, k) for k in PANEL_WORDS} == PANEL_WORDS
+    # before the table: two short paragraphs of two sentences each (DS-WORD-4); the rules and their names wait under it
+    before = " ".join(text_of(page, k) for k in ("pass-through-intro", "pass-through-do"))
+    assert len(before.split()) <= 60 and "pass_through" not in before   # it was over 100
+    assert '<a href="/settings#rules">Settings → Pipeline rules</a>' in page
+    # the same words as the build log and the README for the check and its fix (DS-WORD-3)
+    assert "Money held for someone else?" in page and "Flow <code>exclude</code>" in page
+
+
+def test_an_item_link_finds_the_row_by_the_name_item_mapping_stores(client, held_sample):
+    """The build names an item as it matched it, whitespace collapsed; the Settings filter matches the row's text, so the link carries
+    the name the Item mapping row stores, and the page still shows the name the build found."""
+    with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+        conn.execute("UPDATE item_mapping SET item='Venmo  Pass-Through' WHERE item='Venmo Pass-Through'"); conn.commit()
+    page = client.get("/upload").text
+    assert page.count('<a href="/settings?find=Venmo%20%20Pass-Through#mapping">Venmo Pass-Through</a>') == 2
+
+
+def test_item_links_in_the_panel_are_phone_sized_targets():
+    """DS-LAYOUT-2: a link alone in a table cell is a control, so on a phone it is 44 px tall, by the rule the other lone links use;
+    other tables keep their rows as they are."""
+    css = (ROOT / "app" / "web" / "static" / "app.css").read_text()
+    phone = css[css.index("@media (max-width: 820px) {"):]
+    rule = re.search(r"^\s*([^{}]*#pass-through-panel td a[^{}]*)\{([^}]*)\}", phone, re.M)
+    assert rule and "min-height: 44px" in rule.group(2) and phone.index(rule.group(0)) < phone.index("\n}")
+    assert "td a" not in rule.group(1).replace("#pass-through-panel td a", "")
+
+
+def _node_ok() -> bool:
+    if shutil.which("node") is None:
+        return False
+    return subprocess.run(["node", "-e", "require('playwright')"], capture_output=True).returncode == 0
+
+
+@pytest.fixture(scope="module")
+def server(client):
+    """The app in a process of its own, on the test database, for a real browser."""
+    s = socket.socket(); s.bind(("127.0.0.1", 0)); port = s.getsockname()[1]; s.close()
+    p = subprocess.Popen([sys.executable, "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", str(port), "--no-access-log", "--no-proxy-headers"],
+                         cwd=ROOT, env={**os.environ, "AUTH_DISABLED": "true"}, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    url = f"http://127.0.0.1:{port}"
+    for _ in range(100):
+        try:
+            urllib.request.urlopen(url + "/api/status", timeout=1); break
+        except Exception:  # noqa: BLE001
+            time.sleep(0.2)
+    yield url
+    p.terminate(); p.wait(10)
+
+
+@pytest.mark.skipif(not _node_ok(), reason="node with playwright is not installed")
+@pytest.mark.parametrize("width,theme", [(390, "light"), (390, "dark"), (1280, "light"), (1280, "dark")])
+def test_an_item_link_lands_on_its_row_and_says_what_the_filter_shows(server, held_sample, width, theme):
+    """In a real browser: the item links are 44 px tall on a phone (DS-LAYOUT-2); one opens Item mapping filtered to the item, with
+    the count said in the polite #rowstatus and the row in view; a name no row has says so plainly. No sideways scroll, no errors."""
+    p = subprocess.run(["node", str(ROOT / "tests" / "js" / "find_harness.js"), server, json.dumps({"width": width, "theme": theme})],
+                       capture_output=True, text=True, timeout=120)
+    assert p.returncode == 0, p.stderr
+    out = json.loads(p.stdout)
+    assert out["errors"] == [] and not out["sideways"] and not out["found"]["sideways"]
+    assert [x["href"] for x in out["links"]] == ["/settings?find=Venmo%20Pass-Through#mapping"] * 2
+    if width == 390:
+        assert all(x["height"] >= 44 for x in out["links"]), out["links"]
+    f = out["found"]
+    assert f["filter"] == "Venmo Pass-Through" and f["rows"] == ["Venmo Pass-Through"] and f["inView"]
+    assert re.fullmatch(r"Showing 1 of \d+ Item mapping rows matching “Venmo Pass-Through”\. Clear the filter to see them all\.", f["status"]), f["status"]
+    assert f["cls"] == "rowstatus ok"
+    m = out["missing"]
+    assert m["rows"] == 0 and m["cls"] == "rowstatus bad" and m["filterInView"]
+    assert re.fullmatch(r"No Item mapping row matches “No such item”\. Clear the filter to see all \d+ Item mapping rows\.", m["status"]), m["status"]

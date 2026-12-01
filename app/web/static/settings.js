@@ -204,9 +204,22 @@ var FMT = (function () {   // the household's locale and currency, as the server
       var q = filter.value.toLowerCase();
       Array.prototype.forEach.call(tbody.rows, function (tr) { tr.hidden = !!q && tr.textContent.toLowerCase().indexOf(q) < 0 && !tr.classList.contains("editing"); });
     };
-    // ?find=<item> (Close a month links a flagged item here, #107): open with the list filtered to it
+    // ?find=<item> (Close a month links a flagged item here, #107): open with the list filtered to it, say in #rowstatus what the filter
+    // shows (the filter box itself says nothing), and bring the item's own row into view, or the filter when no row matches
     var find = kind === "mapping" && filter && new URLSearchParams(location.search).get("find");
-    if (find) { filter.value = find; filter.oninput(); }
+    if (find) {
+      filter.value = find; filter.oninput();
+      var all = Array.prototype.slice.call(tbody.rows), seen = all.filter(function (tr) { return !tr.hidden; }), q = find.trim().toLowerCase();
+      var rows = all.length + " Item mapping row" + (all.length === 1 ? "" : "s");
+      if (seen.length) {
+        status("Showing " + seen.length + " of " + rows + " matching “" + find + "”. Clear the filter to see them all.");
+        var own = seen.filter(function (tr) { return tr.cells[0] && tr.cells[0].textContent.trim().toLowerCase() === q; })[0] || seen[0];
+        if (own.scrollIntoView) own.scrollIntoView({ block: "nearest" });
+      } else {
+        status("No Item mapping row matches “" + find + "”. Clear the filter to see all " + rows + ".", true);
+        if (filter.scrollIntoView) filter.scrollIntoView({ block: "nearest" });
+      }
+    }
   });
 })();
 /* Settings → Chart appearance → Not in the data: Delete without reloading the page, so focus stays with the list (DS-A11Y-5), as del()

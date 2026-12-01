@@ -30,12 +30,15 @@ def latest_findings(conn) -> dict:
     f = (row and row["findings"]) or {}
     cats = [r["name"] for r in conn.execute("SELECT name FROM categories ORDER BY 1").fetchall()]
     mapping = mapping_store.rows(conn)
+    stored = {norm(r["item"]): r["item"] for r in mapping}
     drafted = {d["item"]: d for d in mapping_hints.draft(f.get("unmapped", []), mapping, db.get_setting(conn, "rules", {}) or {})}
     unmapped = [{**u, **({"canonical_guess": d["canonical_item"], "flow_guess": d["flow"], "category_guess": d["category"]} if (d := drafted.get(norm(u.get("item", "")))) else
                          guess(u.get("item", ""), u.get("group") or ""))} for u in f.get("unmapped", [])]
     return {"build_id": row and row["id"], "finished_at": row and row["finished_at"], "unmapped": unmapped,
             "reconciliation": _checked(f.get("reconciliation") or {"counts": {}, "problems": [], "clean": True}), "categories": cats, "flows": FLOWS,
-            "pass_through": f.get("pass_through") or []}   # #107; absent on a build that failed before the scripts ran, or one from before it
+            "pass_through": [{**h, "links": [(i, stored.get(norm(i), i)) for i in h.get("items") or []]} for h in f.get("pass_through") or []]}
+    # #107; absent on a build that failed before the scripts ran, or one from before it. Each item links to its Item mapping row by the
+    # name that row stores: the build names items as it matched them (whitespace collapsed), and the Settings filter matches row text.
 
 
 @router.post("/upload/map")
