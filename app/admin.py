@@ -431,7 +431,7 @@ def tokens_cmd(a) -> int:
         if a.id is not None:
             ids = [a.id]
         else:
-            ids = [t["id"] for t in tokens.live(conn, owner) if t["name"] == " ".join(a.name.split())]
+            ids = [t["id"] for t in tokens.live(conn, owner) if t["name"] == tokens.clean_name(a.name)]
             if len(ids) > 1:
                 conn.rollback()
                 print(f"Not revoked — {len(ids)} live tokens are named {a.name}: give one with --id (ids {', '.join(map(str, ids))}; "

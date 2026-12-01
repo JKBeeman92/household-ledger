@@ -119,3 +119,6 @@ def test_list_and_revoke_tokens(client, reset_db, capsys, caplog):
     tid = sql("SELECT id FROM api_tokens WHERE name='Twin' ORDER BY id LIMIT 1")[0]["id"]
     assert run(capsys, "revoke-token", "--id", str(tid))[0] == 0
     assert sql("SELECT count(*) n FROM api_tokens WHERE name='Twin' AND revoked_at IS NULL")[0]["n"] == 1
+    long = "Rivendell " * 7                                                               # 70 characters: stored cut to 60
+    new(capsys, caplog, long, "--owner", "dev@localhost")
+    assert run(capsys, "revoke-token", long)[0] == 0                                     # so revoked by the same name as given

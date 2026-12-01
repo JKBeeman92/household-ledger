@@ -850,11 +850,12 @@ an editor, their tokens are revoked; revoke a token by hand when someone leaves 
 Without a browser (a headless install, or a test copy whose sign-in points at the live site), make one from the shell:
 
 ```sh
-docker compose exec -T ledger python -m app.admin new-token "homelab check" --owner you@example.com --scope read > token.txt
+(umask 077; docker compose exec -T ledger python -m app.admin new-token "homelab check" --owner you@example.com --scope read > token.txt)
 ```
 
 It runs the page's own checks and prints the token alone on standard output, once (messages go to standard error; the `ledger.admin`
-log line gives its name and scope, never the token). The owner must be an editor this install knows: one with an unexpired sign-in, one who
+log line gives its name and scope, never the token). `umask 077` keeps `token.txt` readable by you alone; delete it once the token
+is stored where it is used. The owner must be an editor this install knows: one with an unexpired sign-in, one who
 already owns a live token, or `dev@localhost` with `AUTH_DISABLED=true`. The token is theirs, so it is listed and revocable on their
 Settings → API tokens page, and revoked with theirs if they stop being an editor. A bad scope, an empty name or an unknown owner exits 1
 and creates nothing. `list-tokens` shows the live tokens (never the tokens themselves) and `revoke-token NAME` revokes one.

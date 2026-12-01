@@ -12,10 +12,15 @@ router = APIRouter()
 NOT_CREATED = "Not created — give the token a name and pick a scope."
 
 
+def clean_name(name: str) -> str:
+    """A token name as stored: runs of spaces made one, trimmed, cut to 60 characters. `revoke-token NAME` matches by it too."""
+    return " ".join(name.split())[:60]
+
+
 def create(conn, name: str, scope: str, owner: str) -> tuple[str, str]:
     """Store a new token for `owner`: (the name as stored, the raw token to show once). ValueError(NOT_CREATED) on an empty name
     or an unknown scope. The owner is whoever the caller vouches for: the page's signed-in editor, the command line's checked email."""
-    name = " ".join(name.split())[:60]
+    name = clean_name(name)
     if not name or scope not in auth.SCOPES:
         raise ValueError(NOT_CREATED)
     raw, digest = auth.new_token()
