@@ -138,8 +138,10 @@ out falls back. Ids: `dashboard check-in close-month reviews settings day night 
 
 - **DS-GLYPH-1** A glyph is drawn on a 24 px grid in one line weight (`--glyph-weight`), in the colour of the text beside it.
 - **DS-GLYPH-2** A glyph always sits beside its label and is hidden from assistive technology. It is never the only name a
-  control has. The little marks in a chart's key (a ring, a dot, a dash, a symbol) are not glyphs: they are `.key-mark`, hidden
-  from assistive technology, and the words beside them say the same.
+  control has. One exception, on a phone: the header's administration buttons show the glyph alone (DS-NAV-2), and the label
+  stays in the button as screen-reader text (`.lbl`), so it is still the control's name. The little marks in a chart's key (a
+  ring, a dot, a dash, a symbol) are not glyphs: they are `.key-mark`, hidden from assistive technology, and the words beside
+  them say the same.
 - **DS-GLYPH-3** A kit replaces glyphs; it does not add destinations. A new glyph id is added here first.
 
 ## 4. Components
@@ -161,11 +163,14 @@ out falls back. Ids: `dashboard check-in close-month reviews settings day night 
 - **DS-NAV-1** The monthly pages are index tabs at the left, standing on a ruled line: Dashboard, Check-in, Close a month,
   Reviews. The current tab is cut from the page and joins it.
 - **DS-NAV-2** Administration sits apart at the right: Settings, the day and night switch, Sign out. Each is a bordered
-  button, so that it does not melt into the paper.
+  button, so that it does not melt into the paper. On a phone they show their glyph alone and share the wordmark's row, so
+  the header is two rows (the wordmark and administration, then the tabs) and the household's name is left out of it.
 - **DS-NAV-3** The day and night switch names the mode it will change to.
 - **DS-NAV-4** Tabs within a page keep their place in the URL hash, and follow the ARIA tab pattern.
 - **DS-NAV-5** A selected tab looks the same wherever tabs appear: the accent ground with `--on-accent` text for tabs inside
   a page; the cut tab for the header.
+- **DS-NAV-6** The header names the app and, wider than a phone, the household; the footer does not repeat them. It carries the kit's
+  `footer` words only, and a page with a footnote of its own (the dashboard's, on where its figures come from) leaves it out.
 
 ### Controls
 
