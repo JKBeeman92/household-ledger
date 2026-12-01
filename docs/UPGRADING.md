@@ -67,6 +67,11 @@ Migrations are not reversible. To roll back, pin the previous image tag in `dock
   and MCP). It is empty, and the Last month tab's By person card and the check-in's By person lines absent, unless the People rule
   names two or more people.
 
+- **API tokens from the command line** (#248): no migration. `python -m app.admin new-token NAME --owner EMAIL [--scope read|read+review]`
+  prints a new token alone on standard output, for an install nobody can sign in to; `list-tokens` and `revoke-token NAME` (or `--id ID`)
+  list and revoke them. The owner must be an editor the install knows (an unexpired sign-in or a live token of theirs, or the dev user
+  with `AUTH_DISABLED=true`). Settings → API tokens works as before.
+
 ## 0.8.0
 
 - **The withholding check** (#153, `0153_tax_outcomes.sql`): a new table only. `settings.zip` gains `tax_outcomes.json`; a new rule,

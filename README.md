@@ -132,7 +132,9 @@ rows; `rename-category OLD NEW`, `rename-canonical OLD NEW` and `move-canonical 
 items panel does ([Roles](#roles)); `preview-mapping-migration` prints what the 0.5.0 upgrade will change in a 0.4 mapping
 ([docs/UPGRADING.md](docs/UPGRADING.md)); `rebuild` exits 0 when the build reconciles, 1 when it fails or does not reconcile, and 75 when another rebuild is running;
 `import DIR [--profile NAME] [--dry-run]` stores a back catalogue and rebuilds once, as `pipeline.import_exports` does
-([Other budget tools](#other-budget-tools)). Every
+([Other budget tools](#other-budget-tools)); `new-token NAME --owner EMAIL [--scope read|read+review]`, `list-tokens [--owner EMAIL]`
+and `revoke-token NAME` (or `--id ID`) do what Settings → API tokens does, for an install nobody can sign in to (see
+[API tokens](#sign-in-any-oidc-provider)). Every
 write is logged as a `ledger.admin` line naming the command. API tokens stay read-only: shell access to the container already means
 full control, so the command line adds no new way in.
 
@@ -893,6 +895,19 @@ A theme in `BRAND_DIR` that loads fonts or images from a host other than Google 
 never upload, rebuild or change settings; a revoked or unknown token gets 401. When the group re-check finds the owner is no longer
 an editor, their tokens are revoked; revoke a token by hand when someone leaves and never signs in again.
 
+Without a browser (a headless install, or a test copy whose sign-in points at the live site), make one from the shell:
+
+```sh
+(umask 077; docker compose exec -T ledger python -m app.admin new-token "homelab check" --owner you@example.com --scope read > token.txt)
+```
+
+It runs the page's own checks and prints the token alone on standard output, once (messages go to standard error; the `ledger.admin`
+log line gives its name and scope, never the token). `umask 077` keeps `token.txt` readable by you alone; delete it once the token
+is stored where it is used. The owner must be an editor this install knows: one with an unexpired sign-in, one who
+already owns a live token, or `dev@localhost` with `AUTH_DISABLED=true`. The token is theirs, so it is listed and revocable on their
+Settings → API tokens page, and revoked with theirs if they stop being an editor. A bad scope, an empty name or an unknown owner exits 1
+and creates nothing. `list-tokens` shows the live tokens (never the tokens themselves) and `revoke-token NAME` revokes one.
+
 `AUTH_DISABLED=true` skips all of this for local development and signs you in as `dev@localhost`. Never set it in production.
 With auth on, the app refuses to start (and prints why) on a missing or short `SESSION_SECRET`, missing OIDC settings, or unset or empty `ALLOWED_GROUPS`; `AUTH_DISABLED=true` in the container image (which listens on all interfaces) or with a non-localhost `BASE_URL` also needs `I_KNOW_AUTH_IS_OFF=1`.
 
@@ -900,7 +915,8 @@ With auth on, the app refuses to start (and prints why) on a missing or short `S
 
 The app serves an [MCP](https://modelcontextprotocol.io) endpoint at `/mcp` (streamable HTTP) so Claude Code, Claude Desktop or any
 MCP client can read the month-close figures. Create a token on **Settings → API tokens** (`read`, or `read+review` if the agent
-should write reviews), then:
+should write reviews), or without a browser with `python -m app.admin new-token NAME --owner EMAIL --scope read+review`
+([API tokens](#sign-in-any-oidc-provider)), then:
 
 ```
 claude mcp add --transport http bearings https://ledger.example.com/mcp --header "Authorization: Bearer hl_YOUR_TOKEN"
@@ -910,6 +926,27 @@ Tools: `list_months`, `get_dataset(name)`, `month_summary(m)`, `category_trend(c
 `review_instructions()`, and `save_review(m, sections)`, which needs the `read+review` scope, replaces that month's review and records
 the token that wrote it. The endpoint accepts API tokens only (no browser session, not even with `AUTH_DISABLED=true`). It serves
 derived datasets only: there is no `transactions` tool, and merchants, notes and raw rows never leave through MCP.
+
+**If it doesn't connect.** `claude mcp list` shows only ✗, so ask the endpoint directly:
+
+```
+curl -i https://ledger.example.com/mcp -H "Authorization: Bearer $(cat token-file)" -H 'Content-Type: application/json' \
+  -H 'Accept: application/json, text/event-stream' -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+```
+
+- **200** with a list of tools: the token and the endpoint are fine; look at the client's configuration.
+- **400 `Invalid HTTP request received.`** (or your reverse proxy's own 400 page): the header itself is malformed, usually a
+  control character or a line break in the token (a corrupted token file, a pasted newline). uvicorn rejects it before Bearings
+  sees it, so the access log has no line for it, only uvicorn's own `Invalid HTTP request received.` warning, with no path; a
+  proxy that rejects it first leaves nothing in the app's log at all. To skip the proxy, run the same curl against the app's port
+  on the host (`http://127.0.0.1:8010/mcp`). Look at the token with `od -c token-file`: it should be `hl_` and letters, digits,
+  `-` and `_`, then at most a final `\n`, nothing else (a `\r` or anything else is the fault).
+- **401 `an API token is required: Authorization: Bearer hl_...`**: no `Authorization: Bearer` header (a header without the
+  word `Bearer` counts as none), or a token that is empty, wrong or revoked. With a token sent (even an empty one),
+  `WWW-Authenticate` ends in `error="invalid_token"`. Create a new one on **Settings → API tokens**.
+- **307** to `/mcp`: the URL ends in `/mcp/`; drop the slash.
+- **`save_review` fails with `this token's scope (read) does not include review`**: the connection is fine (the reply is a 200
+  with `"isError": true`); the token is `read` only. Create a `read+review` token.
 
 ## Month-close review
 
