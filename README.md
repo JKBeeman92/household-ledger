@@ -21,6 +21,10 @@ brass on chart paper. Mount a directory to replace the colours, typefaces, marks
 
 The repository and some identifiers are still named `household-ledger`, the app's name before 0.6.0.
 
+**What you can rely on.** From 1.0.0, the datasets and their fields, the MCP tools, the webhook events, the command line, the
+settings files and the environment variables are a public interface: a 1.x release only adds to them, and removing or renaming one is
+a 2.0.0. [docs/INTERFACE.md](docs/INTERFACE.md) lists it.
+
 ## What this is, and isn't
 
 A **monthly check-in and refocus**: once a month (and once a quarter, and once a year), sit down, see where the household

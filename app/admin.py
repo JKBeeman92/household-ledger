@@ -448,7 +448,8 @@ def tokens_cmd(a) -> int:
     return 0
 
 
-def main(argv: list[str] | None = None) -> int:
+def build_parser() -> argparse.ArgumentParser:
+    """The command line's parser: every command, action and flag (tests/test_interface.py records them as public interface)."""
     p = argparse.ArgumentParser(prog="python -m app.admin", description=__doc__.split("\n\n")[0])
     sub = p.add_subparsers(dest="cmd", required=True, metavar="command")
     for cmd, key in SETTERS.items():
@@ -536,7 +537,11 @@ def main(argv: list[str] | None = None) -> int:
     sp.add_argument("--owner", help="only this editor's tokens")
     sub.add_parser("preview-mapping-migration", help="before upgrading to 0.5.0: print what migration 0133 would change in the item mapping "
                                                      "(nothing is changed; run it against a copy of the 0.4.x database)")
-    a = p.parse_args(argv)
+    return p
+
+
+def main(argv: list[str] | None = None) -> int:
+    a = build_parser().parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s", stream=sys.stderr)
 
     from app.routes import settings as s

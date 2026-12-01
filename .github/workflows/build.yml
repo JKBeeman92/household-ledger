@@ -70,7 +70,17 @@ jobs:
           echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $VERSION_CODENAME-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg-16.list
           sudo apt-get update -qq
           sudo apt-get install -y -qq postgresql-client-16
+      # The interface test (tests/test_interface.py) compares with the base branch's snapshot on a pull request, so fetch that branch.
+      - name: Fetch the base branch
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: git fetch --no-tags --depth=1 origin "+refs/heads/$BASE_REF:refs/remotes/origin/$BASE_REF"
       - run: python -m pytest -q
+        env:
+          # A removed or renamed interface name fails the test unless the title marks the change breaking (docs/INTERFACE.md).
+          # Passed as an environment variable only: the title is untrusted text and is never put into a script.
+          PR_TITLE: ${{ github.event.pull_request.title }}
 
   image:
     needs: [release, test]
