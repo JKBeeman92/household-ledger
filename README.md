@@ -388,8 +388,8 @@ transfer when its *merchant* is one of a few built-in names (`Transfer`, `Rebala
 **Money you hold for someone else.** Collecting money on someone's behalf and paying it out later (donations gathered for a relative,
 a group gift, a shared bill paid back by friends) shows as one month of large negative spending and later months of inflated
 spending. Give those items Flow `exclude`: their rows stay in the stored exports and in reconciliation, but leave the ledger and
-every chart. The sample household's `Venmo Pass-Through` item shows the pattern: dinner splits, a group present collected in
-September 2025 and bought in October, and a cabin weekend collected in March 2026 and paid in April and May.
+every chart. The sample household's `Venmo Pass-Through` item shows the pattern: dinner splits, a barn fund collected in
+September 2025 and paid over in October, and a reunion collected in March 2026 and paid in April and May.
 
 Every build looks for the pattern in items that are not excluded yet (#107), and Close a month lists what it finds under **Money
 held for someone else?**, beside Reconciliation, with the same lines in the build log and after `rebuild` or `import_exports` on
