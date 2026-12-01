@@ -20,7 +20,8 @@ finding that breaks no rule is a judgement, and is marked as one. Examples use t
 
 ## 1. The brand
 
-- **DS-BRAND-1** The product is **Bearings**. The household's own name is shown beside it, never in place of it.
+- **DS-BRAND-1** The product is **Bearings**. The household's own name is shown beside it, never in place of it. On a phone
+  the header leaves the name out (DS-NAV-2) and the dashboard's eyebrow names the household.
 - **DS-BRAND-2** One idea runs through everything: *a fix and a course*. Where the household stands is a fix; where it is
   heading is a course; a goal is a waypoint. Nothing is added to a page that this idea cannot explain.
 - **DS-BRAND-3** The feeling is a navigator's chart table: paper, ruled lines, measured marks. It is calm and exact. It is not

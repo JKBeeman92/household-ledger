@@ -111,7 +111,8 @@ def test_the_skip_link_is_a_phone_sized_target():
 
 def test_the_phone_header_is_two_rows_and_every_admin_button_keeps_its_name(client):
     """207-56: on a phone the admin buttons show their glyph alone and share the wordmark's row, and the household's name is left out
-    (DS-NAV-2). The label stays in the button, hidden only to the eye, so it is still the control's name (DS-GLYPH-2)."""
+    (DS-NAV-2), which DS-BRAND-1 allows because the dashboard's eyebrow names the household. The label stays in the button, hidden
+    only to the eye, so it is still the control's name (DS-GLYPH-2)."""
     css = (WEB / "static" / "app.css").read_text(encoding="utf-8")
     phone = next(b for b in re.findall(r"@media \(max-width: 600px\) \{\n(.*?)\n\}", css, re.S) if ".topbar" in b)
     lbl = re.search(r"\.topbar \.admin \.btn \.lbl \{([^}]*)\}", phone).group(1)
@@ -123,6 +124,10 @@ def test_the_phone_header_is_two_rows_and_every_admin_button_keeps_its_name(clie
     for label in ("Settings", "Day", "Night"):
         assert f'<span class="lbl">{label}</span>' in admin
     assert admin.count("<svg") == admin.count('class="lbl"')   # every glyph has its label beside it
+    design = (ROOT / "docs" / "DESIGN.md").read_text(encoding="utf-8")
+    brand = re.search(r"- \*\*DS-BRAND-1\*\* (.*?)\n- \*\*", design, re.S).group(1)
+    assert "On a phone" in brand and "DS-NAV-2" in brand   # the rule that asks for the name allows the phone header to leave it out
+    assert re.search(r'<p class="eyebrow">[^<]*\{\{ household\.name\b', (WEB / "templates" / "dashboard.html").read_text(encoding="utf-8"))
 
 
 def test_the_footer_does_not_repeat_the_header(client, reset_db):
