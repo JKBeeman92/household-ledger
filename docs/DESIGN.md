@@ -48,7 +48,8 @@ reaching a waypoint, and a chart border.
   the words a person acts on, and no nautical term replaces a plain one on a control, a heading or an error.
 - **DS-WORD-2** Flourish belongs to the kit and lives in `words.json`. The keys are `name`, `tagline`, `dashboard_eyebrow`,
   `checkin_eyebrow`, `login_line` and `footer`, and there are no others: the eyebrows of working pages (Close a month, Settings,
-  Reviews) are plain and typed. A page reads the six from `words`; it never types them.
+  Reviews) are plain and typed. A page reads the six from `words`; it never types them. An eyebrow does not repeat the heading
+  under it: on Close a month it names the latest budget month loaded (*Latest budget month: November 2026*).
 - **DS-WORD-3** The same thing has the same name on every page. *Budget month*, *check-in*, *close a month*, *review*,
   *rebuild* and *reconciled* are fixed terms. The act of having the model read a month back is **Write review** (a second
   time, **Write review again**), and the page that chooses the model is **Review provider**, everywhere: never "generate",
@@ -190,6 +191,10 @@ out falls back. Ids: `dashboard check-in close-month reviews settings day night 
 - **DS-BTN-2** A button's label is a verb and its object: *Close the month*, not *Submit*. In a table, where the row is the
   object, a bare verb (*Edit*, *Delete*) is allowed if the button's accessible name adds the row (*Edit Groceries*). A button
   never shares its word with a status: the stamp says *Done*, the button says *Finish the check-in*.
+- **DS-BTN-3** A control that is locked says why beside it, in visible words that also say when it unlocks (*A rebuild is
+  running; this unlocks when it finishes.*), and points at them with `aria-describedby`. A `title` alone is not a reason: touch
+  never shows it. Several locked controls in one panel may share one line, if that line is in view beside them: controls inside a
+  `<details>` get their own line inside it, since a closed `<details>` hides them from a line outside it.
 - **DS-FORM-1** A field has a visible label above it, a shoal ground and a strong border. An error sits under its field in
   words, and the field is marked `aria-invalid`.
 - **DS-FORM-2** A form that cannot be saved as it stands (an uploaded file that could not be read) does not show its fields or
@@ -204,7 +209,9 @@ out falls back. Ids: `dashboard check-in close-month reviews settings day night 
 - **DS-TABLE-1** A table has a strong rule under its head and light rules between rows; numbers right, words left.
 - **DS-STATUS-1** A status is a stamp (`.status-chip`): a word in spaced capitals inside a double rule, in the verdict's colour.
   The word is fixed (DS-WORD-1): on the dashboard a gauge or a month against its plan says *On track*, *Needs a look* or
-  *No goal set*, and the amount beside it (*$630 short*, *over the cap*) is plain text, not a second pill.
+  *No goal set*, and the amount beside it (*$630 short*, *over the cap*) is plain text, not a second pill. A list does not stamp
+  every row that is still waiting: what is left is counted once, above the list, with one stamp (*To confirm* 2 of 6 balances),
+  and a row is stamped only once it is done or needs a look of its own.
 - **DS-FLASH-1** After a save, a flash at the top of the page says what was saved, in the past tense, and the page returns to
   where the person was.
 - **DS-FLASH-2** A flash a route sets with `flash()` opens with a stamp that gives its verdict in a word (DS-COLOR-4): *Done* for
