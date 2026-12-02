@@ -6,7 +6,7 @@ from fastapi import APIRouter, Request, Depends, Form, HTTPException
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from .. import db, auth, review, review_providers as rp
-from ..web_helpers import flash, render, month_text
+from ..web_helpers import flash, render, month_text, _months
 
 router = APIRouter()
 MONTH = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
@@ -32,7 +32,9 @@ def review_confirm(request: Request, month: str = "", back: str = "", user=Depen
 def review_history(request: Request, user=Depends(auth.require_editor)):
     with db.pool.connection() as conn:
         rows = conn.execute("SELECT month, model, generated_at, hand_edited_at, sections, prompt FROM reviews ORDER BY month DESC").fetchall()
-    return render(request, "reviews_history.html", user, active="reviews", reviews=rows)
+        problem, latest = rp.resolve(conn).problem(), next(iter(_months(conn)), None)
+    # the empty state is the list page's (_reviews_empty.html): set up a provider, write the newest month, or close one (DS-EMPTY-1)
+    return render(request, "reviews_history.html", user, active="reviews", reviews=rows, problem=problem, latest=latest, empty_back="/reviews/history")
 
 
 def _get(conn, month: str):

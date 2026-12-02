@@ -267,6 +267,8 @@ WCAG 2.1 AA is the floor (DS-COLOR-3, DS-COLOR-4, DS-FOCUS-1, DS-LAYOUT-2, DS-GL
 - **DS-A11Y-4** Every page has one `<main>`, and a skip link to it is the first thing the keyboard reaches.
 - **DS-A11Y-5** After an action in a list (save, cancel, delete), focus stays with the row or its neighbour; it never falls
   to the top of the page.
+- **DS-A11Y-6** A live region (`role="status"`, `aria-live`) holds only the sentence whose change is news. A count that ticks
+  while it waits (the review's elapsed time) sits outside it, so a screen reader is not read a new number every second.
 - **DS-ERROR-1** A page that cannot be shown (not found, not allowed, an expired form) keeps the header, says what happened
   in plain words, and offers the way back.
 
