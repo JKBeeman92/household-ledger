@@ -50,6 +50,8 @@ function lastmonth() {
     detailSince: document.querySelector('#lm-t-cats [data-draw="lm-since"]').textContent,
     aheadSince: document.querySelector('[data-draw="ahead-since"]').textContent,
     aheadHead: document.querySelector('#lm-ahead-card [data-draw="ahead-head"]').innerText,
+    aheadInputs: [...document.querySelectorAll('#lm-ahead-card [data-draw="ahead-inputs"] dt')].map((dt) => [dt.textContent, dt.nextElementSibling.textContent]),
+    aheadHow: document.querySelector('#lm-ahead-card details.how p').textContent,
     avgKey: [...document.querySelector('#lm-avg-chart').closest('.card').querySelectorAll('.key li')].map((li) => li.textContent),
   }
 }
