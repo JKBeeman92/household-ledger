@@ -704,21 +704,41 @@ def _save_setting(conn, key: str, data: dict) -> list[str]:
     return problems
 
 
+HH_FIELDS = ("name", "title", "currency", "locale")
+HH_PLAIN = {   # DS-WORD-4: the cause and the remedy, in place of the schema's own words and pattern
+    "name": "Type a household name. The header and footer show it.",
+    "title": "Type a dashboard title. Page titles and the dashboard heading show it.",
+    "currency": "Currency needs three letters, like USD or EUR.",
+    "locale": "Locale needs a code like en-US or de-DE.",
+}
+
+
 @router.post("/settings/household/form")
 async def household_form(request: Request, user=Depends(auth.require_editor)):
-    """The Household editor as plain fields; the same schema check as the JSON editor."""
+    """The Household editor as plain fields; the same schema check as the JSON editor. Every field is required:
+    a cleared field is an error under that field, never a silent keep of the old value."""
     f = {k: (v.strip() if isinstance(v, str) else v) for k, v in (await request.form()).items()}
+    errors: dict[str, str] = {}
     with db.pool.connection() as conn:
         data = {**(db.get_setting(conn, "household", {}) or {})}
-        for k in ("name", "title", "currency", "locale"):
+        for k in HH_FIELDS:
             if f.get(k):
                 data[k] = f[k].upper() if k == "currency" else f[k]
-        problems = _save_setting(conn, "household", data)
-        if problems:   # DS-FORM-1: keep what was typed, and say which field
-            conn.rollback(); flash(request, "Not saved: " + "; ".join(problems[:4]), "bad")
-            field = next((k for k in ("name", "title", "currency", "locale") if problems[0].lstrip("/").startswith(k)), "name")
-            request.session["hh_form"] = {k: str(f.get(k) or "") for k in ("name", "title", "currency", "locale")} | {"field": field, "error": problems[0]}
+            else:
+                errors[k] = HH_PLAIN[k]
+        other = []   # a problem in a key the form does not show (theme), set through the JSON editor
+        for p in schema.validate(data, schema.load("household")):
+            k = p.split(":", 1)[0].split(".", 1)[0].lstrip("/")
+            if k in HH_PLAIN:
+                errors.setdefault(k, HH_PLAIN[k])
+            else:
+                other.append(p)
+        if errors or other:   # DS-FORM-1: keep what was typed, and put each error under its own field
+            errors = {k: errors[k] for k in HH_FIELDS if k in errors}
+            flash(request, "Not saved: " + " ".join([*errors.values(), *other[:2]]), "bad")
+            request.session["hh_form"] = {k: str(f.get(k) or "") for k in HH_FIELDS} | {"errors": errors}
         else:
+            db.put_setting(conn, "household", data)
             conn.commit(); flash(request, "Saved the household's name and display settings.")
     return RedirectResponse("/settings#household", status_code=303)
 
@@ -738,20 +758,26 @@ from ..roles import ROLE_DEFAULTS   # noqa: E402  (shown as placeholders; equal 
 
 @router.post("/settings/rules/roles")
 async def rules_roles_form(request: Request, user=Depends(auth.require_editor)):
-    """The role rules as one name per line (a name may contain a comma); a blank field means the default. Only fields whose text
-    changed are written, so a rule set to [] ("none") in the JSON editor survives a save of the other fields."""
+    """The role rules as one name per line (a name may contain a comma); a blank field means the default, and a ticked "None of
+    these" box means none ([]). Only fields whose box or text changed are written, so a save leaves the other rules as they were."""
     form = await request.form()
     lines = lambda v: [n.strip() for n in str(v or "").splitlines() if n.strip()]
     with db.pool.connection() as conn:
         rules = {**(db.get_setting(conn, "rules", {}) or {})}
         for key, _, _ in ROLE_FIELDS:
             names = lines(form.get(key))
-            if names == lines(form.get(f"{key}__was")):
+            none, none_was = bool(form.get(f"{key}__none")), bool(form.get(f"{key}__none_was"))
+            if none and not none_was:
+                rules[key] = []   # just ticked: none, whatever names the field still shows
+                continue
+            if names == lines(form.get(f"{key}__was")) and none == none_was:
                 continue   # untouched
             if names:
-                rules[key] = names
+                rules[key] = names   # names typed win over a box left ticked
+            elif none:
+                rules[key] = []
             else:
-                rules.pop(key, None)
+                rules.pop(key, None)   # blank and unticked: the default
         problems = _save_setting(conn, "rules", rules)
         if problems:
             conn.rollback(); flash(request, "Not saved: " + "; ".join(problems[:4]), "bad")

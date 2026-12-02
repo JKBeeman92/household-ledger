@@ -9,7 +9,7 @@ from jinja2 import pass_context
 from pipeline.run_pipeline import build_running
 from fastapi.templating import Jinja2Templates
 
-from . import brand_kit, db, formatting
+from . import brand_kit, db, feedback, formatting, review_providers
 from .csrf import csrf_field
 from .security import csp_nonce
 
@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parent
 templates = Jinja2Templates(directory=ROOT / "web" / "templates")
 templates.env.globals["csrf_field"] = csrf_field   # every POST form calls this; renders the hidden token input (app/csrf.py)
 templates.env.globals["glyph"] = brand_kit.glyph         # {{ glyph("check-in") }}: a decorative glyph beside its label (docs/DESIGN.md)
+templates.env.globals["feedback_repo"] = lambda: feedback.repo()   # empty hides Suggest a feature's links (#256)
 templates.env.globals["csp_nonce"] = csp_nonce     # every inline <script> carries nonce="{{ csp_nonce(request) }}" (app/security.py)
 
 
@@ -27,7 +28,8 @@ def _fmt_of(ctx) -> dict:
 
 def _register_formatters(env) -> None:
     """{{ x|money }}, {{ x|money(2) }}, {{ x|money(signed=True) }}, {{ d|date }}, {{ d|datetime }}, {{ m|month }}, {{ m|month_short }},
-    {{ f|share }}, {{ n|number }}: what a page shows a person, in the household's currency and locale (DS-WORD-6, app/formatting.py)."""
+    {{ f|share }}, {{ n|number }}: what a page shows a person, in the household's currency and locale (DS-WORD-6, app/formatting.py).
+    `|datetime` and `|clock` show a stored moment in UTC and end with "UTC"; under a "(UTC)" column head pass `zone=False`."""
     def money(ctx, v, places=0, signed=False):
         f = _fmt_of(ctx); return formatting.money(v, f["currency"], f["locale"], places, signed)
     def loc(fn):
@@ -42,6 +44,7 @@ def _register_formatters(env) -> None:
     env.filters["month"] = loc(formatting.month)
     env.filters["month_short"] = loc(formatting.month_short)
     env.filters["month_name"] = loc(formatting.month_name)
+    env.filters["model"] = review_providers.display_of   # {{ r.model|model }}: a stored review's writer, as on the provider page (DS-WORD-3)
 
 
 _register_formatters(templates.env)

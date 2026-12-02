@@ -33,7 +33,7 @@ def test_money_cents_signs_and_missing():
 
 def test_dates_months_and_shares():
     assert f.date(dt.date(2026, 11, 1)) == "1 Nov 2026" and f.date(dt.datetime(2026, 11, 1, 14, 5)) == "1 Nov 2026"
-    assert f.datetime(dt.datetime(2026, 11, 1, 14, 5, 9)) == "1 Nov 2026, 14:05"
+    assert f.datetime(dt.datetime(2026, 11, 1, 14, 5, 9)) == "1 Nov 2026, 14:05 UTC"
     assert f.month("2026-11") == "November 2026" and f.month_short("2026-11") == "Nov 2026"
     assert f.month("2026-11", "de-DE") == "November 2026" and f.month_short("2026-11", "fr-FR") == "nov. 2026"
     assert f.date(None) == f.month(None) == "—" and f.month("not a month") == "not a month"
@@ -96,3 +96,34 @@ def test_close_a_month_and_check_in_speak_euros_and_german_months(client, euro_h
 def test_half_way_rounds_away_from_zero_like_intl_and_zero_has_no_sign(call, want):
     """DS-WORD-6: the server reads a figure as the dashboard's Intl does (half away from zero), and a figure shown as zero has no sign."""
     assert call() == want
+
+
+# ---- stored moments: one time-zone convention, UTC and labelled (DS-WORD-6, #207) ----
+
+def test_a_stored_moment_is_shown_in_utc_and_says_so():
+    auckland = dt.timezone(dt.timedelta(hours=13))   # what psycopg hands back when the session's TimeZone is not UTC
+    moment = dt.datetime(2026, 11, 2, 3, 5, 9, tzinfo=auckland)   # = 1 Nov 2026, 14:05:09 UTC
+    assert f.datetime(moment) == "1 Nov 2026, 14:05 UTC"
+    assert f.datetime(moment, zone=False) == "1 Nov 2026, 14:05"   # under a "(UTC)" column head
+    assert f.datetime(moment.astimezone(dt.timezone.utc)) == f.datetime(moment)   # the session's zone does not change the page
+    assert f.datetime(dt.datetime(2026, 11, 1, 14, 5)) == "1 Nov 2026, 14:05 UTC"   # a naive moment is taken as UTC
+    assert f.time(moment) == "14:05:09 UTC" and f.time(moment, zone=False) == "14:05:09" and f.time(None) == "—"
+    late = dt.datetime(2026, 11, 2, 3, 0, tzinfo=auckland)   # = 1 Nov 2026, 14:00 UTC: the next day in the session's zone
+    assert f.date(late) == "1 Nov 2026" and f.datetime(late) == "1 Nov 2026, 14:00 UTC"   # |date gives the same day as |datetime
+    assert f.month(dt.datetime(2026, 12, 1, 3, 0, tzinfo=auckland)) == "November 2026"   # 30 Nov, 14:00 UTC
+
+
+def test_pages_label_stored_times_utc_one_way(client, reset_db):
+    from test_oidc import sql
+    from app import auth
+    at = "2026-11-01 23:30:00-05"   # 2 Nov 2026, 04:30 UTC
+    sql("INSERT INTO api_tokens (token_hash, name, scope, owner_email, created_at, last_used_at) VALUES (%s, 'cron', 'read', 'dev@localhost', %s, %s)",
+        auth.new_token()[1], at, at)
+    sql("INSERT INTO webhook_deliveries (created_at, event, target, ok, duration_ms) VALUES (%s, 'test', 'example.org', true, 123)", at)
+    sql("INSERT INTO source_profiles (name, spec, updated_at) VALUES ('Bree Bank', '{\"name\": \"Bree Bank\"}', %s)", at)
+    tokens, hooks, sources = (client.get(p).text for p in ("/settings/tokens", "/webhooks", "/settings/sources"))
+    assert "<th>Created (UTC)</th><th>Last used (UTC)</th>" in tokens and ">2 Nov 2026, 04:30</time>" in tokens
+    assert "Times are UTC" not in tokens   # said once, in the column head, not again in a footnote
+    assert "<th>When (UTC)</th>" in hooks and ">2 Nov 2026, 04:30</time>" in hooks
+    assert ">Took</th>" in hooks and ">Time</th>" not in hooks and "123 ms" in hooks   # a duration is not a time
+    assert "last changed 2 Nov 2026, 04:30 UTC" in sources   # in a sentence, the time names its zone itself

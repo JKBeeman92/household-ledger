@@ -4,12 +4,15 @@
 
 **The monthly check-in for household money.** Once a month a household sits down, sees where it stands, decides what to change,
 and keeps in view where it is heading. A navigator does the same with a chart: takes a fix, and draws the course from it. Bearings
-is the chart table for that sitting.
+is the chart table for that sitting. It is not a full financial tracker: no bank syncing, no daily budgeting, no investment
+performance, no reminders, no tax preparation ([What this is, and isn't](#what-this-is-and-isnt)).
 
-It is self-hosted, and it reads what your budget tool already exports. Upload the month's two files (its transactions and its
-budget; EveryDollar is the worked example and needs no setup) and you get a reconciled ledger, charts across every year you load,
-goals, balances and net worth, a guided check-in, and a model-written month-close review. It runs behind your own identity
-provider, on your own box, and only derived figures ever leave it.
+**It reads any budget tool's exports.** Each month, upload the two files your budget tool already makes: its transactions and its
+budget. Files in the app's own [internal format](#the-internal-format) and EveryDollar's exports (the built-in profile) need no
+setup; any other tool's are read through a [source profile](#other-budget-tools) you confirm once. From them you get a reconciled
+ledger, charts across every year you load, goals, balances and net worth, a [guided check-in](docs/CHECK-IN.md) for the month,
+the quarter and the year, and a model-written month-close review. It is self-hosted, runs behind your own identity provider, and
+only derived figures ever leave it.
 
 Everything the app decides from is data you can edit on its Settings page: the item → category mapping, the CPI table for real
 dollars, goals, life-event markers, the classification rules (who earns what, which items are transfers), and the household name.
@@ -24,6 +27,11 @@ The repository and some identifiers are still named `household-ledger`, the app'
 **What you can rely on.** From 1.0.0, the datasets and their fields, the MCP tools, the webhook events, the command line, the
 settings files and the environment variables are a public interface: a 1.x release only adds to them, and removing or renaming one is
 a 2.0.0. [docs/INTERFACE.md](docs/INTERFACE.md) lists it.
+
+**New install, or an upgrade.** A new install starts at [Run it](#run-it); [docs/FIRST-RUN.md](docs/FIRST-RUN.md) is the checklist
+once it is up, and walks one monthly check-in on the sample household. Upgrading to 1.0.0 moves the bundled database from Postgres
+16 to 18, a one-time dump and restore by hand: read
+[docs/UPGRADING.md](docs/UPGRADING.md#the-database-moves-to-postgres-18-one-time-by-hand) before you change the image tag.
 
 ## What this is, and isn't
 
@@ -349,7 +357,8 @@ pipeline scripts.
 The item mapping turns each raw item name from the exports (`Item`) into a `CanonicalItem`, a `Category` and a `Flow`. Name them as
 you like: nothing in the code reads a category, canonical item or budget group by its name. Where a chart needs to know *which* of
 your names plays a part (which items are paychecks, which categories are recurring bills), a rule says so. Each has a default that
-matches the sample household; set it on Settings → Pipeline rules → **Roles**, or in the rules JSON.
+matches the sample household; set it on Settings → Pipeline rules → **Roles**, or in the rules JSON. On the Roles form a blank
+field uses the default, and **None of these** says the household has none (`[]` in the JSON), for example no loans between family.
 
 **A canonical item has one category.** The mapping is stored as categories, canonical items (each in one category) and item rows
 (each naming a canonical item), so a row's category follows from its canonical item. Settings → Item mapping has a sub-tab for each list (Items,
@@ -462,9 +471,9 @@ the `transfer_item_names` rule, for tools that name things differently.
 
 ## The monthly check-in
 
-**Check-in** in the top bar is the monthly sit-down as one page (`/checkin/YYYY-MM`): files, clean books, balances, goals to confirm,
-where we stand and the review, each with a status, then **Done**, which records who and when and sends the `checkin.completed`
-webhook. Months without a check-in can be caught up with a short form, oldest first. The last month of a quarter or a year runs in
+**Check-in** in the top bar is the monthly sit-down as one page (`/checkin/YYYY-MM`): files, clean books, balances, last month's
+decisions, goals to confirm, where we stand, coming up, the review and next month's decisions, each with a status, then **Finish
+the check-in**, which records who and when and sends the `checkin.completed` webhook. Months without a check-in can be caught up with a short form, oldest first. The last month of a quarter or a year runs in
 quarter or year mode (`year_start_month` rule). How to sit down with it, month, quarter and year: [docs/CHECK-IN.md](docs/CHECK-IN.md).
 
 ## Accounts and balances
@@ -972,6 +981,20 @@ household and has a Test connection button. The stored review records `provider:
 it (one real review used about 7,900), and a reply that stops at the limit is reported as such. An OpenAI-compatible server that
 checks the limit against the model's context length (vLLM does) may need a lower value. Replies wrapped in markdown fences or prose are tolerated.
 
+## Suggest a feature
+
+**Suggest a feature** (linked from the footer of every page, and from Settings) drafts a feature request and opens GitHub's issue
+form for this repository, prefilled with it, in a new tab. You read it over there and submit it under your own GitHub account;
+nothing is sent until you press Submit on github.com, and the app makes no call of its own. The link is built in the browser, so
+what you type never reaches the app's server or its access log. The one thing attached without being typed is the app's version.
+The issue is public: leave out amounts, names and anything from your books. A link holds about 2,000 characters; when the text
+is longer, the end of the longest fields is cut, and the page says which and by how much, so you can paste the rest on GitHub.
+Without JavaScript the button opens the empty form with only the version filled in. Viewers can use it as well as editors.
+
+`FEEDBACK_REPO` (`owner/name`, default `JKBeeman92/household-ledger`) is the repository the link points to; set it empty to hide
+the page and its links (the page then answers 404), for example on a fork that takes no requests. Requests arrive labelled
+`enhancement` and `needs: triage`; [CONTRIBUTING.md](CONTRIBUTING.md#triage) says what happens next.
+
 ## Local development
 
 ```sh
@@ -992,7 +1015,9 @@ makes outbound calls only to the identity provider (sign-in and the group re-che
 provider you configured when you press Generate review, to the price-index source when you press Fetch latest on the CPI page, and
 to the webhook URL an editor set on the Webhooks page ([docs/WEBHOOKS.md](docs/WEBHOOKS.md)). Only derived figures are sent, never
 transactions. The pages themselves load nothing from outside: the shipped brand kit serves its own fonts, and the charting
-library is vendored. (A brand kit you mount may import fonts from a font service; that is the kit's choice.)
+library is vendored. (A brand kit you mount may import fonts from a font service; that is the kit's choice.) [Suggest a
+feature](#suggest-a-feature) only opens a link to github.com in a new tab, with no referrer; what it carries is what you typed and
+the version, and nothing goes until you submit it there.
 
 ## License
 
