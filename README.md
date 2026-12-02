@@ -357,7 +357,8 @@ pipeline scripts.
 The item mapping turns each raw item name from the exports (`Item`) into a `CanonicalItem`, a `Category` and a `Flow`. Name them as
 you like: nothing in the code reads a category, canonical item or budget group by its name. Where a chart needs to know *which* of
 your names plays a part (which items are paychecks, which categories are recurring bills), a rule says so. Each has a default that
-matches the sample household; set it on Settings → Pipeline rules → **Roles**, or in the rules JSON.
+matches the sample household; set it on Settings → Pipeline rules → **Roles**, or in the rules JSON. On the Roles form a blank
+field uses the default, and **None of these** says the household has none (`[]` in the JSON), for example no loans between family.
 
 **A canonical item has one category.** The mapping is stored as categories, canonical items (each in one category) and item rows
 (each naming a canonical item), so a row's category follows from its canonical item. Settings → Item mapping has a sub-tab for each list (Items,
