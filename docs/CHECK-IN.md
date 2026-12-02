@@ -72,8 +72,8 @@ mode, with two more steps (the quarter's steps run too, since the year's last mo
 
 - **Year in review**, read in place: the year against the year before (totals, and a month at a time when either year is partial),
   the savings rate, net worth and debt balances over the year with the debts paid off, the decisions kept and the ones with the largest
-  aims, the year's life events, the categories that moved most, and where next year leads at the current pace. The Quarter tab shows
-  the same year beside the quarter, all year round.
+  aims, the year's life events, the categories that moved most, and where next year leads at the current pace, in one line that
+  links to the quarter step, which has the estimate in full. The Quarter tab shows the same year beside the quarter, all year round.
 - **Yearly checklist**: the household's once-a-year housekeeping, ticked one by one with a note for next year. Seven items ship
   (insurance renewals, beneficiaries, credit reports, subscriptions, next year's goals, last year's tax outcome, the yearly bills
   list); change the list on Settings → Yearly checklist. It is done when every item is ticked, or skip it. The tax outcome item
