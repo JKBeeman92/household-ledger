@@ -269,7 +269,7 @@ dl.dti dt { font-weight: var(--weight-strong); } dl.dti dd { margin: 0; } dl.dti
 @media (max-width: 600px) { dl.dti { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); } dl.dti dd { margin-bottom: var(--space-2); } }
 /* The monthly check-in (issue 164): numbered steps that open in place */
 .checkin-steps { list-style: none; margin: var(--space-4) 0; padding: 0; display: grid; gap: var(--space-3); }
-.checkin-steps details.step h3.sub { font-size: var(--text-body); margin: var(--space-4) 0 var(--space-2); }   /* a section inside a step: the look ahead, planned purchases */
+.checkin-steps details.step h2.sub { font-size: var(--text-body); margin: var(--space-4) 0 var(--space-2); }   /* a section inside a step (DS-TYPE-6): by person, planned purchases, the pace, debts gone, the next month. An h2: a step title is a summary, not a heading, so the page goes h1 → h2 */
 .checkin-steps details.step > summary { cursor: pointer; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .checkin-steps .n { display: inline-grid; place-items: center; width: 1.8em; height: 1.8em; border-radius: 50%; border: 1px solid var(--line); font-variant-numeric: tabular-nums; }
 .checkin-steps .step-summary { flex-basis: 100%; font-size: var(--text-small); }
@@ -289,7 +289,6 @@ dl.dti dt { font-weight: var(--weight-strong); } dl.dti dd { margin: 0; } dl.dti
 #dash-root.hl tbody th { border-bottom: 1px solid var(--line); color: var(--ink); text-align: left; font-weight: var(--weight-strong); }   /* a row header: the light rule and plain ink (DS-TABLE-1) */
 td.num, th.num, input.num { text-align: right !important; font-variant-numeric: tabular-nums; }   /* figures compared down a column (DS-TYPE-3) */
 /* the check-in's Balances step: each debt's payoff line under the fields (issue 144) */
-.checkin-steps .step-sub { font-size: var(--text-small); font-weight: var(--weight-strong); margin: var(--space-4) 0 var(--space-2); }
 .checkin-steps .payoff-lines { margin: 0; padding-left: var(--space-6); display: grid; gap: var(--space-1); }
 .dti dd .muted { max-width: 75ch; }   /* DS-TYPE-4: a figure's explanation is running text */
 ::placeholder { color: var(--ink-muted); opacity: 1; }   /* DS-COLOR-3: a placeholder is read, so it meets 4.5:1 */
