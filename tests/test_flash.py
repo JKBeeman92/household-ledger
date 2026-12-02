@@ -103,4 +103,4 @@ def test_a_flash_a_template_writes_leads_with_its_verdict():
     tpl = ROUTES.parent / "web" / "templates"
     assert '<p class="flash bad" role="alert">Not signed in: {{ error }}</p>' in (tpl / "login.html").read_text(encoding="utf-8")
     assert '<main id="main" class="card">' in (tpl / "login.html").read_text(encoding="utf-8")   # the sign-in card is the page's landmark (DS-A11Y-4)
-    assert '<p class="flash bad">Not read: {{ f.error }}</p>' in (tpl / "upload_map.html").read_text(encoding="utf-8")
+    assert '<p class="flash bad" id="unread-{{ f.id }}">Not read: {{ f.error }}.' in (tpl / "upload_map.html").read_text(encoding="utf-8")
