@@ -264,10 +264,10 @@ def build_month(rng, y, m, era=None):
             txns.append((day, g, item, typ, merch[k % len(merch)] if item == "Streaming" else rng.choice(merch), sign * part, ""))
     for day, c, note in PASS_THROUGH.get(bm, []):
         txns.append((day, "Other", "Venmo Pass-Through", "Income" if c > 0 else "Expense", "Venmo", c, note))
-    if bm in PAIR_MONTHS:
+    if bm in PAIR_MONTHS:   # "Fund Transfer" is one of the pipeline's built-in transfer merchants, so the pair is found; an item name alone is not (README, Transfers)
         c = PAIR_MONTHS[bm]
-        txns.append((20, "Fun", "Date Night", "Expense", "Transfer to Holiday", -c, "covered the toy fund"))
-        txns.append((20, "Savings", "Holiday", "Expense", "Transfer from Date Night", c, "covered the toy fund"))
+        txns.append((20, "Fun", "Date Night", "Expense", "Fund Transfer", -c, "covered the toy fund"))
+        txns.append((20, "Savings", "Holiday", "Expense", "Fund Transfer", c, "covered the toy fund"))
     txns.sort(key=lambda t: (t[0], t[2], t[5]))
     return bm, txns, planned
 

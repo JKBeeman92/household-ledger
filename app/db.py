@@ -74,6 +74,9 @@ def init() -> None:
             try:
                 res = import_dir(conn, Path(settings.import_dir))
                 log.info("import dir %s: %s", settings.import_dir, res)
+                if res.get("rebuild"):
+                    from . import hooks   # the drop-a-file workflow's automation waits for this event as much as a background rebuild's
+                    hooks.notify_async(conn, "build.completed")
             except BuildBusy:
                 log.warning("import dir %s: files stored; another rebuild is running and rebuilds again when it sees them", settings.import_dir)
             except Exception as e:  # noqa: BLE001  a bad import must never stop the app from starting

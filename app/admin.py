@@ -362,7 +362,6 @@ def quarter_cmd(which: str | None) -> int:
     t = c["this"]
     print("figure\tthis, a month\tvs previous\tvs a year before")
     for f in ("income", "spend", "debt", "net"):
-        p, y = c["previous"] or {}, c["year_ago"] or {}
         print(f"{f}\t{t[f]:.2f}\t{chg(c['previous'], f)}\t{chg(c['year_ago'], f)}")
     sr = lambda v: "" if v is None else f"{v * 100:.1f}%"
     print(f"savings rate\t{sr(t['savings_rate'])}\t{sr((c['previous'] or {}).get('savings_rate')) or 'not loaded'}\t{sr((c['year_ago'] or {}).get('savings_rate')) or 'not loaded'}")

@@ -6,7 +6,6 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import RedirectResponse
 
 from .. import auth, db, decisions
-from ..checkin import MONTH_RE
 from ..web_helpers import flash, month_text
 from .checkin import _month, _who, back_to
 

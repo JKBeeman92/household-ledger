@@ -7,7 +7,7 @@ Configure on **Settings, Webhooks** (`/webhooks`): a URL, a shared secret (write
 
 | `event` | When | Extra fields |
 |---|---|---|
-| `build.completed` | a background rebuild finished successfully | |
+| `build.completed` | a rebuild finished successfully: after an upload or edit, an import-directory scan (at start-up, on Scan, or the sample load) or a CPI fetch. Not from the `rebuild` command line, which runs outside the app | |
 | `review.stored` | a month-close review was generated or an agent saved one | `sections` |
 | `months.missing` | the previous budget month is not loaded; once per missing month | `months` (list) |
 | `checkin.completed` | a month's check-in was marked Done ([CHECK-IN.md](CHECK-IN.md)) | `mode` (`month`, `quarter`, `year`), `steps` (each step's status) |
@@ -37,5 +37,6 @@ def verify(secret: str, headers: dict, raw_body: bytes, tolerance: int = 300) ->
 
 ## Notes for self-hosters
 
-The URL may point at your LAN (ntfy, Home Assistant). Only `http` and `https` are accepted, no credentials in the URL, and the cloud
-metadata address (link-local) is refused. Put a token a receiver needs in the URL path if it must be there; the log keeps only the host.
+The URL may point at your LAN (ntfy, Home Assistant). Only `http` and `https` are accepted, no credentials in the URL, and a host
+that is, or resolves to, a link-local, unspecified, multicast or cloud-metadata address (`169.254.169.254` in any spelling, such as
+`2852039166` or `0xa9.0xfe.0xa9.0xfe`) is refused, when you save and again when an event is sent. The CPI series URL gets the same check. Put a token a receiver needs in the URL path if it must be there; the log keeps only the host.

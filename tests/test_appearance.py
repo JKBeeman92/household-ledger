@@ -419,7 +419,7 @@ SAMPLE_FINDINGS = {
     "fd-monthly": "Jan 2025 to Jun 2026: income covered outgo in all 18 budget months, and the household kept $29,598.",
     "fd-employer": "Jan 2025 to Jun 2026: Hobbiton Mill paid $75,400 in paychecks.",
     "fd-cat": "2026 (6 mo): Housing and Food took 51% of the $28,484 spent.",
-    "fd-slush": "2026 (6 mo): the catch-all envelopes took $3,985, the most Generosity with $2,280.",
+    "fd-slush": "2026 (6 mo): the catch-all envelopes took $4,080, the most Generosity with $2,280.",
     "fd-earner": "2026 (6 mo): Rosie earned 66% of the $38,618 income, Sam 34%.",
     "fd-payer": "2026 (6 mo): personal envelopes took 5% of the $28,484 spent: Rosie $697, Sam $637. The other 95% was shared, and the chart leaves it out.",
 }

@@ -11,7 +11,7 @@ from dataclasses import dataclass
 
 import httpx
 
-from . import db
+from . import db, netguard
 from .config import settings
 
 PROVIDERS = {"anthropic": "Anthropic", "openai": "OpenAI-compatible", "ollama": "Ollama (local)", "gemini": "Gemini"}
@@ -106,6 +106,8 @@ def read_timeout(p: Provider) -> float:
 
 
 def _post(p: Provider, url: str, headers: dict, body: dict) -> dict:
+    if (why := netguard.bad_url(url)):   # the key goes to this host, so it is checked again at send, not only when the page saved it
+        raise RuntimeError(f"{p.name}: the base URL is not acceptable: {why}")
     try:
         r = httpx.post(url, headers=headers, json=body, timeout=read_timeout(p))
         r.raise_for_status()

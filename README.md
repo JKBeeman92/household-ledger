@@ -979,7 +979,9 @@ The provider is chosen by `REVIEW_PROVIDER` (default `anthropic`, which uses `AN
 endpoint, via `REVIEW_BASE_URL` such as `https://host/v1`, and `REVIEW_API_KEY` where the server wants one), `ollama`
 (`REVIEW_BASE_URL=http://ollama:11434`, no key, so a homelab can run it fully offline) or `gemini` (`REVIEW_API_KEY`). Every
 provider except Anthropic needs `REVIEW_MODEL`; none is guessed. The **Reviews** page overrides provider, model and base URL per
-household and has a Test connection button. The stored review records `provider:model`.
+household and has a Test connection button. The stored review records `provider:model`. **The API key (`REVIEW_API_KEY`) is sent to
+whatever Base URL is set**, here or on the Reviews page, so only an editor you trust should be able to change it; a base URL with a
+link-local, unspecified, multicast or cloud-metadata address (for example `169.254.169.254`) is refused, in any spelling, at save and at send.
 `REVIEW_MAX_TOKENS` (default 16000) is the output limit, thinking included: a model that thinks before answering can use most of
 it (one real review used about 7,900), and a reply that stops at the limit is reported as such. An OpenAI-compatible server that
 checks the limit against the model's context length (vLLM does) may need a lower value. Replies wrapped in markdown fences or prose are tolerated.

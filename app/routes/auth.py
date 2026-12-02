@@ -33,7 +33,7 @@ def _login_error(text: str) -> RedirectResponse:
 async def auth_start(request: Request, next: str = "/"):
     try:
         return await auth.start_login(request, next)
-    except Exception as e:  # noqa: BLE001  the discovery document is fetched here: an unreachable provider is the usual cause
+    except Exception:  # noqa: BLE001  the discovery document is fetched here: an unreachable provider is the usual cause
         log.exception("oidc sign-in start failed (is OIDC_ISSUER reachable from this container?)")
         return _login_error(UNREACHABLE)
 

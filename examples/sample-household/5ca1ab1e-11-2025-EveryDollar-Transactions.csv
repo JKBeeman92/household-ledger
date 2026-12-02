@@ -28,8 +28,8 @@ Utilities,Electric,Expense,11/18/2025,SHIRE POWER & LIGHT,Bywater Checking,-89.9
 Food,Groceries,Expense,11/18/2025,Overhill Greengrocer,Bywater Checking,-41.72,
 Personal,Rosie Fun Money,Expense,11/18/2025,Bywater Books,Bywater Checking,-30.87,
 Personal,Sam Fun Money,Expense,11/19/2025,Westfarthing Mail Order,Bywater Checking,-43.34,
-Fun,Date Night,Expense,11/20/2025,Transfer to Holiday,Bywater Checking,-60.00,covered the toy fund
-Savings,Holiday,Expense,11/20/2025,Transfer from Date Night,Bywater Checking,60.00,covered the toy fund
+Fun,Date Night,Expense,11/20/2025,Fund Transfer,Bywater Checking,-60.00,covered the toy fund
+Savings,Holiday,Expense,11/20/2025,Fund Transfer,Bywater Checking,60.00,covered the toy fund
 Household,Household Supplies,Expense,11/20/2025,Bywater Hardware,Bywater Checking,-103.03,
 Income,Rosie Paycheck,Income,11/21/2025,HOBBITON MILL PAYROLL,Bywater Checking,1960.00,
 Utilities,Water,Expense,11/21/2025,Bywater Water Works,Bywater Checking,-49.87,

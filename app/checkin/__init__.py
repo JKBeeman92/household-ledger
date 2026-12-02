@@ -18,7 +18,7 @@ import importlib
 import json
 import pkgutil
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Callable
 
 from psycopg.rows import dict_row

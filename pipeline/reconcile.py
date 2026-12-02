@@ -3,7 +3,7 @@
 
 Standalone, like the other pipeline scripts: run it in a folder holding txns/ and summaries/ (the staged monthly exports, internal format or EveryDollar's).
 Writes reconciliation_new_rows.csv and new_rows_with_budget_month.csv there and exits 1 if anything does not reconcile."""
-import csv, glob, os, re, sys
+import csv, os, re, sys
 from collections import defaultdict, Counter
 from decimal import Decimal as D
 import sys as _sys; _sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # filenames.py sits beside this script
