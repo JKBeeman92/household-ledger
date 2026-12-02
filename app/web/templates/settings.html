@@ -218,10 +218,13 @@
   <div role="tabpanel" id="sp-rules-roles" aria-labelledby="st-rules-roles">
   <form class="panel" method="post" action="/settings/rules/roles">{{ csrf_field(request) }}
     <h2>Roles</h2>
-    <p class="muted">Which of your names play a part the charts rely on. Call your categories and items what you like, then say here which ones these are. One name per line; a blank field uses the default shown. To say "none", set the rule to <code>[]</code> on <a href="#rules/json">All rules as JSON</a>.</p>
+    <p class="muted">Which of your names play a part the charts rely on. Call your categories and items what you like, then say here which ones these are.</p>
+    <p class="muted">One name per line; a blank field uses the default shown. Tick <b>None of these</b> where your household has none, for example no loans between family.</p>
     {% for key, label, help in role_fields %}{% set cur = rules.get(key) %}<label>{{ label }} <textarea name="{{ key }}" rows="{{ [((cur or [])|length), (role_defaults[key]|length), 1]|max }}" placeholder="{{ role_defaults[key]|join('\n') }}" aria-describedby="role-{{ key }}">{{ (cur or [])|join('\n') }}</textarea></label>
     <input type="hidden" name="{{ key }}__was" value="{{ (cur or [])|join('\n') }}">
-    <p class="muted" id="role-{{ key }}">{{ help }}{% if cur == [] %} Now none: set to [] in All rules as JSON.{% endif %}</p>{% endfor %}
+    <p class="muted" id="role-{{ key }}">{{ help }}</p>
+    <label class="check"><input type="checkbox" name="{{ key }}__none" value="1"{% if cur == [] %} checked{% endif %}> None of these<span class="sr">: {{ label|lower }}</span></label>
+    <input type="hidden" name="{{ key }}__none_was" value="{{ '1' if cur == [] else '' }}">{% endfor %}
     <p class="mt-3"><button class="btn primary" type="submit">Save roles</button></p>
   </form>
   </div>
