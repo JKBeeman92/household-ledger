@@ -195,7 +195,7 @@
       <p class="note" data-draw="ahead-since" data-source="look_ahead"></p>
       <h3 class="sub" id="lm-ahead-dates">Dates at this pace, 12 months on</h3>
       <dl class="dti" data-draw="ahead-facts" data-source="look_ahead" aria-labelledby="lm-ahead-dates"></dl>
-      <details class="how"><summary>How it is worked out</summary><p>Freed is a debt's monthly payment once that debt is paid off. Kept adds it for each month after the payoff. Paid down is what the debt payments take off the balances. Net worth is today's, plus what is kept, plus what is paid down.</p><p>The pace is the monthly net: income less living spend and debt payments. It is the average of the last 12 budget months, this one included. The same months give the emergency fund’s outgo and the suggested plan.</p><p>A life event marked as the new normal (Settings → Life events) changes the window to the months since it. That starts once six budget months after it are loaded, and ends when twelve months have passed.</p><p>No change in income or spending is assumed. No investment return is assumed either, unless a yearly growth is set (Settings → Pipeline rules → All rules as JSON: assumed_growth_pct).</p><dl class="dti" data-draw="ahead-inputs" data-source="look_ahead"></dl></details>
+      <details class="how"><summary>How it is worked out</summary><p>Freed is a debt's monthly payment once that debt is paid off. Kept adds it for each month after the payoff. Paid down is what the debt payments take off the balances. Net worth is today's, plus what is kept, plus what is paid down, plus the pre-tax saving you state (Settings → Goals), which the net-worth history counts in what you did too. When today's holds balances not entered yet (carried or estimated), the start moves when they are.</p><p>The pace is the monthly net: income less living spend and debt payments. It is the average of the last 12 budget months, this one included. The same months give the emergency fund’s outgo and the suggested plan.</p><p>A life event marked as the new normal (Settings → Life events) changes the window to the months since it. That starts once six budget months after it are loaded, and ends when twelve months have passed.</p><p>No change in income or spending is assumed. No investment return is assumed either, unless a yearly growth is set (Settings → Pipeline rules → All rules as JSON: assumed_growth_pct).</p><dl class="dti" data-draw="ahead-inputs" data-source="look_ahead"></dl></details>
     </div>
     <div class="card" id="lm-ef-card">
       <h2 id="lm-ef">{{ glyph('emergency-fund') }} Emergency fund</h2>
@@ -283,7 +283,7 @@
     <div class="card">
       <h2 id="goal-chart">The three ratios, month by month</h2>
         <p class="finding" data-draw="fd-goal" data-source="goal_month goals"></p>
-        <ul class="key row"><li><span class="key-mark fix" aria-hidden="true"></span>each month: the twelve-month trailing share</li><li><span class="key-mark wp" aria-hidden="true"></span>a target, floor or cap, with its figure</li><li><span class="key-mark" aria-hidden="true">↑</span>above target is good for giving and savings, bad for housing</li></ul>
+        <ul class="key row"><li><span class="key-mark fix" aria-hidden="true"></span>each month: the twelve-month trailing share (in the first year, the months so far: the table says how many)</li><li><span class="key-mark wp" aria-hidden="true"></span>a target, floor or cap, with its figure</li><li><span class="key-mark" aria-hidden="true">↑</span>above target is good for giving and savings, bad for housing</li></ul>
       <div class="chart" data-draw="goal-lines" data-source="goal_month goals"></div>
       <div class="legend"><span data-c="0">Giving / gross</span><span data-c="4">Planned savings / gross</span><span data-c="2">Housing and utilities / take-home</span></div>
         <details class="datatable"><summary>Show the figures as a table</summary><div class="tbl short" role="region" tabindex="0" aria-label="The three ratios, figures"><table><thead><tr><th scope="col">Month</th><th scope="col">Giving / gross</th><th scope="col">Planned savings / gross</th><th scope="col">Housing and utilities / take-home</th></tr></thead><tbody data-draw="dt-goal-lines" data-source="goal_month"></tbody></table></div></details>
@@ -301,7 +301,7 @@
     <div class="card">
       <h2 id="dti-chart">Debt against income, month by month</h2>
         <p class="finding" data-draw="fd-dti" data-source="debt_to_income"></p>
-        <ul class="key row"><li><span class="key-mark fix" aria-hidden="true"></span>each month: the twelve-month trailing share of gross</li><li><span class="key-mark wp" aria-hidden="true"></span>your cap, when set</li><li><span class="key-mark" aria-hidden="true">↓</span>lower is better</li></ul>
+        <ul class="key row"><li><span class="key-mark fix" aria-hidden="true"></span>each month: the twelve-month trailing share of gross (in the first year, the months so far: the table says how many)</li><li><span class="key-mark wp" aria-hidden="true"></span>your cap, when set</li><li><span class="key-mark" aria-hidden="true">↓</span>lower is better</li></ul>
       <div class="chart" data-draw="dti-lines" data-source="debt_to_income goals"></div>
       <div class="legend"><span data-c="0">All debt / gross</span><span data-c="2">Housing / gross</span></div>
         <details class="datatable"><summary>Show the figures as a table</summary><div class="tbl short" role="region" tabindex="0" aria-label="Debt against income, figures"><table><thead><tr><th scope="col">Month</th><th scope="col">All debt / gross</th><th scope="col">Housing / gross</th><th scope="col">All debt / take-home</th><th scope="col">Housing / take-home</th></tr></thead><tbody data-draw="dt-dti" data-source="debt_to_income"></tbody></table></div></details>
@@ -431,7 +431,7 @@
       <p class="note" data-draw="ahead-since" data-source="look_ahead"></p>
       <h3 class="sub" id="q-ahead-dates">Dates at this pace, 12 months on</h3>
       <dl class="dti" data-draw="ahead-facts" data-source="look_ahead" aria-labelledby="q-ahead-dates"></dl>
-      <details class="how"><summary>How it is worked out</summary><p>Freed is a debt's monthly payment once that debt is paid off. Kept adds it for each month after the payoff. Paid down is what the debt payments take off the balances. Net worth is today's, plus what is kept, plus what is paid down.</p><p>The pace is the monthly net: income less living spend and debt payments. It is the average of the last 12 budget months, this one included. The same months give the emergency fund’s outgo and the suggested plan.</p><p>A life event marked as the new normal (Settings → Life events) changes the window to the months since it. That starts once six budget months after it are loaded, and ends when twelve months have passed.</p><p>No change in income or spending is assumed. No investment return is assumed either, unless a yearly growth is set (Settings → Pipeline rules → All rules as JSON: assumed_growth_pct).</p><dl class="dti" data-draw="ahead-inputs" data-source="look_ahead"></dl></details>
+      <details class="how"><summary>How it is worked out</summary><p>Freed is a debt's monthly payment once that debt is paid off. Kept adds it for each month after the payoff. Paid down is what the debt payments take off the balances. Net worth is today's, plus what is kept, plus what is paid down, plus the pre-tax saving you state (Settings → Goals), which the net-worth history counts in what you did too. When today's holds balances not entered yet (carried or estimated), the start moves when they are.</p><p>The pace is the monthly net: income less living spend and debt payments. It is the average of the last 12 budget months, this one included. The same months give the emergency fund’s outgo and the suggested plan.</p><p>A life event marked as the new normal (Settings → Life events) changes the window to the months since it. That starts once six budget months after it are loaded, and ends when twelve months have passed.</p><p>No change in income or spending is assumed. No investment return is assumed either, unless a yearly growth is set (Settings → Pipeline rules → All rules as JSON: assumed_growth_pct).</p><dl class="dti" data-draw="ahead-inputs" data-source="look_ahead"></dl></details>
     </div>
   </section>
   <section id="position" class="page" role="tabpanel" aria-labelledby="tab-position" tabindex="0" hidden>
@@ -925,7 +925,7 @@ HL.points = (d) => dash.fmt.dec(1, true)(d * 100);
 HL.tone = (r, gap) => r.set_aside || Math.abs(gap) < 0.5 ? 'neutral' : ((r.want_more ? gap > 0 : gap < 0) ? 'good' : 'off');
 const goalConfig = HL.goalConfig = () => { const g = dash.data('goal_config'); const c = g.status === 'ok' && g.data[0] ? g.data[0] : {};
   return { giving_categories: c.giving_categories || ['Giving'], housing_categories: c.housing_categories || ['Housing', 'Utilities'], savings_groups: c.savings_groups || [], catchall_items: c.catchall_items || [] }; };   // role default
-dash.calc('goal_month', { inputs: ['budget_items', 'employer', 'cat_month', 'goals'], title: 'Goal ratios by month', description: 'Per budget month: net paychecks (take-home) and paycheck count (deposits over the rules\u2019 paycheck_min) from employer; giving spend and housing spend from cat_month, by the categories goal_config names; money planned into goal_config\u2019s savings groups from budget_items; each as a share of gross (goals.gross_annual / 12) or of take-home; plus twelve-month trailing shares.', fn: (budget_items, employer, cat_month, goals) => {
+dash.calc('goal_month', { inputs: ['budget_items', 'employer', 'cat_month', 'goals'], title: 'Goal ratios by month', description: 'Per budget month: net paychecks (take-home) and paycheck count (deposits over the rules\u2019 paycheck_min) from employer; giving spend and housing spend from cat_month, by the categories goal_config names; money planned into goal_config\u2019s savings groups from budget_items; each as a share of gross (goals.gross_annual / 12) or of take-home; plus twelve-month trailing shares (months_12: how many months each holds, fewer than twelve in the first year).', fn: (budget_items, employer, cat_month, goals) => {
   const cfg = goalConfig();
   const gv = goals.find((g) => g.key === 'gross_annual'); const gross = gv && gv.value != null ? Number(gv.value) / 12 : 0;
   const givCats = new Set(cfg.giving_categories), houCats = new Set(cfg.housing_categories), savGroups = new Set(cfg.savings_groups);
@@ -938,7 +938,7 @@ dash.calc('goal_month', { inputs: ['budget_items', 'employer', 'cat_month', 'goa
   const rows = months.map((m) => { const t = th.get(m) || 0, g = giv.get(m) || 0, j = joy.get(m) || 0, h = hou.get(m) || 0;
     return { m, takehome: t, paychecks: pc.get(m) || 0, giving: g, giving_share: gross ? g / gross : null, joy_planned: j, joy_share: gross && savGroups.size ? j / gross : null, housing: h, housing_share: t ? h / t : null }; });
   for (let i = 0; i < rows.length; i++) { const w = rows.slice(Math.max(0, i - 11), i + 1); const n = w.length; const T = d3.sum(w, (r) => r.takehome);
-    rows[i].giving_share_12 = gross ? d3.sum(w, (r) => r.giving) / (gross * n) : null; rows[i].joy_share_12 = gross && savGroups.size ? d3.sum(w, (r) => r.joy_planned) / (gross * n) : null; rows[i].housing_share_12 = T ? d3.sum(w, (r) => r.housing) / T : null; }
+    rows[i].months_12 = n; rows[i].giving_share_12 = gross ? d3.sum(w, (r) => r.giving) / (gross * n) : null; rows[i].joy_share_12 = gross && savGroups.size ? d3.sum(w, (r) => r.joy_planned) / (gross * n) : null; rows[i].housing_share_12 = T ? d3.sum(w, (r) => r.housing) / T : null; }
   return rows;
 } });
 dash.calc('goal_summary', { inputs: ['goal_month', 'goals'], title: 'Goal ratios, trailing twelve months', description: 'The last row of goal_month\u2019s twelve-month trailing shares, with the gap to each target from goals.', fn: (goal_month, goals) => {
@@ -1352,14 +1352,22 @@ const nwCard = (el) => {
   const r = g.data[g.data.length - 1], hc = exHome() ? (r.home_change || 0) : 0;
   const add = (label, main, sub, bad) => { const dt = document.createElement('dt'), dd = document.createElement('dd'), v = document.createElement('span'); dt.textContent = label; v.className = 'v'; v.textContent = main; dd.append(v);
     if (sub) { const d = document.createElement('div'); d.className = 'muted' + (bad ? ' down' : ''); d.textContent = sub; dd.append(d); } el.append(dt, dd); };
-  add(`End of ${HL.fmtM(HL.parseM(r.m))}`, HL.usd0(nwField(r, 'net_worth')), (exHome() ? 'excluding home' : '') + (r.estimated ? `${exHome() ? '; ' : ''}includes ${r.estimated} estimated debt balance${r.estimated === 1 ? '' : 's'}` : '') + (!r.confirmed ? `${exHome() || r.estimated ? '; ' : ''}not every balance is confirmed yet (Close a month)` : ''));
+  // #300: a gap is a balance not typed for the month, carried (an asset) or estimated (a debt); keyed on confirmed, since a typed balance
+  // accepted unchanged is also stored as carried. Until they are typed the change and "what happened to you" are not settled: held back.
+  const carried = r.carried != null ? r.carried : 0, est = r.estimated || 0, gaps = r.unconfirmed != null ? r.unconfirmed : carried + est;
+  const gapBits = [carried ? `${carried} asset balance${carried === 1 ? '' : 's'} carried from the month before` : '', est ? `${est} debt balance${est === 1 ? '' : 's'} estimated` : ''].filter(Boolean).join(' and ');
+  add(`End of ${HL.fmtM(HL.parseM(r.m))}`, HL.usd0(nwField(r, 'net_worth')), [exHome() ? 'excluding home' : '', gapBits ? `includes ${gapBits}: not entered yet (Close a month)` : (!r.confirmed ? 'not every balance is confirmed yet (Close a month)' : '')].filter(Boolean).join('; '));
+  const waiting = `wait for the ${gaps || 'missing'} balance${gaps === 1 ? '' : 's'} not entered yet`;
   if (r.change != null) {
-    const ch = r.change - hc, bits = [];
-    if (r.you_did != null) bits.push(`what you did ${sgn(r.you_did)}`, `what happened to you ${sgn(r.happened - hc)}`);
+    const ch = r.change - hc, bits = [], held = r.change_confirmed === false;
+    if (r.you_did != null) bits.push(`what you did ${sgn(r.you_did)}`);
+    if (r.you_did != null && !held) bits.push(`what happened to you ${sgn(r.happened - hc)}`);
     if (r.added) bits.push(`${r.added_accounts} account${r.added_accounts === 1 ? '' : 's'} added ${sgn(r.added)}`); if (r.closed) bits.push(`retired ${sgn(-r.closed)}`);
-    add('Since last month', sgn(ch), bits.join(' · ') || null, false);
+    if (held) bits.push(`the change, and what happened to you, ${waiting}`);
+    add('Since last month', held ? 'not settled' : sgn(ch), bits.join(' · ') || null, false);
   }
-  if (r.change_12 != null) add('Over 12 months', sgn(r.change_12), r.you_did_12 != null ? `what you did ${sgn(r.you_did_12)} · what happened to you ${sgn(r.happened_12)}` + (r.added_12 ? ` · accounts added or retired ${sgn(r.added_12)}` : '') : null, false);
+  if (r.change_12 != null && r.change_12_confirmed === false) add('Over 12 months', 'not settled', (r.you_did_12 != null ? `what you did ${sgn(r.you_did_12)} · ` : '') + `the change, and what happened to you, ${waiting}`, false);
+  else if (r.change_12 != null) add('Over 12 months', sgn(r.change_12), r.you_did_12 != null ? `what you did ${sgn(r.you_did_12)} · what happened to you ${sgn(r.happened_12)}` + (r.added_12 ? ` · accounts added or retired ${sgn(r.added_12)}` : '') : null, false);
   else add('Over 12 months', '—', 'needs balances from a year before (Settings → Accounts → Balances history)', false);
 };
 dash.draw('lm-nw', nwCard);
@@ -1480,7 +1488,7 @@ dash.draw('q-compare', (tb) => { tb.replaceChildren(); const r = qr(); if (!r) r
   rows.push(['Savings rate', sr(r.this.savings_rate), r.previous ? sr(r.previous.savings_rate) : 'not loaded', pts(r.previous), r.year_ago ? sr(r.year_ago.savings_rate) : 'not loaded', pts(r.year_ago)]);
   for (const cells of rows) { const tr = document.createElement('tr'); cells.forEach((c, i) => { const td = document.createElement(i ? 'td' : 'th'); if (!i) td.scope = 'row'; else td.className = 'num'; td.textContent = c; tr.append(td); }); tb.append(tr); } });
 dash.draw('q-balances', (el) => { const r = qr(); el.textContent = ''; if (!r) return; const sg = HL.signed, bits = [];
-  if (r.net_worth_change != null) bits.push(`Net worth ${sg(r.net_worth_change)} over the quarter`); if (r.debt_change != null) bits.push(`debt balances ${sg(r.debt_change)}`);
+  if (r.net_worth_change != null) bits.push(r.net_worth_confirmed === false ? `Net worth ${sg(r.net_worth_change)} over the quarter, not settled: it ends or starts on balances not entered yet` : `Net worth ${sg(r.net_worth_change)} over the quarter`); if (r.debt_change != null) bits.push(`debt balances ${sg(r.debt_change)}`);
   el.textContent = bits.length ? bits.join('; ') + '.' : 'Net worth and debt balances need month-end balances (Settings → Accounts).'; });
 const x0real = (m) => [...(m.by_dollars || []), ...(m.set_apart || [])].every((x) => x.per_month_real != null);
 // "also a year before" on most rows says nothing row by row: when half the rows or more carry it, one sentence under the table says it instead
@@ -1540,7 +1548,7 @@ dash.draw('y-facts', (el) => { el.replaceChildren(); const r = yr(); if (!r) ret
   if (r.withholding) { const w = r.withholding; for (const o of w.outcomes.slice(-4)) add(`Tax year ${o.year}`, `${o.amount >= 0 ? 'a refund of' : 'a bill of'} ${HL.usd0(Math.abs(o.amount))}`);
     if (w.adjust) add('Withholding', `${w.adjust_kind === 'refund' ? 'A refund' : w.adjust_kind === 'owed' ? 'A bill' : 'A refund or a bill'} of ${HL.usd0(w.note_at)} or more two years running: consider adjusting withholding, the tax taken out of each paycheck`); }
   if (r.ahead) { const w = HL.window(r.ahead, 'pace');
-    add('Where next year leads', `at the pace of ${HL.windowMonths(w)}, about ${ySigned(r.ahead.cash)} kept by ${m(r.ahead.until)}` + (r.ahead.net_worth != null ? `, net worth about ${HL.usd0(r.ahead.net_worth)}` : '') + ' (an estimate, not a plan)' + (w.sw ? '. ' + HL.windowSwitch(w) : '')); } });
+    add('Where next year leads', `at the pace of ${HL.windowMonths(w)}, about ${ySigned(r.ahead.cash)} kept by ${m(r.ahead.until)}` + (r.ahead.net_worth != null ? `, net worth about ${HL.usd0(r.ahead.net_worth_pretax != null ? r.ahead.net_worth_pretax : r.ahead.net_worth)}` : '') + ' (an estimate, not a plan)' + (w.sw ? '. ' + HL.windowSwitch(w) : '')); } });
 dash.draw('y-movers', (tb) => { tb.replaceChildren(); const r = yr(), mv = r && r.movers;
   if (!mv) { const tr = document.createElement('tr'), td = document.createElement('td'); td.colSpan = 4; td.textContent = r ? 'The year before is not loaded.' : '—'; tr.append(td); tb.append(tr); return; }
   for (const x of (HL.basis() === 'real' ? mv.real : mv.nominal)) { const tr = document.createElement('tr');
@@ -1551,10 +1559,11 @@ HL.sizeOnce = (d, open) => { if (!d || d.dataset.sized) return; d.open = open; d
 const ahead = () => { const g = dash.data('look_ahead'); return g.status === 'ok' ? g.data : []; };
 const aheadSigned = (v) => (v == null ? '—' : HL.usd0(v));   // a minus and no plus: the figure is a total, not a change
 const aheadMonth = (m) => HL.fmtM(HL.parseM(m));
+const aheadNw = (r) => r.net_worth_pretax != null ? r.net_worth_pretax : r.net_worth;   // with pre-tax saving, as the history counts it (#300)
 dash.draw('ahead-rows', (tb) => { tb.replaceChildren(); const rows = ahead();
   if (!rows.length) { const tr = document.createElement('tr'), td = document.createElement('td'); td.colSpan = 4; td.textContent = dash.data('look_ahead').status === 'missing' ? 'Rebuild the ledger to see where the pace leads (Close a month).' : 'Load a month to see where the pace leads.'; tr.append(td); tb.append(tr); return; }
   for (const r of rows) { const tr = document.createElement('tr');
-    [`${r.h} months, to ${aheadMonth(r.until)}`, aheadSigned(r.cash), aheadSigned(r.cash_3), r.net_worth == null ? '—' : HL.usd0(r.net_worth)].forEach((c, i) => {
+    [`${r.h} months, to ${aheadMonth(r.until)}`, aheadSigned(r.cash), aheadSigned(r.cash_3), r.net_worth == null ? '—' : HL.usd0(aheadNw(r))].forEach((c, i) => {
       const td = document.createElement(i ? 'td' : 'th'); if (!i) td.scope = 'row'; else td.className = 'num'; td.textContent = c; tr.append(td); });
     tb.append(tr); } });
 // the averaging window (#236, pipeline/averaging.py): one rule for the pace, the emergency fund's outgo and the suggested plan, read from
@@ -1567,7 +1576,8 @@ HL.windowNote = (w, what) => w && (w.since || w.sw) ? [`${what} ${HL.windowMonth
 dash.draw('ahead-head', (el) => { const r = ahead()[0], w = r && HL.window(r, 'pace');   // the header names its window
   el.replaceChildren('Kept, at the pace'); if (w && w.n) el.append(document.createElement('br'), w.since ? `(since ${aheadMonth(w.from)})` : `(last ${w.n} budget month${w.n === 1 ? '' : 's'})`); });   // on its own line, so the column stays narrow on a phone
 dash.draw('ahead-since', (el) => { const r = ahead()[0]; el.replaceChildren(); if (!r) return;   // and, under the table, what the Net worth column leaves out or assumes
-  const parts = [HL.windowNote(HL.window(r, 'pace'), 'The pace is the average net kept a month over'), r.net_worth == null ? 'Net worth needs month-end balances:' : r.growth_pct ? `Net worth includes an assumed ${r.growth_pct}% a year growth on assets.` : ''].filter(Boolean);
+  const parts = [HL.windowNote(HL.window(r, 'pace'), 'The pace is the average net kept a month over'), r.net_worth == null ? 'Net worth needs month-end balances:' : r.growth_pct ? `Net worth includes an assumed ${r.growth_pct}% a year growth on assets.` : '',
+    r.net_worth != null && r.net_worth_now_confirmed === false ? `It starts from net worth at the end of ${aheadMonth(r.m)}, which holds balances not entered yet (carried or estimated), so it moves when they are.` : ''].filter(Boolean);
   el.append(parts.join(' ')); if (r.net_worth == null) el.append(' ', Object.assign(document.createElement('a'), { href: '/settings#accounts', textContent: 'add them on Settings → Accounts' }), '.'); });
 const lmWin = () => { const g = dash.data('plan_suggestions'), r = g.status === 'ok' ? g.data[0] : null; return r ? HL.window(r, 'avg') : null; };   // every row has the one window
 dash.draw('lm-since', (el) => { el.textContent = HL.windowNote(lmWin(), 'The averages and the suggested plan use'); });
@@ -1584,14 +1594,18 @@ dash.draw('ahead-inputs', (el) => { el.replaceChildren(); const rows = ahead(); 
   const add = (dt, dd) => { el.append(Object.assign(document.createElement('dt'), { textContent: dt }), Object.assign(document.createElement('dd'), { textContent: dd })); };
   add('The pace', `${aheadSigned(r0.pace)} a month, the average net of ${HL.windowMonths(HL.window(r0, 'pace'))}`);   // DS-WORD-3, as the line under the table says it
   add('3-month pace', `${aheadSigned(r0.pace_3)} a month`);
-  add('Net worth now', r0.net_worth_now == null ? 'needs month-end balances (Settings → Accounts)' : HL.usd0(r0.net_worth_now));
+  add('Net worth now', r0.net_worth_now == null ? 'needs month-end balances (Settings → Accounts)' : HL.usd0(r0.net_worth_now) + (r0.net_worth_now_confirmed === false ? ', with balances not entered yet' : ''));
+  if (r0.pretax != null) add('Pre-tax saving', `${HL.usd0(r0.pretax / r0.h)} a month, as stated (Settings → Goals)`);
   for (const r of rows) {   // #240: each horizon in short rows, one figure each; "freed" is defined once, in the text above (DS-WORD-4)
     const freed = r.freed_by.filter((f) => f.months > 0).map((f) => `${HL.usd0(f.payment)} × ${f.months} from ${aheadMonth(f.payoff)}`).join(' + ');
-    add(`In ${r.h} months, kept`, `${aheadSigned(r.pace)} × ${r.h}${r.freed ? ' + ' + HL.usd0(r.freed) + ' freed' : ''} = ${aheadSigned(r.cash)}`);
+    add(`In ${r.h} months, kept`, `${dash.fmt.money2(r.pace)} × ${r.h}${r.freed ? ' + ' + dash.fmt.money2(r.freed) + ' freed' : ''} = ${dash.fmt.money2(r.cash)}`);
     if (r.freed) add(`In ${r.h} months, freed`, freed ? `${freed} = ${HL.usd0(r.freed)}` : HL.usd0(r.freed));
     add(`In ${r.h} months, paid down`, HL.usd0(r.paid_down));
     if (r.growth_pct) add(`In ${r.h} months, growth`, HL.usd0(r.growth));
-    if (r.net_worth != null) add(`In ${r.h} months, net worth`, `${HL.usd0(r.net_worth_now)} + ${aheadSigned(r.cash)} + ${HL.usd0(r.paid_down)}${r.growth_pct ? ' + ' + HL.usd0(r.growth) : ''} = ${HL.usd0(r.net_worth)}`); } });
+    if (r.pretax != null) add(`In ${r.h} months, pre-tax saving`, `${HL.usd0(r.pretax / r.h)} × ${r.h} = ${HL.usd0(r.pretax)}`);
+    // in cents, so the sum adds up as shown (#300); the table above rounds the same total to the dollar
+    const c2 = dash.fmt.money2;
+    if (r.net_worth != null) add(`In ${r.h} months, net worth`, `${c2(r.net_worth_now)} + ${c2(r.cash)} + ${c2(r.paid_down)}${r.growth_pct ? ' + ' + c2(r.growth) : ''}${r.pretax != null ? ' + ' + c2(r.pretax) : ''} = ${c2(aheadNw(r))}`); } });
 // payoff (#144): no rows yet (say what will appear and offer the first step), or a dataset not built yet (say to rebuild)
 dash.draw('lm-payoff-empty', (el) => {
   const g = dash.data('payoff'); el.replaceChildren(); const list = document.getElementById('lm-payoff-list');
@@ -1659,8 +1673,8 @@ dash.draw('nw-chart', (el) => {
   const t = HL.tip(el);
   svg.append('g').selectAll('rect').data(N.data).join('rect').attr('x', (r) => x(r.m)).attr('width', x.bandwidth()).attr('y', mt).attr('height', H - mt - mb).attr('fill', 'transparent')
     .on('pointermove', (pe, r) => { const [px, py] = d3.pointer(pe, el);
-      t.show(px, py, `<div class="t">${HL.esc(HL.fmtM(HL.parseM(r.m)))}</div><div>Net worth ${HL.usd0(nwField(r, 'net_worth'))}${r.estimated ? ' (estimated debt in it)' : ''}</div><div>Assets ${HL.usd0(r.assets)} · debts ${HL.usd0(r.debts)}</div>` +
-        (r.change != null ? `<div>Change ${sgn(r.change)}${r.you_did != null ? `: you did ${sgn(r.you_did)}, happened ${sgn(r.happened)}` : ''}</div>` : '') + (r.added_accounts ? `<div>${r.added_accounts} account${r.added_accounts === 1 ? '' : 's'} added</div>` : '')); })
+      t.show(px, py, `<div class="t">${HL.esc(HL.fmtM(HL.parseM(r.m)))}</div><div>Net worth ${HL.usd0(nwField(r, 'net_worth'))}${r.unconfirmed ? ' (balances not entered yet in it)' : r.estimated ? ' (estimated debt in it)' : ''}</div><div>Assets ${HL.usd0(r.assets)} · debts ${HL.usd0(r.debts)}</div>` +
+        (r.change != null ? (r.change_confirmed === false ? `<div>Change not settled: balances not entered yet${r.you_did != null ? `; you did ${sgn(r.you_did)}` : ''}</div>` : `<div>Change ${sgn(r.change)}${r.you_did != null ? `: you did ${sgn(r.you_did)}, happened ${sgn(r.happened)}` : ''}</div>`) : '') + (r.added_accounts ? `<div>${r.added_accounts} account${r.added_accounts === 1 ? '' : 's'} added</div>` : '')); })
     .on('pointerleave', () => t.hide());
   HL.hiddenNote(el, 'nw-chart', nHidden);
 });
@@ -2219,21 +2233,26 @@ const span = (chart, a, b) => { const el = document.querySelector(`.chart[data-d
 const M = (m) => HL.fmtM(HL.parseM(m)), $ = (v) => HL.usd0(Number(v)), P1 = (v) => v == null || !Number.isFinite(Number(v)) ? '—' : dash.fmt.pct(1)(Number(v));
 const table = (name, ds, prep, cells, sp, chart = name) => dash.draw('dt-' + name, (tb) => { const g = HL.rd(ds); if (g.status !== 'ok') { tb.replaceChildren(); return; }
   const rows = prep(g.data); HL.fillTable(tb, rows, cells); const s = sp(rows); span(chart, s[0], s[1]); });
+const Mw = (m, n) => M(m) + (n != null && n < 12 ? ` (${n} month${n === 1 ? '' : 's'})` : '');   // a trailing window short of twelve says so (#300)
 const byM = (rows) => [...rows].sort((a, b) => a.m < b.m ? 1 : -1), byY = (rows) => [...rows].sort((a, b) => Number(b.y) - Number(a.y));
 const mSpan = (rows) => rows.length ? [M(rows[rows.length - 1].m), M(rows[0].m)] : [], ySpan = (rows) => rows.length ? [HL.yearLabel(rows[rows.length - 1].y), HL.yearLabel(rows[0].y)] : [];
 table('monthly', 'monthly', byM, [(r) => M(r.m), (r) => $(r[HL.fld('income')]), (r) => $(r[HL.fld('spend')]), (r) => $(Number(r[HL.fld('spend')]) + Number(r[HL.fld('debt')])), (r) => $(r[HL.fld('net')])], mSpan);
 table('annual', 'yearly', byY, [(r) => HL.yearLabel(r.y), (r) => $(r[HL.fld('income')]), (r) => $(r[HL.fld('spend')]), (r) => $(r[HL.fld('debt')]), (r) => $(r[HL.fld('net')])], ySpan);
 table('employer', 'employer', byM, [(r) => M(r.m), (r) => r.employer || 'Unknown', (r) => $(r.amount), (r) => String(r.n ?? '—')], (rows) => { const u = [...new Set(rows.map((r) => r.m))]; return u.length ? [M(u[u.length - 1]), M(u[0])] : []; });
-table('goal-lines', 'goal_month', byM, [(r) => M(r.m), (r) => P1(r.giving_share_12), (r) => P1(r.joy_share_12), (r) => P1(r.housing_share_12)], mSpan);
+table('goal-lines', 'goal_month', byM, [(r) => Mw(r.m, r.months_12), (r) => P1(r.giving_share_12), (r) => P1(r.joy_share_12), (r) => P1(r.housing_share_12)], mSpan);
 table('debts', 'debts', (rows) => [...rows].sort((a, b) => a.first < b.first ? -1 : 1), [(r) => r.item + (r.paid_off && HL.debtsTyped() ? ' (paid off)' : ''), (r) => r.debt_type || '—', (r) => M(r.first), (r) => M(r.last), (r) => String(r.months), (r) => $(r.total)],
   (rows) => rows.length ? [M(rows.map((r) => r.first).sort()[0]), M(rows.map((r) => r.last).sort().pop())] : []);
-// DS-TYPE-3: every Net worth cell ends in the same slot, a * on a month with an estimated debt balance, so the digits stay in line
-const nwCell = (r) => { const f = document.createDocumentFragment(); f.append($(r.net_worth), Object.assign(document.createElement('span'), { className: 'est', textContent: r.estimated ? '*' : '' }));
-  f.lastChild.setAttribute('aria-hidden', 'true'); if (r.estimated) f.append(Object.assign(document.createElement('span'), { className: 'visually-hidden', textContent: ', estimated' })); return f; };
-dash.draw('dt-nw-note', (el) => { const g = HL.rd('net_worth'); el.textContent = g.status === 'ok' && g.data.some((r) => r.estimated) ? '* includes an estimated debt balance' : ''; });   // empty, it takes no room
-table('nw', 'net_worth', byM, [(r) => M(r.m), (r) => $(r.assets), (r) => $(r.debts), (r) => nwCell(r), (r) => r.change == null ? '—' : $(r.change), (r) => r.you_did == null ? '—' : $(r.you_did), (r) => r.happened == null ? '—' : $(r.happened)], mSpan, 'nw-chart');   // its chart is nw-chart
-table('ef', 'emergency_fund', byM, [(r) => M(r.m), (r) => r.emergency == null ? '—' : $(r.emergency), (r) => $(r.outgo), (r) => r.months == null ? '—' : Number(r.months).toFixed(1)], mSpan, 'ef-lines');
-table('dti', 'debt_to_income', byM, [(r) => M(r.m), (r) => P1(r.dti_12), (r) => P1(r.housing_dti_12), (r) => P1(r.dti_takehome_12), (r) => P1(r.housing_takehome_12)], mSpan, 'dti-lines');
+// DS-TYPE-3: every Net worth cell ends in the same slot, a * on a month with a balance not entered (an estimated debt or a carried
+// asset, #300), so the digits stay in line; such a month's change and "happened" are not settled, so they carry the * too
+const nwGap = (r) => r.unconfirmed != null ? r.unconfirmed > 0 : r.estimated > 0;
+const nwStar = (text, on, sr) => { const f = document.createDocumentFragment(); f.append(text, Object.assign(document.createElement('span'), { className: 'est', textContent: on ? '*' : '' }));
+  f.lastChild.setAttribute('aria-hidden', 'true'); if (on) f.append(Object.assign(document.createElement('span'), { className: 'visually-hidden', textContent: sr })); return f; };
+const nwCell = (r) => nwStar($(r.net_worth), nwGap(r), ', includes balances not entered');
+const nwHeld = (v, r) => v == null ? '—' : nwStar($(v), r.change_confirmed === false, ', not settled');
+dash.draw('dt-nw-note', (el) => { const g = HL.rd('net_worth'); el.textContent = g.status === 'ok' && g.data.some(nwGap) ? '* includes a balance not entered for the month (an estimated debt or a carried asset); its change and what happened are not settled' : ''; });   // empty, it takes no room
+table('nw', 'net_worth', byM, [(r) => M(r.m), (r) => $(r.assets), (r) => $(r.debts), (r) => nwCell(r), (r) => nwHeld(r.change, r), (r) => r.you_did == null ? '—' : $(r.you_did), (r) => nwHeld(r.happened, r)], mSpan, 'nw-chart');   // its chart is nw-chart
+table('ef', 'emergency_fund', byM, [(r) => Mw(r.m, r.outgo_months), (r) => r.emergency == null ? '—' : $(r.emergency), (r) => $(r.outgo), (r) => r.months == null ? '—' : Number(r.months).toFixed(1)], mSpan, 'ef-lines');
+table('dti', 'debt_to_income', byM, [(r) => Mw(r.m, r.months_12), (r) => P1(r.dti_12), (r) => P1(r.housing_dti_12), (r) => P1(r.dti_takehome_12), (r) => P1(r.housing_takehome_12)], mSpan, 'dti-lines');
 // DS-CHART-5: the catch-all envelopes and the radar stars, as figures too
 const byYThen = (k) => (rows) => [...rows].sort((a, b) => Number(b.y) - Number(a.y) || Number(b[HL.fld('amount')] ?? b.amount) - Number(a[HL.fld('amount')] ?? a.amount) || String(a[k]).localeCompare(String(b[k])));
 table('slush', 'slush', byYThen('item'), [(r) => HL.yearLabel(r.y), (r) => r.item, (r) => $(r.amount)], ySpan);

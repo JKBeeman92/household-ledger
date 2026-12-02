@@ -520,7 +520,12 @@ over twelve months, each split in two:
   savings account) also shows here.
 
 An account's first month is shown on its own ("1 account added"), and a retired account's last, so neither reads as progress or loss;
-the parts add up to the total change, to the cent. A debt with no balance entered is estimated and the figure says so; **Excluding
+the parts add up to the total change, to the cent. A debt with no balance entered is estimated, and an asset with none is carried
+from the month before; the figure counts both and says so. Until every balance at both month-ends is entered, the change and "what
+happened to you" are **not settled** and are held back (the Last month card, the check-in, the Quarter tab's change over the quarter
+and the twelve-month figures; the Position table marks such a month with a *), since a carried balance would put the month's
+whole saving into "what happened to you". The dataset keeps every figure and says which are settled (`unconfirmed`, `carried`,
+`change_confirmed`, `change_12_confirmed`). A balance typed in and left unchanged counts as entered. **Excluding
 home** takes a typed home estimate out. The Position tab stacks assets above zero and debts below by account type, with net worth as a
 line (dashed where a debt is estimated). A twelve-month change needs a balance from twelve months before: enter last year's statements
 as balances history. The `net_worth` dataset carries the totals and the split, never an account's name, and reaches the review and MCP.
@@ -556,7 +561,9 @@ one. The `emergency_fund` dataset reaches the review and MCP.
 ## Debt-to-income
 
 "How much of what we earn is already spoken for by debt, and is that shrinking?" The Last month tab's **Debt against income** card
-gives two ratios for the closing month, and the Goals tab draws them month by month over the trailing twelve:
+gives two ratios for the closing month, and the Goals tab draws them month by month over the trailing twelve (in the first year,
+over the months loaded so far: the figures table gives the count beside such a month, as it does for the three ratios and the emergency
+fund's outgo):
 
 - **All debt**: payments on rows with Flow `debt` ÷ gross monthly pay (`gross_annual` ÷ 12, the stated salary the Goals tab uses).
 - **Housing**: spending and payments in the `goal_housing_categories` (rent counts) plus any debt of type `mortgage`, each payment
@@ -706,7 +713,10 @@ figure is an estimate at the current pace, and "How it is worked out" lists each
   "(last 12 budget months)" or "(since Feb 2026)".
 - **Kept** is the pace × the months, plus the payments each debt frees from the month after its payoff estimate (listed on their own).
 - **Net worth** is today's (Net worth) plus what is kept, plus what the debt payments take off the balances (each debt paid down month
-  by month at its payment and APR). There is no investment return unless the `assumed_growth_pct` rule sets a yearly % for asset
+  by month at its payment and APR), plus the pre-tax saving you state (Pre-tax saving) × the months, which the net-worth history counts
+  in "what you did" too. The dataset's `net_worth` is the figure without it, as at 0.9; `pretax` and `net_worth_pretax` (the figure
+  shown) are beside it. When today's net worth holds balances not entered yet (`net_worth_now_confirmed` false), the panel says the
+  start moves when they are. "How it is worked out" gives the net-worth sum in cents, so it adds up as shown. There is no investment return unless the `assumed_growth_pct` rule sets a yearly % for asset
   balances; then every figure that uses it says so.
 - **Debt-free (mortgage excluded)**: the latest payoff estimate among the other debts, when each has one. Each planned purchase
   shows the month it is reached at its own pace, or "not at this pace". The `coming_up` rows in each horizon are in the dataset.
