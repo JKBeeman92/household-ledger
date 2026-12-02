@@ -196,7 +196,7 @@ def test_write_review_again_and_back_to_the_check_in(client, reset_db):
 
 # ---------------------------------------------------------------- 1.0.0 UX re-check: review errors in plain words, the spare section, h3 size
 def test_an_unbuilt_month_is_named_in_words_and_the_page_states_it(client, month):
-    """207-65 (DS-WORD-4, DS-WORD-6, DS-FORM-3): the month is written for people, the heading is a statement rather than a question
+    """207-65 (DS-WORD-4, DS-WORD-6, DS-FORM-4): the month is written for people, the heading is a statement rather than a question
     the page cannot answer, and the remedy is the one primary button."""
     page = client.get("/reviews/confirm?month=1999-01").text
     assert '<h1 class="page-title">The January 1999 review cannot be written yet</h1>' in page and "review?</h1>" not in page
@@ -211,7 +211,7 @@ def test_an_unbuilt_month_is_named_in_words_and_the_page_states_it(client, month
 
 
 def test_edit_form_names_each_section_and_marks_the_spare_one(client, month):
-    """207-68 (DS-FORM-2): each section is a fieldset named by its legend; the blank one at the end says it is optional."""
+    """207-68 (DS-FORM-3): each section is a fieldset named by its legend; the blank one at the end says it is optional."""
     client.post("/review/generate", data={"month": month, "confirm": "yes"})
     page = client.get(f"/reviews/edit/{month}").text
     n = len(SECTIONS["sections"])
