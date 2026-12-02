@@ -33,8 +33,8 @@ var FMT = (function () {   // the household's locale and currency, as the server
   var flowHelp = {}; try { var fh = document.getElementById && document.getElementById("flow-help"); if (fh) flowHelp = JSON.parse(fh.textContent); } catch (e) {}
   var cats = {}; (function () { var dl = document.getElementById && document.getElementById("settings-categories"); if (dl) Array.prototype.forEach.call(dl.querySelectorAll("option"), function (o) { cats[o.value.toLowerCase()] = 1; }); })();
   function needRebuild(res) { var b = document.getElementById("rebuild-banner"); if (b && res.rebuild_needed) b.hidden = false; }
-  function status(msg, bad) {
-    var s = document.getElementById("rowstatus"); s.textContent = msg; s.className = "rowstatus " + (bad ? "bad" : "ok");
+  function status(msg, bad) {   // bad: true (Row not …), false (ok), or "warn" (saved with a caveat)
+    var s = document.getElementById("rowstatus"); s.textContent = msg; s.className = "rowstatus " + (bad === "warn" ? "warn" : bad ? "bad" : "ok");
   }
 
   document.querySelectorAll("table.edit").forEach(function (table) {
@@ -154,15 +154,16 @@ var FMT = (function () {   // the household's locale and currency, as the server
       tr.querySelectorAll(".err").forEach(function (e) { e.textContent = ""; });
       tr.querySelectorAll("[aria-invalid]").forEach(function (i) { i.removeAttribute("aria-invalid"); });
       post("/settings/" + kind + "/row", body).then(function (res) {
-        if (res.ok) { delete tr.dataset.new; setOrig(tr, res.row); show(tr, res.row); back(tr); flash(tr, "Saved"); if (kind === "mapping" && res.row && res.row.category) cats[String(res.row.category).toLowerCase()] = 1; status("Saved" + (res.warning ? " (" + res.warning + ")" : "") + ". The dashboard shows it after a rebuild: Rebuild now is at the top of the page.", false); needRebuild(res); return; }
-        var errs = res.errors || {}, first = true, fieldErr = false;
+        if (res.ok) { delete tr.dataset.new; setOrig(tr, res.row); show(tr, res.row); back(tr); flash(tr, "Saved"); if (kind === "mapping" && res.row && res.row.category) cats[String(res.row.category).toLowerCase()] = 1; status("Saved" + (res.warning ? ", but check: " + res.warning : "") + ". The dashboard shows it after a rebuild: Rebuild now is at the top of the page.", res.warning ? "warn" : false);   /* saved with a caveat is warn, never ok (DS-FLASH-2) */ needRebuild(res); return; }
+        var errs = res.errors || {}, first = true, fieldErr = false, causes = [];
         Object.keys(errs).forEach(function (f) {
           var td = tr.querySelector('td[data-f="' + f + '"]');
-          if (!td) { status("Row not saved: " + errs[f], true); return; }
+          if (!td) { causes.push(errs[f]); return; }   // a row-level cause (no cell to show it in): said in the status line
           fieldErr = true; td.querySelector(".err").textContent = errs[f]; var i = td.querySelector("input,select"); i.setAttribute("aria-invalid", "true");
           if (first) { i.focus(); first = false; }
         });
-        if (fieldErr || !Object.keys(errs).length) status("Row not saved: fix the highlighted field.", true);
+        /* the row-level cause is never replaced by the generic line (DS-WORD-4); with field errors too, both are said */
+        status("Row not saved: " + (causes.length ? causes.join("; ") + (fieldErr ? "; also fix the highlighted field." : "") : "fix the highlighted field."), true);
       }).catch(function () { status("Row not saved: could not reach the server.", true); });
     }
     function del(tr) {

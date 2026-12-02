@@ -161,7 +161,7 @@ def scan_import_dir(request: Request, user=Depends(auth.require_editor)):
                 for x in res.get("failed", []):
                     flash(request, f"Not loaded: {x['file']}: {x['error']}", "bad")
             except BuildBusy:
-                conn.rollback(); flash(request, "New files were stored; another rebuild is running and rebuilds again when it sees them.")
+                conn.rollback(); flash(request, "New files were stored; another rebuild is running and rebuilds again when it sees them.", "warn")
             except ImportRebuildFailed as e:
                 conn.rollback(); flash(request, f"Not rebuilt: {e}", "bad")
             except Exception as e:  # noqa: BLE001

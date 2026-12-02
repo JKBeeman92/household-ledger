@@ -30,12 +30,19 @@ def test_field_errors_still_use_the_field_message():
     assert run(200, json.dumps({"ok": False, "errors": {"label": "required"}}))["rowstatus"] == "Row not saved: fix the highlighted field."
 
 
+def test_a_row_level_cause_is_not_replaced_by_the_generic_field_line():
+    r = run(200, json.dumps({"ok": False, "errors": {"_": "that row already exists", "label": "required"}}))
+    assert r["rowstatus"] == "Row not saved: that row already exists; also fix the highlighted field." and "bad" in r["cls"]
+    assert run(200, json.dumps({"ok": False, "errors": {"_": "that row already exists"}}))["rowstatus"] == "Row not saved: that row already exists"
+
+
 def test_every_save_or_delete_message_leads_with_its_verdict():
     """DS-FLASH-2: #rowstatus has no stamp and its colour is not a verdict (DS-COLOR-4), so each message a row save or delete
     writes there names the verdict in its first words."""
     import re
     src = (ROOT / "app/web/static/settings.js").read_text(encoding="utf-8")
-    calls = re.findall(r"\bstatus\((.+?), (?:true|false)\)", src)
+    calls = re.findall(r"\bstatus\((.+?), (?:true|false|res\.warning \? \"warn\" : false)\)", src)
     assert len(calls) >= 6
     for c in calls:
         assert re.match(r'"(Saved|Row not saved: |Row not deleted: |Row deleted)', c), c
+    assert '"Saved" + (res.warning ? ", but check: "' in src and 'res.warning ? "warn" : false' in src   # a caveat is warn, not ok

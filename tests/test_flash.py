@@ -71,16 +71,36 @@ def test_a_cpi_fetch_that_rebuilt_but_does_not_reconcile_is_check(client, reset_
     from app import cpi_fetch
     from app.routes import cpi
     monkeypatch.setattr(cpi_fetch, "fetch_latest", lambda conn: {"added": ["2099-01", "2099-02"], "replaced": []})
-    monkeypatch.setattr(cpi, "rebuild", lambda conn: {"summary": "1 envelope-month(s) do not reconcile", "reconciliation": {"clean": False}})
+    monkeypatch.setattr(cpi, "rebuild", lambda conn: {"summary": "1 envelope-month(s) do not reconcile (listed below)",
+                                                     "reconciliation": {"clean": False, "problems": [{}]}})
     client.get("/cpi")
     r = client.post("/cpi/fetch")
     page = client.get(r.headers["location"]).text
+    # /cpi has no reconciliation list, so the flash says where it is rather than "listed below" (DS-WORD-4, DS-FLASH-2)
     assert ('<div class="flash warn" role="status"><span class="status-chip warn">Check</span> Added 2 month(s), replaced 0 '
-            'estimated month(s). Rebuilt: 1 envelope-month(s) do not reconcile.') in page
+            'estimated month(s). Rebuilt, but 1 envelope-month(s) do not reconcile: see Reconciliation on Close a month.') in page
+    assert "listed below" not in page
+
+
+def test_a_scan_whose_rebuild_waits_for_a_running_one_is_check(client, reset_db, monkeypatch, tmp_path):
+    """The files were stored; only the rebuild waits. warn (Check), not the default ok (Done) (DS-FLASH-2)."""
+    from app.routes import export
+    from pipeline.run_pipeline import BuildBusy
+    def busy(*a, **k):
+        raise BuildBusy()
+    monkeypatch.setattr(export, "import_dir", busy)
+    import dataclasses
+    monkeypatch.setattr(export, "settings", dataclasses.replace(export.settings, import_dir=str(tmp_path)))
+    client.get("/upload")
+    r = client.post("/import/scan")
+    page = client.get(r.headers["location"]).text
+    assert ('<div class="flash warn" role="status"><span class="status-chip warn">Check</span> New files were stored; another '
+            'rebuild is running') in page
 
 
 def test_a_flash_a_template_writes_leads_with_its_verdict():
     """No stamp on these, so their first words give the verdict (DS-FLASH-2)."""
     tpl = ROUTES.parent / "web" / "templates"
     assert '<p class="flash bad" role="alert">Not signed in: {{ error }}</p>' in (tpl / "login.html").read_text(encoding="utf-8")
+    assert '<main id="main" class="card">' in (tpl / "login.html").read_text(encoding="utf-8")   # the sign-in card is the page's landmark (DS-A11Y-4)
     assert '<p class="flash bad">Not read: {{ f.error }}</p>' in (tpl / "upload_map.html").read_text(encoding="utf-8")
