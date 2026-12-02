@@ -25,7 +25,7 @@
 </div>
 {# the preview form is sent to #preview, so either outcome, the context or why there is none, is where the page lands; it opens
    with a heading and takes focus (tabindex=-1), so a keyboard or screen-reader user lands there too (DS-NAV-6) #}
-{% if error %}<div class="panel mt-4" id="preview" tabindex="-1"><h2 id="preview-h">No preview</h2><p>{{ error }}</p></div>{% endif %}
+{% if error %}<div class="panel mt-4" id="preview" tabindex="-1"><h2 id="preview-h">This month cannot be previewed</h2><p>{{ error }}</p></div>{% endif %}
 {% if context %}<div class="panel mt-4" id="preview" tabindex="-1"><h2 id="ctx-h">Context for {{ month|month }}</h2><p class="muted">About {{ tokens|number }} input tokens with the instructions. Includes last month's review, life events and confirmed goals.</p><textarea class="json" id="ctx" readonly rows="16" aria-labelledby="ctx-h">{{ context }}</textarea></div>{% endif %}
 {% endblock %}
 {% block scripts %}<script nonce="{{ csp_nonce(request) }}">

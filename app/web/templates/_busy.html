@@ -1,0 +1,4 @@
+{# A control locked while a rebuild runs says why beside it, in words every reader gets (DS-BTN-3): the button points at
+   the note with aria-describedby; a title attribute is not read on touch. The page reloads when the rebuild ends, which unlocks it. #}
+{% macro locked(busy, note_id) %}{% if busy %} disabled aria-describedby="{{ note_id }}"{% endif %}{% endmacro %}
+{% macro busy_note(busy, note_id, what="this unlocks") %}{% if busy %}<p class="muted busy-note" id="{{ note_id }}">A rebuild is running; {{ what }} when it finishes.</p>{% endif %}{% endmacro %}

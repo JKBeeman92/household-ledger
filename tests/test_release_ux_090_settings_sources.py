@@ -60,12 +60,12 @@ def test_the_sources_intro_is_two_sentences_and_the_month_rule_is_folded_away(cl
 def test_deleting_a_profile_asks_first_sits_apart_from_save_and_names_it(client, reset_db):
     from test_back_catalogue import save_tally
     reset_db(SAMPLE)
-    save_tally()
+    pid = save_tally()
     page = client.get("/settings/sources").text
-    panel = page[page.index('<section class="panel mt-4" id="src-1">'):page.index("</section>", page.index('id="src-1"'))]
+    panel = page[page.index(f'<section class="panel mt-4" id="src-p{pid}">'):page.index("</section>", page.index(f'id="src-p{pid}"'))]
     save_form = panel[:panel.index("</form>")]
     assert "/delete" not in save_form   # Delete is no longer a formaction beside Save
-    m = re.search(r'<form method="post" action="(/settings/sources/\d+/delete)" id="src-1-delete" data-confirm="Delete the profile “Tally”\?', panel)
+    m = re.search(rf'<form method="post" action="(/settings/sources/{pid}/delete)" id="src-p{pid}-delete" data-confirm="Delete the profile “Tally”\?', panel)
     assert m, panel
     assert '<button class="btn" type="submit">Delete Tally</button>' in panel   # the visible text is the name (WCAG 2.5.3, DS-A11Y-2)
     r = client.post(m.group(1), follow_redirects=True)

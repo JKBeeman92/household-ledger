@@ -58,7 +58,12 @@ def cpi_fetch_now(request: Request, user=Depends(auth.require_editor)):
         msg = f"Added {len(res['added'])} month(s), replaced {len(res['replaced'])} estimated month(s)."
         try:
             r = rebuild(conn)
-            flash(request, f"{msg} Rebuilt: {r['summary']}.", "ok" if r["reconciliation"]["clean"] else "bad")
+            rec = r["reconciliation"]
+            if rec["clean"]:
+                flash(request, f"{msg} Rebuilt: {r['summary']}.")
+            else:   # stored and rebuilt: only a look is wanted (warn). The summary's "(listed below)" is not true on /cpi: say where the list is
+                flash(request, f"{msg} Rebuilt, but {len(rec.get('problems') or [])} envelope-month(s) do not reconcile: "
+                               "see Reconciliation on Close a month.", "warn")
         except Exception as e:  # noqa: BLE001
             flash(request, f"{msg} Rebuild failed: {str(e)[:800]}", "bad")
     return RedirectResponse("/cpi", status_code=303)

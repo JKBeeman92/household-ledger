@@ -4,6 +4,7 @@ checklist's ticks persist per year and its list is editable; settings.zip, the r
 from __future__ import annotations
 import importlib.util
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -105,6 +106,29 @@ def test_year_mode_only_on_the_years_last_month_and_year_start_month_moves_it(cl
     assert ctx["year"]["year"] == "2025" and "quarter" in ctx
     from app import mcp_endpoint
     assert "year_review" in mcp_endpoint.DATASETS
+
+
+def test_year_in_review_lists_one_to_a_line_and_points_to_the_quarters_pace(client, sample):
+    """#239: movers, aims and events are short lists, one to a line, the figure kept whole (DS-TILE-1), and the tax chip has its own
+    paragraph; #237: the pace estimate is the quarter step's in full, the year says its 12-month line and links there; 207-09: the
+    year says Debt payments, as the dashboard and the quarter do (DS-WORD-3)."""
+    _set_year_start(client, 7)
+    page = client.get("/checkin/2026-06").text
+    yr = page[page.find('id="step-year_review"'):]
+    yr = yr[:yr.find('</details>')]
+    y = client.get("/api/datasets").json()["year_review"][0]
+    assert "<dt>Debt payments</dt>" in yr and "Debt paid" not in yr
+    assert y["movers"]["nominal"] and '<dt>Moved most</dt><dd>A month, against 2024:\n    <ul class="plain-list"><li>' in yr
+    for r in y["movers"]["nominal"]:
+        assert f'<li>{r["category"]}: <span class="nowrap">' in yr
+    if y["events"]:
+        assert '<dt>Life events</dt><dd><ul class="plain-list"><li><span class="nowrap">' in yr
+    assert re.search(r'<li>Tax year \d{4}: a (refund|bill) of <span class="nowrap">\$[\d,]+</span></li>', yr)
+    assert '<p><span class="status-chip warn">Needs a look</span> A refund of' in yr   # the chip on its own paragraph
+    assert "Where next year leads</dt><dd>About <span class=\"nowrap\">" in yr and '<a href="#step-quarter/quarter-pace">The quarter step</a>' in yr
+    assert "not a plan" not in yr and page.count("not a plan") == 1 and 'id="quarter-pace"' in page
+    from conftest import ROOT
+    assert not [p.name for p in (ROOT / "app" / "web" / "templates" / "checkin").glob("*.html") if "Debt paid" in p.read_text()]
 
 
 def test_checklist_ticks_persist_per_year_and_the_list_is_editable(client, sample):
