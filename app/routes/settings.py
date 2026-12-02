@@ -475,8 +475,10 @@ def mapping_draft_page(request: Request, user=Depends(auth.require_editor)):
     """The draft for review (#105): nothing is saved until the editor presses Add."""
     with db.pool.connection() as conn:
         rows = draft_mapping(conn)
+    for r in rows:   # the table shows a note only where it says more than the Category cell beside it; the CSV keeps every note
+        r["shown_note"] = "" if r["note"] == f"drafted from group {r['category']}" else r["note"]
     df = request.session.pop("draft_form", None)
-    return render(request, "mapping_draft.html", user, active="settings", rows=rows, draft_error=df["error"] if df else None,
+    return render(request, "mapping_draft.html", user, active="settings", rows=rows, any_note=any(r["shown_note"] for r in rows), draft_error=df["error"] if df else None,
                   body=df["body"] if df else draft_csv(rows) if rows else "")
 
 

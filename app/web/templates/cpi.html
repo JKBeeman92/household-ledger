@@ -7,7 +7,11 @@
 <div class="row">
   <div class="panel">
     <h2>Fetch latest</h2>
-    <p>Newest month: <span class="mono">{% if latest %}{{ latest.month|month_short }}</span>{% else %}none</span>{% endif %}.{% if estimated %} {% if estimated|length == 1 %}{{ estimated[0].month|month_short }} is an estimate{% else %}{{ estimated|length }} months are estimates ({{ estimated|map(attribute='month')|map('month_short')|join(', ') if estimated|length <= 4 else (estimated[-1].month|month_short ~ ' to ' ~ estimated[0].month|month_short) }}){% endif %} until the series publishes {{ 'it' if estimated|length == 1 else 'them' }}.{% endif %}</p>
+    {#- each month is named once; more than four are a count and the newest, never a range that would hide the gaps between them (DS-WORD-4) #}
+    {% macro months(rs, earlier=false) %}{% if rs|length <= 4 %}{{ rs|map(attribute='month')|map('month_short')|join(', ') }}{% else %}{{ rs|length }} {{ 'earlier ' if earlier }}months (the newest {{ rs[0].month|month_short }}){% endif %}{% endmacro %}
+    <p id="cpi-newest">Newest month: <span class="mono">{% if latest %}{{ latest.month|month_short }}</span>{% else %}none</span>{% endif %}{% if latest_waits %}, {{ 'carried forward' if latest_carried else 'an estimate' }} until the series publishes it{% endif %}.
+      {%- if waiting %} {{ months(waiting, latest_waits) }} {{ 'is' if waiting|length == 1 else 'are' }} {{ 'also ' if latest_waits }}{{ 'an estimate' if waiting|length == 1 else 'estimates' }} until the series publishes {{ 'it' if waiting|length == 1 else 'them' }}.{% endif %}
+      {%- if gaps %} {{ months(gaps) }} {{ 'is' if gaps|length == 1 else 'are' }} interpolated: the series has no value for {{ 'that month' if gaps|length == 1 else 'those months' }}.{% endif %}</p>
     <form method="post" action="/cpi/fetch">{{ csrf_field(request) }}<button class="btn primary" type="submit">Fetch latest CPI</button></form>
     <p class="muted mt-3">Adds the months the table is missing and replaces estimated ones once the series publishes them; published values are never changed. It needs outbound network access, and the ledger is rebuilt afterwards.</p>
   </div>
