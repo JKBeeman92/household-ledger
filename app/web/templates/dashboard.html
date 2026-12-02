@@ -575,10 +575,17 @@ window.HL = (() => {
   const tip = (box) => {
     let el = box.querySelector('.tip');
     if (!el) { el = document.createElement('div'); el.className = 'tip'; el.hidden = true; box.appendChild(el); }
-    return {
-      show(x, y, html) { el.innerHTML = html; el.hidden = false; const w = el.offsetWidth, bw = box.clientWidth; el.style.left = Math.max(0, Math.min(x + 12, bw - w)) + 'px'; el.style.top = Math.max(0, y - 10) + 'px'; },
-      hide() { el.hidden = true; }
+    // lit: the life-event dot whose marker the tip is open for (it grows, app.css). A marker's tip can be hovered (WCAG 1.4.13): it
+    // stays while the pointer is on it and goes when the pointer leaves for anywhere but a marker; Esc, or a tap outside the markers and the tip, closes it (a11y.js)
+    let lit = null;
+    const api = {
+      el,
+      show(x, y, html, dot) { el.innerHTML = html; el.hidden = false; const w = el.offsetWidth, bw = box.clientWidth; el.style.left = Math.max(0, Math.min(x + 12, bw - w)) + 'px'; el.style.top = Math.max(0, y - 10) + 'px';
+        if (lit && lit !== dot) lit.classList.remove('on'); lit = dot || null; if (lit) lit.classList.add('on'); },
+      hide() { el.hidden = true; if (lit) lit.classList.remove('on'); lit = null; }
     };
+    el.onpointerleave = (pe) => { const to = pe.relatedTarget, f = document.activeElement; if (!(to && to.closest && to.closest('.ev-mark')) && !(f && f.matches && f.matches('.ev-mark'))) api.hide(); };
+    return api;
   };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const margins = (svg, yTicks, fmt) => { // measure widest tick label
@@ -671,15 +678,16 @@ window.HL = (() => {
     marks.selectAll('text').data(groups.filter((g) => g.n > 1)).join('text').attr('class', 'ev-n').attr('x', cx).attr('y', dot + 4).attr('dy', '0.35em')
       .attr('text-anchor', 'middle').attr('fill', 'var(--ink)').text((g) => g.n);
     const box = Object.assign(document.createElement('div'), { className: 'ev-marks' + (opts.dotted ? ' ahead' : '') });
-    for (const g of groups) {
+    const dots = marks.selectAll('circle').nodes();
+    for (const [i, g] of groups.entries()) {
       const b = Object.assign(document.createElement('button'), { type: 'button', className: 'ev-mark' });
       const noun = opts.noun || ['life event', 'life events'], where = span2(g), what = `${opts.what || ''}${where}, ${g.n} ${g.n === 1 ? noun[0] : noun[1]}`;
       b.setAttribute('aria-label', `${what}: ${g.text}`);
       b.style.setProperty('--x', left(g) + 'px');   // data: where the marker is (DS-SPACE-1)
       const html = `<div class="tip-ev"><div class="t">${esc((opts.what || '') + where)}</div>` + g.events.map((e) => { const c = e.color || evColor(e); return `<div>${c !== REF ? `<span class="sw" style="--sw:${c}"></span>` : '┊ '}${esc(e.text || evText(e))}</div>`; }).join('') + '</div>';
-      const open = () => t.show(cx(g), dot + 14, html), close = () => t.hide();
+      const open = () => t.show(cx(g), dot + 14, html, dots[i]), close = () => t.hide();
       b.addEventListener('focus', open); b.addEventListener('blur', close); b.addEventListener('click', open);
-      b.addEventListener('pointerenter', open); b.addEventListener('pointerleave', () => { if (document.activeElement !== b) close(); });
+      b.addEventListener('pointerenter', open); b.addEventListener('pointerleave', (pe) => { if (document.activeElement !== b && !t.el.contains(pe.relatedTarget)) close(); });   // onto its own tip: it stays
       b.addEventListener('keydown', (k) => { if (k.key === 'Escape') close(); });
       box.append(b);
     }

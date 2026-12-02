@@ -44,7 +44,9 @@
     box.addEventListener('focus', () => box.select());
     document.getElementById('copytok').addEventListener('click', async () => {
       box.select();
-      try { await navigator.clipboard.writeText(box.value); status.textContent = 'Copied.'; } catch (e) { status.textContent = 'Select the token and copy it by hand.'; }
+      // a fresh note each press, so it rises in each time (app.css .said)
+      const say = (text) => status.replaceChildren(Object.assign(document.createElement('span'), { className: 'said', textContent: text }));
+      try { await navigator.clipboard.writeText(box.value); say('Copied.'); } catch (e) { say('Select the token and copy it by hand.'); }
     });
   })();
 </script>
