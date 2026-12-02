@@ -64,8 +64,28 @@ def test_zip_limits_are_counted_while_reading_not_from_the_header(monkeypatch):
     items = uploads.expand_zip("a.zip", many)
     assert [i.data is not None for i in items] == [True, True, False] and "total size" in items[-1].error
     monkeypatch.setattr(uploads, "MAX_ENTRIES", 3)
-    (it,) = uploads.expand_zip("a.zip", make_zip({f"d{i}/": b"" for i in range(4)}))
-    assert "limit is 3" in it.error
+    (it,) = uploads.expand_zip("a.zip", make_zip({name.replace("-01-", f"-{m:02d}-"): b"y" for m in range(1, 5)}))
+    assert "4 files; the limit is 3" in it.error
+    (it,) = uploads.expand_zip("a.zip", make_zip({f"d{i}/": b"" for i in range(4)}))   # folders are not files: not counted, not read
+    assert it.error == "the archive holds no files"
+    monkeypatch.setattr(uploads, "MAX_RAW_ENTRIES", 5)   # the raw cap counts every entry, before anything is skipped
+    (it,) = uploads.expand_zip("a.zip", make_zip({f"d{i}/": b"" for i in range(6)}))
+    assert "6 entries; the limit is 5" in it.error
+
+
+def test_a_macos_zip_of_a_long_back_catalogue_expands(monkeypatch):
+    """#300: Archive Utility adds a folder entry and a __MACOSX/._name copy per file; only the files count toward the limit, so ten
+    years of pairs (240 files, 482 entries) load in one zip."""
+    files = {}
+    for i in range(120):
+        m = f"{2015 + i // 12}-{i % 12 + 1:02d}"
+        for kind in ("transactions", "budget"):
+            files[f"exports/{m}-{kind}.csv"] = b"x"
+            files[f"__MACOSX/exports/._{m}-{kind}.csv"] = b"\x00\x05\x16\x07"
+    data = make_zip({"__MACOSX/": b"", "exports/": b"", **files})
+    items = uploads.expand_zip("Archive.zip", data)
+    assert len(items) == 240 and all(i.data == b"x" and not i.error for i in items)
+    assert not any(i.name.startswith("._") for i in items)
 
 
 def test_entries_use_basenames_only_and_duplicates_are_refused():

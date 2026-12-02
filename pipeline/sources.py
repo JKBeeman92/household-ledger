@@ -26,7 +26,7 @@ Standalone: `python -m pipeline.sources normalize --profile p.json --month 2026-
 writes the pair as internal-format files (YYYY-MM-transactions.csv, YYYY-MM-budget.csv), which the pipeline scripts read.
 """
 from __future__ import annotations
-import argparse, collections, csv, hashlib, io, json, os, re, sys
+import argparse, collections, csv, hashlib, io, json, os, re, sys, unicodedata
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
@@ -161,7 +161,7 @@ def propose(kind: str, data: bytes, income_groups: list[str] | None = None) -> d
         money = col("amount") or col("debit") + col("credit")
         dec, th = _guess_separators(money)
         mode = "signed" if cols["amount"] else "split"
-        amounts = [parse_money(v, dec, th) for v in col("amount") if v]
+        amounts = [a for v in col("amount") if v and (a := _maybe_money(v, dec, th)) is not None]
         if mode == "signed" and amounts and all(a >= 0 for a in amounts) and cols["type"]:
             mode = "type"
         return {"headers": header, "columns": cols, "date_format": _guess_date_format(col("date")), "decimal": dec, "thousands": th,
@@ -169,7 +169,7 @@ def propose(kind: str, data: bytes, income_groups: list[str] | None = None) -> d
                 "income_values": ["income", "credit", "deposit"], "income_groups": groups}
     dec, th = _guess_separators(col("planned") + col("spent"))
     # how spending is signed: by the majority of the non-income rows (one refund or balancing entry must not decide it)
-    signs = [parse_money(r.get(cols["spent"], ""), dec, th) for r in rows if cols.get("spent") and cols.get("group")
+    signs = [_maybe_money(r.get(cols["spent"], ""), dec, th) or 0 for r in rows if cols.get("spent") and cols.get("group")
              and r.get(cols["group"], "").strip().lower() not in {g.lower() for g in groups} and r.get(cols["spent"], "").strip()]
     neg, pos = sum(1 for v in signs if v < 0), sum(1 for v in signs if v > 0)
     return {"headers": header, "columns": cols, "decimal": dec, "thousands": th,
@@ -195,11 +195,19 @@ def match_profile(header: list[str], profiles: list[dict]) -> tuple[dict, str] |
 
 
 # ---------------------------------------------------------------- applying a profile
+_MINUS = str.maketrans({"\u2212": "-", "\u2012": "-", "\u2013": "-", "\u2014": "-"})   # a typographic minus or dash is a minus
+_SPACES = str.maketrans("", "", " \u00a0\u2009\u202f")   # spaces, also the no-break and thin ones some locales group thousands with
+
+
 def parse_money(v: str, decimal: str = ".", thousands: str = ",") -> Decimal:
-    s = (v or "").strip().replace(" ", "").replace(" ", "")
+    """An amount as the profile writes it: its decimal and thousands separators, a sign, parentheses for a negative and currency
+    symbols. Anything else (letters such as CR or DR, unknown marks) is refused, never dropped: a dropped minus flips a sign (#300)."""
+    s = (v or "").strip().translate(_MINUS).translate(_SPACES)
     neg = s.startswith("(") and s.endswith(")")
     s = s.strip("()")
-    s = re.sub(r"[^\d\-+" + re.escape(decimal) + re.escape(thousands) + "]", "", s)   # currency symbols, letters
+    s = "".join(c for c in s if unicodedata.category(c) != "Sc")   # currency symbols: $ £ € ¥ ...
+    if re.search(r"[^\d\-+" + re.escape(decimal) + re.escape(thousands) + "]", s):
+        raise ProfileError(f"{v!r} is not an amount: only digits, a sign, the profile's separators and a currency symbol are read")
     if thousands:
         s = s.replace(thousands, "")
     if decimal != ".":
@@ -211,6 +219,14 @@ def parse_money(v: str, decimal: str = ".", thousands: str = ",") -> Decimal:
     except InvalidOperation:
         raise ProfileError(f"{v!r} is not an amount")
     return -d if neg else d
+
+
+def _maybe_money(v: str, decimal: str, thousands: str) -> Decimal | None:
+    """parse_money for a guess (propose): an amount it cannot read is left out of the guess; apply() refuses it, naming the row."""
+    try:
+        return parse_money(v, decimal, thousands)
+    except ProfileError:
+        return None
 
 
 def parse_date(v: str, fmt: str) -> str:

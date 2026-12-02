@@ -11,11 +11,12 @@ from __future__ import annotations
 import json, re, secrets
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Form, Request
+from starlette.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
 from .. import auth, db
 from ..builds import run_background
-from ..web_helpers import flash, render, month_text
+from ..web_helpers import flash, render, stash_form, month_text
 from pipeline import sources as src
 from pipeline import filenames
 from pipeline.run_pipeline import (FN_RX, build_running, ingest, load_profiles, plan_files, plan_named, reapply_profile, save_profile,
@@ -116,7 +117,11 @@ def _section_from_form(form, prefix: str, kind: str, headers: list[str], groups:
 
 @router.post("/upload/map/{batch}")
 async def map_confirm(request: Request, batch: str, background: BackgroundTasks, user=Depends(auth.require_editor)):
-    form = await request.form()
+    form = await request.form()   # the form is read here; reading the files through the profile and storing them, in a worker thread (#300)
+    return await run_in_threadpool(_map_confirm, request, batch, background, user, form)
+
+
+def _map_confirm(request: Request, batch: str, background: BackgroundTasks, user, form):
     with db.pool.connection() as conn:
         files = _pending(conn, batch)
         if not files:
@@ -291,7 +296,10 @@ def batch_discard(request: Request, batch: str, user=Depends(auth.require_editor
 def profiles_page(request: Request, user=Depends(auth.require_editor)):
     with db.pool.connection() as conn:
         profiles = load_profiles(conn)
-    return render(request, "sources.html", user, active="settings", src_form=request.session.pop("src_form", None), profiles=[dict(p, body=json.dumps(p["spec"], indent=1, ensure_ascii=False)) for p in profiles],
+    sf = request.session.pop("src_form", None)
+    if sf and not sf["body"]:   # too long to bring back (stash_form): an edited profile's box shows the saved profile again
+        sf["body"] = next((json.dumps(p["spec"], indent=1, ensure_ascii=False) for p in profiles if p["name"] == sf["form"]), "")
+    return render(request, "sources.html", user, active="settings", src_form=sf, profiles=[dict(p, body=json.dumps(p["spec"], indent=1, ensure_ascii=False)) for p in profiles],
                   builtin=json.dumps(src.BUILTIN, indent=1))
 
 
@@ -318,7 +326,8 @@ def _refused(request: Request, conn, form: str, body: str, error: str) -> Redire
     edited, found by its name, else the import form. A profile deleted since the page was loaded has no form left, so its body and
     error go to the import form, where they can still be read and saved."""
     row = None if form == "import" else conn.execute("SELECT id FROM source_profiles WHERE name=%s", (form,)).fetchone()
-    request.session["src_form"] = {"form": form if row else "import", "body": body, "error": error}
+    stash_form(request, "src_form", {"form": form if row else "import", "body": body, "error": error}, {"body": ""},   # within the cookie's size (#300)
+               " The profile you typed was too long to bring back" + (", so the saved one is shown." if row else "; paste it again."))
     return RedirectResponse(f"/settings/sources#src-p{row['id']}" if row else "/settings/sources#src-import", status_code=303)
 
 

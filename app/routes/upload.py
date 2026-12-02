@@ -15,7 +15,7 @@ from ..builds import build_status, run_background
 from .findings import latest_findings
 from .checklist import checklist_goals
 from .balances import form_context as balances_form
-from pipeline.run_pipeline import ingest, build_running, load_profiles, FN_RX, EXPORT_NAMES
+from pipeline.run_pipeline import ingest, build_running, load_profiles, file_problem, FN_RX, EXPORT_NAMES
 from pipeline import sources as src
 from .sources import stash
 
@@ -49,17 +49,19 @@ def _recognised(data: bytes, specs: list[dict]) -> bool:
         return False
 
 
-async def _read_capped(f: UploadFile) -> bytes | None:
-    data = await f.read(MAX_FILE_BYTES + 1)
+def _read_capped(f: UploadFile) -> bytes | None:
+    data = f.file.read(MAX_FILE_BYTES + 1)
     return None if len(data) > MAX_FILE_BYTES else data
 
 
 @router.post("/upload")
-async def upload(request: Request, background: BackgroundTasks, files: list[UploadFile] = File(...), next: str = Form(""), user=Depends(auth.require_editor)):
+def upload(request: Request, background: BackgroundTasks, files: list[UploadFile] = File(...), next: str = Form(""), user=Depends(auth.require_editor)):
+    # a plain def: FastAPI runs it in a worker thread, so unpacking, reading and storing a back catalogue never stalls other
+    # requests (#300); ingest() takes turns per month and kind, so two uploads of one month at once both end cleanly
     items: list[Item] = []
     for f in files:
         name = f.filename or ""
-        data = await _read_capped(f)
+        data = _read_capped(f)
         if data is None:
             items.append(Item(name, error=f"larger than {MAX_FILE_BYTES // 2**20} MB"))
         elif is_zip(name, data):
@@ -93,8 +95,8 @@ async def upload(request: Request, background: BackgroundTasks, files: list[Uplo
                 try:
                     info = ingest(conn, it.name, it.data, uploaded_by=user.get("email", ""))
                     res.update(ok=True, detail=f"{month_text(info['budget_month'])}, {info['kind'].replace('_', ' ')}, {number_text(info['rows'])} rows"); stored += 1
-                except Exception as e:  # noqa: BLE001
-                    conn.rollback(); res["detail"] = str(e)[:300]
+                except Exception as e:  # noqa: BLE001  a sentence for the household; a database error goes to the log (#300)
+                    conn.rollback(); res["detail"] = file_problem(it.name, e).removeprefix(f"{it.name}: ")   # the page names the file beside it
             results.append(res)
         # per-file results live in the database: a zip of a back catalogue would overflow the ~4 KB session cookie
         if results:   # only files waiting for the mapping step: nothing was stored or rejected yet

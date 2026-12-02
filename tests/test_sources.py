@@ -230,3 +230,29 @@ def test_more_than_one_pair_of_other_files_is_refused(client, reset_db):
     r = client.post("/upload", files=[("files", (f"x{i}.csv", b"a,b\n1,2\n", "text/csv")) for i in range(3)])
     assert r.headers["location"] == "/upload"
     assert "upload one month" in client.get("/upload").text
+
+
+def test_parse_money_reads_a_typographic_minus_and_refuses_what_it_does_not_know():
+    """#300: a character parse_money does not understand is refused, never dropped: a dropped minus or CR flips a sign."""
+    assert src.parse_money("−12.34") == Decimal("-12.34") and src.parse_money("–5.00") == Decimal("-5.00")
+    assert src.parse_money("$1,234.56") == Decimal("1234.56") and src.parse_money("(€12.00)") == Decimal("-12.00")
+    assert src.parse_money("1 234,5", ",", " ") == Decimal("1234.5")
+    for v in ("1,234.56 CR", "12 DR", "USD 5", "12#"):
+        try:
+            src.parse_money(v)
+        except src.ProfileError as e:
+            assert repr(v) in str(e)
+        else:
+            raise AssertionError(f"{v!r} was read")
+
+
+def test_apply_names_the_row_of_an_amount_it_cannot_read():
+    data = "Date,Description,Category,Subcategory,Amount\n01/02/2026,Shop,Food,Groceries,-5.00\n01/03/2026,Shop,Food,Groceries,12.00 CR\n".encode()
+    prof = {"name": "x", "transactions": src.propose("transactions", data), "budget": None}
+    assert prof["transactions"]["columns"]["amount"] == "Amount"   # the guess leaves the unreadable amount out instead of failing
+    try:
+        src.apply("transactions", data, prof)
+    except src.ProfileError as e:
+        assert str(e).startswith("row 3: '12.00 CR' is not an amount")
+    else:
+        raise AssertionError("read")

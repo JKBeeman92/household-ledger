@@ -10,7 +10,8 @@ from dataclasses import dataclass
 
 from pipeline.run_pipeline import FN_RX, EXPORT_NAMES
 
-MAX_ENTRIES = 200               # entries in one archive, directories included
+MAX_ENTRIES = 1000              # files in one archive that are read: not folders, not macOS's __MACOSX/ copies (40 years of pairs)
+MAX_RAW_ENTRIES = 5000          # entries of any kind, checked first, so an archive of millions of tiny entries is refused cheaply
 MAX_FILE_BYTES = 25 * 2**20     # one export, uncompressed
 MAX_TOTAL_BYTES = 100 * 2**20   # all entries of one archive, uncompressed
 CHUNK = 64 * 1024
@@ -45,6 +46,12 @@ def _read_limited(zf: zipfile.ZipFile, info: zipfile.ZipInfo, limit: int) -> byt
     return bytes(out)
 
 
+def _skipped(info: zipfile.ZipInfo) -> bool:
+    """Folders, and the __MACOSX/ resource-fork copies macOS's Archive Utility adds: never read, never counted."""
+    raw = info.filename.replace("\\", "/")
+    return info.is_dir() or raw.endswith("/") or raw.startswith("__MACOSX/") or "/__MACOSX/" in raw
+
+
 def expand_zip(zname: str, data: bytes) -> list[Item]:
     """One Item per file entry of the archive; rejected entries carry an error. Whole-archive problems give a single rejected Item."""
     zname = basename(zname) or "archive.zip"
@@ -54,14 +61,14 @@ def expand_zip(zname: str, data: bytes) -> list[Item]:
         return [Item(zname, error="not a readable zip file")]
     with zf:
         infos = zf.infolist()
+        if len(infos) > MAX_RAW_ENTRIES:
+            return [Item(zname, error=f"the archive has {len(infos)} entries; the limit is {MAX_RAW_ENTRIES}. Split it into smaller zips")]
+        infos = [i for i in infos if not _skipped(i)]   # what is counted is what is read (macOS adds a __MACOSX/._ copy per file)
         if len(infos) > MAX_ENTRIES:
-            return [Item(zname, error=f"the archive has {len(infos)} entries; the limit is {MAX_ENTRIES}")]
+            return [Item(zname, error=f"the archive holds {len(infos)} files; the limit is {MAX_ENTRIES}. Split it into smaller zips")]
         items, seen, total = [], set(), 0
         for info in infos:
-            raw = info.filename.replace("\\", "/")
-            if info.is_dir() or raw.endswith("/") or raw.startswith("__MACOSX/") or "/__MACOSX/" in raw:
-                continue
-            name = basename(raw)
+            name = basename(info.filename)
             if name.lower().endswith(".zip"):
                 items.append(Item(name, error="nested archives are not accepted", source=zname)); continue
             if not FN_RX.match(name) and not name.lower().endswith(".csv"):   # another tool's CSVs go on to its source profile (#165)
