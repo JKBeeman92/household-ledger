@@ -59,7 +59,9 @@ def test_net_worth_debts_and_decisions():
            {"m": "2025-05", "id": 2, "text": "Pay $400 extra", "kind": "extra_payment", "target": {"amount": 400}, "verdict": "dropped"},
            {"m": "2024-11", "id": 3, "text": "Before the year", "target": {"max": 9}, "verdict": "kept"}]
     r = yr.review(monthly, [], nw, bal, dec, [], [], "2025-12")
-    assert r["net_worth"] == {"from": "2024-12", "to": "2025-12", "start": 10000.0, "end": 40000.0, "change": 30000.0}
+    assert r["net_worth"] == {"from": "2024-12", "to": "2025-12", "start": 10000.0, "end": 40000.0, "confirmed": True, "change": 30000.0}
+    nw_gap = [nw[0], {**nw[1], "confirmed": False}]   # an end holds a gap balance: the year says so (#300)
+    assert yr.review(monthly, [], nw_gap, bal, dec, [], [], "2025-12")["net_worth"]["confirmed"] is False
     assert r["debt"] == {"start": 3500.0, "end": 700.0, "paid_off": ["auto"], "change": -2800.0}
     assert r["decisions"]["checked"] == 3 and r["decisions"]["kept"] == 1.5
     assert [d["text"] for d in r["decisions"]["biggest"]] == ["Pay $400 extra", "Eat out under $150"]

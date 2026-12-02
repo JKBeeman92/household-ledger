@@ -191,7 +191,7 @@
     <div class="card" id="lm-ahead-card">
       <h2 id="lm-ahead">Where the current pace leads</h2>
       <ul class="key row"><li>estimates, if the household keeps the pace it has: not a plan</li><li>the pace (the last 12 budget months, or since the new normal), with the 3-month pace beside it</li></ul>
-      <div class="tbl" role="region" tabindex="0" aria-labelledby="lm-ahead"><table><thead><tr><th scope="col">In</th><th scope="col" class="num" data-draw="ahead-head" data-source="look_ahead">Kept, at the pace</th><th scope="col" class="num">Kept, 3-month pace</th><th scope="col" class="num">Net worth</th></tr></thead><tbody data-draw="ahead-rows" data-source="look_ahead"></tbody></table></div>
+      <div class="tbl ahead" role="region" tabindex="0" aria-labelledby="lm-ahead"><table><thead><tr><th scope="col">In</th><th scope="col" class="num" data-draw="ahead-head" data-source="look_ahead">Kept, at the pace</th><th scope="col" class="num">Kept, 3-month pace</th><th scope="col" class="num">Net worth</th></tr></thead><tbody data-draw="ahead-rows" data-source="look_ahead"></tbody></table></div>
       <p class="note" data-draw="ahead-since" data-source="look_ahead"></p>
       <h3 class="sub" id="lm-ahead-dates">Dates at this pace, 12 months on</h3>
       <dl class="dti" data-draw="ahead-facts" data-source="look_ahead" aria-labelledby="lm-ahead-dates"></dl>
@@ -427,7 +427,7 @@
     <div class="card" id="q-ahead-card">
       <h2 id="q-ahead">Where the current pace leads</h2>
       <ul class="key row"><li>estimates, if the household keeps the pace it has: not a plan</li><li>the pace (the last 12 budget months, or since the new normal), with the 3-month pace beside it</li></ul>
-      <div class="tbl" role="region" tabindex="0" aria-labelledby="q-ahead"><table><thead><tr><th scope="col">In</th><th scope="col" class="num" data-draw="ahead-head" data-source="look_ahead">Kept, at the pace</th><th scope="col" class="num">Kept, 3-month pace</th><th scope="col" class="num">Net worth</th></tr></thead><tbody data-draw="ahead-rows" data-source="look_ahead"></tbody></table></div>
+      <div class="tbl ahead" role="region" tabindex="0" aria-labelledby="q-ahead"><table><thead><tr><th scope="col">In</th><th scope="col" class="num" data-draw="ahead-head" data-source="look_ahead">Kept, at the pace</th><th scope="col" class="num">Kept, 3-month pace</th><th scope="col" class="num">Net worth</th></tr></thead><tbody data-draw="ahead-rows" data-source="look_ahead"></tbody></table></div>
       <p class="note" data-draw="ahead-since" data-source="look_ahead"></p>
       <h3 class="sub" id="q-ahead-dates">Dates at this pace, 12 months on</h3>
       <dl class="dti" data-draw="ahead-facts" data-source="look_ahead" aria-labelledby="q-ahead-dates"></dl>
@@ -1542,14 +1542,14 @@ dash.draw('y-compare', (tb) => { tb.replaceChildren(); const r = yr();
 dash.draw('y-facts', (el) => { el.replaceChildren(); const r = yr(); if (!r) return;
   const add = (dt, dd) => el.append(Object.assign(document.createElement('dt'), { textContent: dt }), Object.assign(document.createElement('dd'), { textContent: dd }));
   const m = (x) => HL.fmtM(HL.parseM(x));
-  if (r.net_worth && r.net_worth.change != null) add('Net worth', `${HL.usd0(r.net_worth.end)}, ${ySigned(r.net_worth.change)} from ${m(r.net_worth.from)} to ${m(r.net_worth.to)}` + (r.net_worth_previous && r.net_worth_previous.change != null ? ` (${ySigned(r.net_worth_previous.change)} the year before)` : ''));
+  if (r.net_worth && r.net_worth.change != null) add('Net worth', `${HL.usd0(r.net_worth.end)}, ${ySigned(r.net_worth.change)} from ${m(r.net_worth.from)} to ${m(r.net_worth.to)}` + (r.net_worth_previous && r.net_worth_previous.change != null ? ` (${ySigned(r.net_worth_previous.change)} the year before)` : '') + (r.net_worth.confirmed === false ? ', not settled: it ends or starts on balances not entered yet' : ''));
   if (r.debt && r.debt.change != null) add('Debt balances', `${r.debt.change < 0 ? 'down' : r.debt.change > 0 ? 'up' : 'unchanged'}${r.debt.change ? ' ' + HL.usd0(Math.abs(r.debt.change)) : ''}` + (r.debt.paid_off.length ? `; paid off: ${r.debt.paid_off.join(', ')}` : ''));
   if (r.decisions.checked) add('Decisions', `kept ${r.decisions.kept} of ${r.decisions.checked} checks` + (r.decisions.biggest.length ? '; the largest aims: ' + r.decisions.biggest.map((d) => `${d.text} (kept ${d.kept} of ${d.checked})`).join('; ') : ''));
   if (r.events.length) add('Life events', r.events.map((e) => `${m(e.m)}: ${e.label}`).join('; '));
   if (r.withholding) { const w = r.withholding; for (const o of w.outcomes.slice(-4)) add(`Tax year ${o.year}`, `${o.amount >= 0 ? 'a refund of' : 'a bill of'} ${HL.usd0(Math.abs(o.amount))}`);
     if (w.adjust) add('Withholding', `${w.adjust_kind === 'refund' ? 'A refund' : w.adjust_kind === 'owed' ? 'A bill' : 'A refund or a bill'} of ${HL.usd0(w.note_at)} or more two years running: consider adjusting withholding, the tax taken out of each paycheck`); }
   if (r.ahead) { const w = HL.window(r.ahead, 'pace');
-    add('Where next year leads', `at the pace of ${HL.windowMonths(w)}, about ${ySigned(r.ahead.cash)} kept by ${m(r.ahead.until)}` + (r.ahead.net_worth != null ? `, net worth about ${HL.usd0(r.ahead.net_worth_pretax != null ? r.ahead.net_worth_pretax : r.ahead.net_worth)}` : '') + ' (an estimate, not a plan)' + (w.sw ? '. ' + HL.windowSwitch(w) : '')); } });
+    add('Where next year leads', `at the pace of ${HL.windowMonths(w)}, about ${ySigned(r.ahead.cash)} kept by ${m(r.ahead.until)}` + (r.ahead.net_worth != null ? `, net worth about ${HL.usd0(r.ahead.net_worth_pretax != null ? r.ahead.net_worth_pretax : r.ahead.net_worth)}` : '') + (r.ahead.net_worth != null && r.ahead.net_worth_now_confirmed === false ? ', which starts from balances not entered yet' : '') + ' (an estimate, not a plan)' + (w.sw ? '. ' + HL.windowSwitch(w) : '')); } });
 dash.draw('y-movers', (tb) => { tb.replaceChildren(); const r = yr(), mv = r && r.movers;
   if (!mv) { const tr = document.createElement('tr'), td = document.createElement('td'); td.colSpan = 4; td.textContent = r ? 'The year before is not loaded.' : '—'; tr.append(td); tb.append(tr); return; }
   for (const x of (HL.basis() === 'real' ? mv.real : mv.nominal)) { const tr = document.createElement('tr');
@@ -1564,8 +1564,10 @@ const aheadNw = (r) => r.net_worth_pretax != null ? r.net_worth_pretax : r.net_w
 dash.draw('ahead-rows', (tb) => { tb.replaceChildren(); const rows = ahead();
   if (!rows.length) { const tr = document.createElement('tr'), td = document.createElement('td'); td.colSpan = 4; td.textContent = dash.data('look_ahead').status === 'missing' ? 'Rebuild the ledger to see where the pace leads (Close a month).' : 'Load a month to see where the pace leads.'; tr.append(td); tb.append(tr); return; }
   for (const r of rows) { const tr = document.createElement('tr');
-    [`${r.h} months, to ${aheadMonth(r.until)}`, aheadSigned(r.cash), aheadSigned(r.cash_3), r.net_worth == null ? '—' : HL.usd0(aheadNw(r))].forEach((c, i) => {
-      const td = document.createElement(i ? 'td' : 'th'); if (!i) td.scope = 'row'; else td.className = 'num'; td.textContent = c; tr.append(td); });
+    [`${r.h} months`, aheadSigned(r.cash), aheadSigned(r.cash_3), r.net_worth == null ? '—' : HL.usd0(aheadNw(r))].forEach((c, i) => {
+      const td = document.createElement(i ? 'td' : 'th'); if (!i) td.scope = 'row'; else td.className = 'num'; td.textContent = c;
+      if (!i) td.append(document.createElement('br'), `to ${aheadMonth(r.until)}`);   // the month on its own line, so the first column stays narrow on a phone
+      tr.append(td); });
     tb.append(tr); } });
 // the averaging window (#236, pipeline/averaging.py): one rule for the pace, the emergency fund's outgo and the suggested plan, read from
 // the fields each row carries (<p>_from, _months, _since, _switch*), and one wording (DS-WORD-3), as the check-in's _window.html says it
