@@ -190,6 +190,14 @@ table.edit [aria-invalid=true] { border-color: var(--danger); }
 .subtabs [role=tab][aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .subtabs [role=tab]:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .subtabs [role=tab] .unsaved { color: inherit; font-weight: var(--weight-strong); }   /* "· not saved" on the tab being edited, which is the selected one: its own colour, never muted (DS-COLOR-3) */
+/* On a phone a strip of tabs stays one row and scrolls sideways (DS-NAV-6), so the panel's own heading is not pushed below the fold.
+   The page script scrolls the selected tab into view; the padding and the scroll padding keep its focus ring inside the scroller
+   (DS-FOCUS-1). There is no scroll snap here: snapping pulled the strip back to a tab's start and left the selected tab cut off at
+   the right. position: relative contains the tabs' absolutely positioned .sr commas, which would otherwise widen the page. */
+@media (max-width: 600px) {
+  .subtabs { position: relative; flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; padding: var(--space-1) var(--space-1) var(--space-2); scroll-padding-inline: var(--space-1); }
+  .subtabs [role=tab] { flex: none; white-space: nowrap; }
+}
 .linkrow { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); align-items: center; }
 /* Motion on the other pages: panels and settings tabs rise in; nothing moves with reduced motion. */
 @keyframes app-in { from { opacity: 0; transform: translateY(4px); } }

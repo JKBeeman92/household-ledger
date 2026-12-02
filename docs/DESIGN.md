@@ -166,6 +166,9 @@ out falls back. Ids: `dashboard check-in close-month reviews settings day night 
 - **DS-NAV-4** Tabs within a page keep their place in the URL hash, and follow the ARIA tab pattern.
 - **DS-NAV-5** A selected tab looks the same wherever tabs appear: the accent ground with `--on-accent` text for tabs inside
   a page; the cut tab for the header.
+- **DS-NAV-6** On a phone a strip of tabs is one row that scrolls sideways; it never wraps into rows that push the panel below
+  the fold. The selected tab is scrolled into view, and a tab's name is its words alone: a count is read after a comma, and a
+  state such as *not saved* is its description, not part of its name (DS-A11Y-2).
 
 ### Controls
 

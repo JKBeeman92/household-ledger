@@ -134,7 +134,7 @@ def test_orphans_are_listed_with_delete(client, reset_db):
         assert [o["name"] for o in appearance.page(conn)["orphans"]] == ["Old Mill", "Older Mill"]
     html = client.get("/settings").text
     assert 'id="appearance-orphans-table" data-list="unbounded"' in html and "Delete the colour and hide switch kept for the employer Old Mill" in html
-    assert 'id="st-appearance-orphans"' in html and "Not in the data <span class=\"count\">2</span>" in html
+    assert 'id="st-appearance-orphans"' in html and "Not in the data<span class=\"sr\">,</span> <span class=\"count\">2</span>" in html
     r = client.post("/settings/appearance/delete", data={"dimension": "employer", "name": "Old Mill"})
     assert r.headers["location"] == "/settings#appearance/orphans"   # without JavaScript: back on the tab while rows are left
     r = client.post("/settings/appearance/delete", data={"dimension": "employer", "name": "Older Mill"}, headers={"Accept": "application/json"})

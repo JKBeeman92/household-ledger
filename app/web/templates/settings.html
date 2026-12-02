@@ -39,7 +39,7 @@
 <div class="stack mt-4">
 <div role="tabpanel" id="sp-mapping" aria-labelledby="st-mapping">
 {% set debt_rows = defs.canonical|selectattr('debt_or_typed')|list %}
-<div class="subtabs" role="tablist" aria-label="Item mapping" data-subtabs="mapping"><button type="button" role="tab" id="st-mapping-items" aria-controls="sp-mapping-items" aria-selected="true" tabindex="0">Items <span class="count">{{ rows.mapping|length }}</span></button><button type="button" role="tab" id="st-mapping-categories" aria-controls="sp-mapping-categories" aria-selected="false" tabindex="-1">Categories <span class="count">{{ defs.categories|length }}</span></button><button type="button" role="tab" id="st-mapping-canonical" aria-controls="sp-mapping-canonical" aria-selected="false" tabindex="-1">Canonical items <span class="count">{{ defs.canonical|length }}</span></button><button type="button" role="tab" id="st-mapping-debts" aria-controls="sp-mapping-debts" aria-selected="false" tabindex="-1">Debt types <span class="count">{{ debt_rows|length }}</span></button></div>
+<div class="subtabs" role="tablist" aria-label="Item mapping" data-subtabs="mapping"><button type="button" role="tab" id="st-mapping-items" aria-controls="sp-mapping-items" aria-selected="true" tabindex="0">Items<span class="sr">,</span> <span class="count">{{ rows.mapping|length }}</span></button><button type="button" role="tab" id="st-mapping-categories" aria-controls="sp-mapping-categories" aria-selected="false" tabindex="-1">Categories<span class="sr">,</span> <span class="count">{{ defs.categories|length }}</span></button><button type="button" role="tab" id="st-mapping-canonical" aria-controls="sp-mapping-canonical" aria-selected="false" tabindex="-1">Canonical items<span class="sr">,</span> <span class="count">{{ defs.canonical|length }}</span></button><button type="button" role="tab" id="st-mapping-debts" aria-controls="sp-mapping-debts" aria-selected="false" tabindex="-1">Debt types<span class="sr">,</span> <span class="count">{{ debt_rows|length }}</span></button></div>
 <script type="application/json" id="canonical-category" nonce="{{ csp_nonce(request) }}">{{ canonical_category|tojson }}</script>
 <div role="tabpanel" id="sp-mapping-items" aria-labelledby="st-mapping-items">
 {% if mapping_notes %}<section class="panel edge warn" id="mapping-notes">
@@ -110,7 +110,7 @@
 </div>
 </div>
 <div role="tabpanel" id="sp-goals" aria-labelledby="st-goals">
-<div class="subtabs" role="tablist" aria-label="Goals" data-subtabs="goals"><button type="button" role="tab" id="st-goals-targets" aria-controls="sp-goals-targets" aria-selected="true" tabindex="0">Goals <span class="count">{{ rows.goals|length }}</span></button><button type="button" role="tab" id="st-goals-purchases" aria-controls="sp-goals-purchases" aria-selected="false" tabindex="-1">Planned purchases <span class="count">{{ purchases|length }}</span></button></div>
+<div class="subtabs" role="tablist" aria-label="Goals" data-subtabs="goals"><button type="button" role="tab" id="st-goals-targets" aria-controls="sp-goals-targets" aria-selected="true" tabindex="0">Goals<span class="sr">,</span> <span class="count">{{ rows.goals|length }}</span></button><button type="button" role="tab" id="st-goals-purchases" aria-controls="sp-goals-purchases" aria-selected="false" tabindex="-1">Planned purchases<span class="sr">,</span> <span class="count">{{ purchases|length }}</span></button></div>
 <div role="tabpanel" id="sp-goals-purchases" aria-labelledby="st-goals-purchases">{% include "_purchases.html" %}</div>
 <div role="tabpanel" id="sp-goals-targets" aria-labelledby="st-goals-targets">
 <form class="panel" method="post" action="/settings/goals/pretax" id="pretax">{{ csrf_field(request) }}
@@ -152,7 +152,7 @@
 <div role="tabpanel" id="sp-yearly-checklist" aria-labelledby="st-yearly-checklist">{% include "_yearly_checklist.html" %}</div>
 <div role="tabpanel" id="sp-accounts" aria-labelledby="st-accounts">
 <datalist id="settings-debt-items">{% for c, cat in canonical_category.items() %}<option value="{{ c }}">{% endfor %}</datalist>
-<div class="subtabs" role="tablist" aria-label="Accounts" data-subtabs="accounts"><button type="button" role="tab" id="st-accounts-list" aria-controls="sp-accounts-list" aria-selected="true" tabindex="0">Accounts <span class="count">{{ rows.accounts|length }}</span></button><button type="button" role="tab" id="st-accounts-history" aria-controls="sp-accounts-history" aria-selected="false" tabindex="-1">Balances history</button></div>
+<div class="subtabs" role="tablist" aria-label="Accounts" data-subtabs="accounts"><button type="button" role="tab" id="st-accounts-list" aria-controls="sp-accounts-list" aria-selected="true" tabindex="0">Accounts<span class="sr">,</span> <span class="count">{{ rows.accounts|length }}</span></button><button type="button" role="tab" id="st-accounts-history" aria-controls="sp-accounts-history" aria-selected="false" tabindex="-1">Balances history</button></div>
 <div role="tabpanel" id="sp-accounts-list" aria-labelledby="st-accounts-list">
 {% call grid("accounts", by_key.accounts, ["name","kind","type","person","debt_item","apr","escrow","emergency","in_net_worth","active"], ["Name","Kind","Type","Person","Linked item","APR","Escrow","Emergency","In net worth","Active"], rows.accounts, account_choices) %}
   <details class="keyhelp"><summary>Bulk paste or export as CSV</summary>
@@ -247,7 +247,7 @@
   <p>Hide takes a name off the chart for everyone. Totals and tables still count it, and anyone can show it again on their own screen from the chart. Changes show on the dashboard at once.</p>
   <p>Life-event kinds have a colour only, and no hide switch. A kind left blank keeps the markers' usual colour.</p>
 </details>
-<div class="subtabs" role="tablist" aria-label="Chart appearance" data-subtabs="appearance">{% for d, lab in look_labels.items() %}{% set slug = d|replace('_', '-') %}<button type="button" role="tab" id="st-appearance-{{ slug }}" aria-controls="sp-appearance-{{ slug }}" aria-selected="{{ 'true' if loop.first else 'false' }}" tabindex="{{ 0 if loop.first else -1 }}">{{ lab[0] }} <span class="count">{{ look.dimensions[d]|length }}</span></button>{% endfor %}{% if look.orphans %}<button type="button" role="tab" id="st-appearance-orphans" aria-controls="sp-appearance-orphans" aria-selected="false" tabindex="-1">Not in the data <span class="count">{{ look.orphans|length }}</span></button>{% endif %}</div>
+<div class="subtabs" role="tablist" aria-label="Chart appearance" data-subtabs="appearance">{% for d, lab in look_labels.items() %}{% set slug = d|replace('_', '-') %}<button type="button" role="tab" id="st-appearance-{{ slug }}" aria-controls="sp-appearance-{{ slug }}" aria-selected="{{ 'true' if loop.first else 'false' }}" tabindex="{{ 0 if loop.first else -1 }}">{{ lab[0] }}<span class="sr">,</span> <span class="count">{{ look.dimensions[d]|length }}</span></button>{% endfor %}{% if look.orphans %}<button type="button" role="tab" id="st-appearance-orphans" aria-controls="sp-appearance-orphans" aria-selected="false" tabindex="-1">Not in the data<span class="sr">,</span> <span class="count">{{ look.orphans|length }}</span></button>{% endif %}</div>
 {% for d, lab in look_labels.items() %}{% set slug = d|replace('_', '-') %}{% set items = look.dimensions[d] %}{% set lf = look_form if look_form and look_form.dimension == d else none %}
 <div role="tabpanel" id="sp-appearance-{{ slug }}" aria-labelledby="st-appearance-{{ slug }}">
 <section class="panel" id="appearance-{{ slug }}">
@@ -293,9 +293,12 @@
     for (const o of tabsOf(list)) { const on = o === t; o.setAttribute('aria-selected', String(on)); o.tabIndex = on ? 0 : -1; document.getElementById(o.getAttribute('aria-controls')).hidden = !on; }
     if (focus) t.focus();
   };
+  // on a phone a strip scrolls sideways (DS-NAV-6): the selected tab is brought into view, in its strip and on the page
+  const reveal = (t) => t.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  const revealLinked = () => { if (location.hash) for (const l of lists) { const t = l.querySelector(':scope > [aria-selected="true"]'); if (t && t.offsetParent) reveal(t); } };
   const hashOf = () => { const main = tabsOf(lists[0]).find((t) => t.getAttribute('aria-selected') === 'true'); const key = main.id.slice(3);
     const sub = document.querySelector(`[data-subtabs="${key}"] > [aria-selected="true"]`); return '#' + key + (sub && sub !== tabsOf(sub.parentNode)[0] ? '/' + sub.id.slice(4 + key.length) : ''); };
-  const pick = (list, t, focus) => { show(list, t, focus); history.replaceState(null, '', hashOf()); };
+  const pick = (list, t, focus) => { show(list, t, focus); reveal(t); history.replaceState(null, '', hashOf()); };
   for (const list of lists) {
     show(list, tabsOf(list)[0]);
     list.addEventListener('click', (e) => { const t = e.target.closest('[role=tab]'); if (t && t.parentNode === list) pick(list, t); });
@@ -310,10 +313,13 @@
     const [key, sub] = location.hash.slice(1).split('/');
     const t = document.getElementById('st-' + key) || tabsOf(lists[0])[0]; show(lists[0], t);
     const sl = document.querySelector(`[data-subtabs="${t.id.slice(3)}"]`);
-    if (sl) show(sl, (sub && document.getElementById(`st-${t.id.slice(3)}-${sub}`)) || tabsOf(sl)[0]);
+    const st = sl && ((sub && document.getElementById(`st-${t.id.slice(3)}-${sub}`)) || tabsOf(sl)[0]);
+    if (st) show(sl, st);
+    revealLinked();   // a #tab/sub link shows both tabs, not a strip scrolled to its start
   };
   addEventListener('hashchange', fromHash);   // an in-page link to another tab (#events, #mapping/debts) does not reload the page
   fromHash();
+  addEventListener('load', revealLinked);   // again once the fonts are in: they change the tabs' widths
   // a filter box for a long read-only list: hides rows that do not contain the text
   document.querySelectorAll('[data-filter-table]').forEach((inp) => { const tb = document.getElementById(inp.dataset.filterTable).tBodies[0];
     inp.addEventListener('input', () => { const q = inp.value.toLowerCase(); for (const tr of tb.rows) tr.hidden = !!q && !tr.textContent.toLowerCase().includes(q); }); });
@@ -325,7 +331,10 @@
     const tab = document.getElementById('st-' + f.closest('[role=tabpanel]').id.slice(3));
     const mark = (e) => { if ((e && e.target.dataset.filterTable) || dirty.has(f)) return; dirty.add(f);
       const name = tab.firstChild.textContent.trim();   // the tab's own words, before its count
-      const s = document.createElement('span'); s.className = 'unsaved'; s.textContent = ' · not saved'; tab.append(s);
+      const s = document.createElement('span'); s.className = 'unsaved'; s.textContent = ' · not saved'; s.setAttribute('aria-hidden', 'true'); tab.append(s);
+      // the tab's name stays its own words (DS-A11Y-2); "changes not saved" is its description, from a hidden line in its panel
+      const d = document.createElement('span'); d.id = tab.id + '-unsaved'; d.className = 'sr'; d.textContent = 'Changes not saved';
+      f.closest('[role=tabpanel]').append(d); tab.setAttribute('aria-describedby', d.id);
       const say = document.getElementById('rowstatus'); if (say) { say.className = 'rowstatus'; say.textContent = `${name}: changes not saved yet.`; } };
     if (f.hasAttribute('data-unsaved')) mark();
     f.addEventListener('input', mark); f.addEventListener('change', mark);
