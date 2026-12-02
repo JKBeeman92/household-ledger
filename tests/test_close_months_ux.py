@@ -148,3 +148,27 @@ def test_the_filter_keeps_a_months_rows_together_so_its_delete_stays_in_view():
         [[False, False, False, False], "Showing 2 of 4 files."],
         [[True, True, True, True], "No file matches “zzz”."],
     ]
+
+
+def test_the_unmapped_items_head_says_budget_months(client, reset_db):
+    """The one concept keeps one name on the page (DS-WORD-3): the unmapped table shows a first … last range of budget months."""
+    upload_files(client, GOLDEN / "exports")
+    from app import db
+    with db.pool.connection() as conn:
+        conn.execute("DELETE FROM item_mapping WHERE item='Electric'"); conn.commit()
+    client.post("/rebuild")
+    h = heads(client.get("/upload").text, "Unmapped items")
+    assert h[1] == '<th scope="col">Budget months</th>' and '<th scope="col">Months</th>' not in h
+
+
+def test_one_balances_month_leaves_no_empty_paragraph(client, reset_db, tmp_path):
+    """The Earlier months line is drawn only when there are earlier months, so no empty muted paragraph is left behind."""
+    for f in (GOLDEN / "exports").glob("c0ffee-01-2025-*.csv"):
+        shutil.copy(f, tmp_path / f.name)
+    upload_files(client, tmp_path)   # one budget month
+    from app import db
+    with db.pool.connection() as conn:
+        conn.execute("INSERT INTO accounts (name, kind) VALUES ('Checking', 'asset')"); conn.commit()
+    page = client.get("/upload").text
+    i = page.index('id="balances"')
+    assert "Earlier months" not in page[i:] and not re.search(r'<p class="muted">\s*</p>', page[i:page.index("</form>", i)])

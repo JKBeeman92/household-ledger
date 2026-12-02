@@ -39,7 +39,7 @@
     {% if mf %}<p class="err" id="map-err" role="alert">Not saved: {{ mf.error }} Nothing else changed.</p>{% endif %}
     <datalist id="map-categories">{% for c in findings.categories %}<option value="{{ c }}">{% endfor %}</datalist>
     <details {% if un|length <= 8 or mf %}open{% endif %}><summary>Show the {{ un|length }} item{{ '' if un|length == 1 else 's' }}</summary>
-    <div class="tablewrap" role="region" tabindex="0" aria-label="Unmapped items"><table class="plain" data-list="unbounded"><thead><tr><th scope="col">Item</th><th scope="col">Months</th><th scope="col" class="num">Rows</th><th scope="col">Canonical item</th><th scope="col">Category</th><th scope="col">Flow</th></tr></thead><tbody>
+    <div class="tablewrap" role="region" tabindex="0" aria-label="Unmapped items"><table class="plain" data-list="unbounded"><thead><tr><th scope="col">Item</th><th scope="col">Budget months</th><th scope="col" class="num">Rows</th><th scope="col">Canonical item</th><th scope="col">Category</th><th scope="col">Flow</th></tr></thead><tbody>
     {% for u in un %}{% set t = typed.get(u['item']) %}{% set inv = mf and u['item'] in mf.bad %}<tr>
       <td>{{ u.item }}<input type="hidden" name="item" value="{{ u['item'] }}"><div class="muted">{{ u.group }}</div>{% if inv %}<div class="err" id="map-err-{{ loop.index }}">This row: check its category and flow.</div>{% endif %}</td>
       <td class="mono">{{ u.months[0]|month_short }}{% if u.months|length > 1 %} … {{ u.months[-1]|month_short }}{% endif %}</td>
