@@ -55,7 +55,7 @@ def confirm_goal(key: str, request: Request, background: BackgroundTasks, value:
     if not changed:
         flash(request, f"{g['label']}: confirmed unchanged.")
     elif busy:
-        flash(request, f"{g['label']}: updated to {new.normalize():f}. A rebuild is already running; press Rebuild when it finishes to refresh the dashboard.", "bad")
+        flash(request, f"{g['label']}: updated to {new.normalize():f}. A rebuild is already running; press Rebuild when it finishes to refresh the dashboard.", "warn")
     else:
         flash(request, f"{g['label']}: updated to {new.normalize():f}. Rebuilding in the background.")
         background.add_task(run_background)

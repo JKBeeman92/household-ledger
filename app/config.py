@@ -1,6 +1,7 @@
 """Settings from the environment. Every value has a safe default except the ones that must be secret."""
 from __future__ import annotations
 import os
+import re
 from dataclasses import dataclass, field
 from urllib.parse import urlparse
 
@@ -49,6 +50,8 @@ class Settings:
     # peers whose X-Forwarded-For/-Proto are believed (#111: applied inside the app, so the access log can show the peer too).
     # uvicorn's own default; the image sets "*" (Dockerfile), and README "Finding the value for FORWARDED_ALLOW_IPS" says what to narrow it to
     forwarded_allow_ips: str = os.environ.get("FORWARDED_ALLOW_IPS", "127.0.0.1,::1")
+    # where Suggest a feature (/suggest, #256) opens a prefilled issue: owner/name on GitHub; empty hides the page and its links
+    feedback_repo: str = os.environ.get("FEEDBACK_REPO", "JKBeeman92/household-ledger").strip()
 
     @property
     def editors(self) -> tuple[str, ...]:
@@ -60,6 +63,8 @@ class Settings:
         for name in ("csp_style_src", "csp_font_src", "csp_img_src"):
             if any(c in getattr(self, name) for c in ";,\r\n"):
                 problems.append(f"{name.upper()} must be space-separated sources (no ';' or ',')")
+        if self.feedback_repo and not re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?/[A-Za-z0-9._-]+", self.feedback_repo):
+            problems.append("FEEDBACK_REPO must be a GitHub repository as owner/name (or empty to hide Suggest a feature)")
         if self.max_upload_mb < 1:
             problems.append("MAX_UPLOAD_MB must be at least 1")
         if self.auth_disabled:
