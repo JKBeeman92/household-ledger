@@ -44,7 +44,8 @@
 @keyframes bl-sway { 0%, 100% { transform: none; } 25% { transform: rotate(-3deg); } 75% { transform: rotate(3deg); } }
 /* the bar is 40% of its host: it ends flush with the host's right edge (150%), so it never widens the page while it sweeps */
 @keyframes bl-sweep { from { transform: translateX(-100%); opacity: 0; } 20%, 80% { opacity: 1; } to { transform: translateX(150%); opacity: 0; } }
-@keyframes app-nudge { 0%, 100% { transform: none; } 25% { transform: translateX(calc(-1 * var(--rise))); } 75% { transform: translateX(var(--rise)); } }
+/* the rebuild banner's arrival: it rises in and nudges once in one set, so the whole of it fits in --t-slow (DS-MOTION-1) */
+@keyframes app-nudge { 0% { opacity: 0; transform: translateY(var(--rise)); } 40% { opacity: 1; transform: none; } 60% { transform: translateX(calc(-1 * var(--rise))); } 80% { transform: translateX(var(--rise)); } 100% { transform: none; } }
 /* a step in a sequence: dashboard.html sets --i on a chart's bars (at most 6); it never passes down to what is inside */
 @property --i { syntax: "<integer>"; inherits: false; initial-value: 0; }
 /* calm and lively: panels, settings tabs, notes and tips rise in; a disclosure's chevron turns; hover feedback fades */
@@ -115,8 +116,8 @@
    it in still). The review's wait has no stamp, so the bar runs under its waiting line while the form is busy */
 :root:not([data-motion="still"]) :is(#build-panel[data-state="running"] .status-chip, #review-job:is([data-state="queued"], [data-state="running"]) .status-chip, form[aria-busy="true"] #gen-wait) { position: relative; }
 :root:not([data-motion="still"]) :is(#build-panel[data-state="running"] .status-chip, #review-job:is([data-state="queued"], [data-state="running"]) .status-chip, form[aria-busy="true"] #gen-wait)::after { content: ""; position: absolute; left: 0; top: calc(100% + 2px); width: 40%; height: 2px; background: currentColor; opacity: 0; pointer-events: none; animation: var(--ambient-busy) var(--t-busy) var(--ease-ambient) infinite; }
-/* the rebuild banner, shown by a save on this page (settings.js marks it .nudge), rises in and then nudges once (lively) */
-:root[data-motion="lively"] #rebuild-banner.nudge:not([hidden]) { animation: app-in var(--t) var(--ease) backwards, app-nudge var(--t-slow) var(--ease) var(--t); }
+/* the rebuild banner, shown by a save on this page (settings.js marks it .nudge), rises in and nudges once, all within --t-slow (lively) */
+:root[data-motion="lively"] #rebuild-banner.nudge:not([hidden]) { animation: app-nudge var(--t-slow) var(--ease) backwards; }
 :root { color-scheme: dark; }
 :root[data-theme="light"] { color-scheme: light; }
 

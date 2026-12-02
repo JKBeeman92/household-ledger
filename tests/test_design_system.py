@@ -686,14 +686,17 @@ def test_ambient_motion_runs_only_where_ds_motion_3_says():
                                         'form[aria-busy="true"] #gen-wait')), s
     assert any(s.endswith(":is(.login .card .mark, .hl .masthead .mark)") for s, v in ambient)
     frames = dict(re.findall(r"@keyframes\s+([\w-]+)\s*\{((?:[^{}]*\{[^{}]*\})*)\s*\}", css))
-    for name in ("bl-drift", "bl-sway", "app-nudge"):
+    for name in ("bl-drift", "bl-sway"):
         assert re.match(r"\s*0%, 100% \{ transform: none; \}", frames[name]), name
     assert "bl-sweep" in frames
     login_html = (WEB / "templates" / "login.html").read_text(encoding="utf-8")
     assert '<img class="mark mark-day" src="/brand/mark.svg"' in login_html and '<img class="mark mark-night" src="/brand/mark-dark.svg"' in login_html
     # the rebuild banner nudges when a save on this page shows it, not on every page it is already on
     assert 'b.classList.add("nudge"); b.hidden = false;' in (WEB / "static" / "settings.js").read_text(encoding="utf-8")
-    assert re.search(r':root\[data-motion="lively"\] #rebuild-banner\.nudge:not\(\[hidden\]\) \{ animation: app-in [^;]*, app-nudge ', css)
+    # one animation, no delay, no longer than --t-slow: the rise and the nudge are one keyframe set (DS-MOTION-1)
+    assert ':root[data-motion="lively"] #rebuild-banner.nudge:not([hidden]) { animation: app-nudge var(--t-slow) var(--ease) backwards; }' in css
+    assert re.match(r"\s*0% \{ opacity: 0; transform: translateY\(var\(--rise\)\); \}", frames["app-nudge"])
+    assert frames["app-nudge"].rstrip().endswith("100% { transform: none; }")
 
 
 _BUSY_PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8">
