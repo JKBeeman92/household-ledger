@@ -9,7 +9,7 @@ from jinja2 import pass_context
 from pipeline.run_pipeline import build_running
 from fastapi.templating import Jinja2Templates
 
-from . import brand_kit, db, formatting
+from . import brand_kit, db, feedback, formatting, review_providers
 from .csrf import csrf_field
 from .security import csp_nonce
 
@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parent
 templates = Jinja2Templates(directory=ROOT / "web" / "templates")
 templates.env.globals["csrf_field"] = csrf_field   # every POST form calls this; renders the hidden token input (app/csrf.py)
 templates.env.globals["glyph"] = brand_kit.glyph         # {{ glyph("check-in") }}: a decorative glyph beside its label (docs/DESIGN.md)
+templates.env.globals["feedback_repo"] = lambda: feedback.repo()   # empty hides Suggest a feature's links (#256)
 templates.env.globals["csp_nonce"] = csp_nonce     # every inline <script> carries nonce="{{ csp_nonce(request) }}" (app/security.py)
 
 
@@ -42,6 +43,7 @@ def _register_formatters(env) -> None:
     env.filters["month"] = loc(formatting.month)
     env.filters["month_short"] = loc(formatting.month_short)
     env.filters["month_name"] = loc(formatting.month_name)
+    env.filters["model"] = review_providers.display_of   # {{ r.model|model }}: a stored review's writer, as on the provider page (DS-WORD-3)
 
 
 _register_formatters(templates.env)
@@ -57,7 +59,14 @@ def _decision_text(ctx, d) -> str:
 templates.env.globals["auto_text"] = pass_context(_decision_text)
 
 
+# a flash's colour is never its only verdict (DS-COLOR-4): base.html stamps this word before the text (DS-FLASH-2)
+FLASH_WORDS = {"ok": "Done", "warn": "Check", "bad": "Not done"}
+templates.env.globals["flash_words"] = FLASH_WORDS
+
+
 def flash(request: Request, text: str, kind: str = "ok"):
+    """Show `text` at the top of the next page. `kind` is "ok" when it happened, "warn" when it happened but something needs a
+    look (a rebuild already running, a value saved with a caveat), "bad" when it did not happen."""
     # reassign rather than append in place: the session only persists when a key is set, so a flash added to a pending list would be lost
     request.session["flashes"] = [*request.session.get("flashes", []), {"text": text, "kind": kind}]
 
