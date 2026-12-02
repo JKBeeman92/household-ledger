@@ -125,5 +125,5 @@ def test_pages_label_stored_times_utc_one_way(client, reset_db):
     assert "<th>Created (UTC)</th><th>Last used (UTC)</th>" in tokens and ">2 Nov 2026, 04:30</time>" in tokens
     assert "Times are UTC" not in tokens   # said once, in the column head, not again in a footnote
     assert "<th>When (UTC)</th>" in hooks and ">2 Nov 2026, 04:30</time>" in hooks
-    assert "<th>Took</th>" in hooks and "<th>Time</th>" not in hooks and "123 ms" in hooks   # a duration is not a time
+    assert ">Took</th>" in hooks and ">Time</th>" not in hooks and "123 ms" in hooks   # a duration is not a time
     assert "last changed 2 Nov 2026, 04:30 UTC" in sources   # in a sentence, the time names its zone itself
