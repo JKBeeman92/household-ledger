@@ -128,6 +128,8 @@ strong text use `--weight-strong`, not a typed weight. The wordmark, the current
   a slot every row keeps, explained once under the table, so it never pushes one row's digits out of line.
 - **DS-TYPE-4** Running text is no wider than 75 characters.
 - **DS-TYPE-5** The shipped kit serves its own font files. The app calls no outside host for type.
+- **DS-TYPE-6** A titled section inside a check-in step is a heading, `h2.sub` (a step's title is its summary, not a heading),
+  never a strong paragraph: every one is in a screen reader's list of headings, and they all look alike.
 
 ### Space, shape, motion
 

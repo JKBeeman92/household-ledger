@@ -333,6 +333,18 @@ def test_decision_verdicts_are_a_named_group_and_each_button_says_which_decision
     assert [n.attrs.get("aria-label") for n in nxt.walk() if (n.attrs.get("id") or "").startswith("dec-remove-")] == ["Remove this decision: Second breakfast once a week"]
 
 
+def test_every_titled_section_inside_a_check_in_step_is_an_h2_heading(pages):
+    """DS-TYPE-6: a section inside a step (By person, Planned purchases, the pace, When the debts are gone, For the next month) is
+    an h2.sub, so a screen reader's heading list finds every one; none is a strong paragraph, and none skips to h3."""
+    seen = set()
+    for name in ("month", "month-errors", "quarter", "year"):
+        html = pages[name]
+        assert 'class="step-sub"' not in html and '<h3 class="sub"' not in html, name
+        seen |= set(re.findall(r'<h2 class="sub"[^>]*>([^<]+)</h2>', html))
+    assert {"By person", "When the debts are gone", "Where the current pace leads"} <= seen, seen
+    assert any(t.startswith("For ") for t in seen), seen
+
+
 def test_balances_on_close_a_month_has_no_a11y_problems(pages):
     assert a11y_problems(pages["close"], scope="balances") == []
     assert a11y_problems(pages["close"]) == []
