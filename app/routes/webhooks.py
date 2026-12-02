@@ -26,9 +26,12 @@ def webhooks_save(request: Request, url: str = Form(""), secret: str = Form(""),
         secret = secret or cur["secret"]   # blank keeps the stored secret
         if url and (why := hooks.check_url(url)):
             flash(request, "Not saved: see the URL below.", "bad")
-            request.session["hook_form"] = {"url": url, "error": f"{why[:1].upper()}{why[1:]}."}   # kept, with the error under it (DS-FORM-1)
-        elif enabled and not (url and secret):
-            flash(request, "Not saved: enabling hooks needs a URL and a shared secret.", "bad")
+            request.session["hook_form"] = {"url": url, "enabled": bool(enabled), "field": "url", "error": f"{why[:1].upper()}{why[1:]}."}   # kept, with the error under it (DS-FORM-1)
+        elif enabled and not (url and secret):   # what was typed is kept, and the error sits under the field that is missing (DS-FORM-1)
+            field = "url" if not url else "secret"
+            flash(request, f"Not saved: see the {'URL' if field == 'url' else 'shared secret'} below.", "bad")
+            request.session["hook_form"] = {"url": url, "enabled": True, "field": field,
+                                            "error": f"Sending events needs a {'URL' if field == 'url' else 'shared secret'}. Type one, or untick Send events to save without it."}
         else:
             db.put_setting(conn, hooks.SETTING, {"url": url, "secret": secret if url else "", "enabled": bool(enabled and url)}); conn.commit()
             flash(request, f"Saved the webhook to {hooks.host(url)}." if url else "Webhook removed.")

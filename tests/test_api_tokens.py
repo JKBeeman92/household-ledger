@@ -226,10 +226,11 @@ def test_empty_list_says_what_will_appear_and_a_reload_mints_nothing(client, res
     page = client.get("/settings/tokens").text
     assert "No tokens yet. Each token you create is listed here" in page and '<a class="btn" href="#tokname">Name a token</a>' in page
     assert 'id="tokname"' in page
+    assert 'aria-describedby="tokscope-h"' in page and 'id="tokscope-h"><code>read</code> lets a script see the ledger' in page   # the scope is explained where it is chosen
     assert '<p><a class="back" href="/settings">Back to Settings</a></p>' in page   # its own line, not the end of the intro
     r, _ = create(client, "Hobbiton script")
     assert "history.replaceState(null, '', '/settings/tokens')" in r.text   # a reload of the shown-once page is a GET
     assert "No tokens yet" not in client.get("/settings/tokens").text
     tid = sql("SELECT id FROM api_tokens")[0]["id"]
     r = client.post(f"/settings/tokens/{tid}/revoke", follow_redirects=True)
-    assert "Revoked Hobbiton script. Anything using it can no longer reach the ledger." in r.text and "401" not in r.text.split("</h1>")[0]
+    assert "Revoked Hobbiton script. Anything using it stops working; create a new token to replace it." in r.text and "401" not in r.text.split("</h1>")[0]

@@ -72,5 +72,5 @@ def token_revoke(request: Request, token_id: int, user=Depends(auth.require_edit
         name = revoke(conn, token_id, user["email"])
     if not name:
         raise HTTPException(404, "No such token")
-    flash(request, f"Revoked {name}. Anything using it can no longer reach the ledger.")
+    flash(request, f"Revoked {name}. Anything using it stops working; create a new token to replace it.")
     return RedirectResponse("/settings/tokens", status_code=303)

@@ -60,7 +60,17 @@ def test_save_validates_and_blank_secret_keeps_the_stored_one(client, reset_db):
         assert "Not saved" in client.get("/webhooks").text, bad
         assert not sql("SELECT 1 FROM settings WHERE key='webhook'")
     configure(client, secret="")   # enabling needs a secret
-    assert "needs a URL and a shared secret" in client.get("/webhooks").text and not sql("SELECT 1 FROM settings WHERE key='webhook'")
+    assert not sql("SELECT 1 FROM settings WHERE key='webhook'")
+    page = client.get("/webhooks").text   # DS-FORM-1: the typed URL is kept and the error sits under Shared secret, not only in a flash
+    assert "Not saved: see the shared secret below." in page and URL in page.replace("&amp;", "&")
+    assert 'id="hooksecret" ' in page and 'aria-invalid="true" aria-describedby="hooksecret-err hooksecret-h"' in page
+    assert '<span class="err" id="hooksecret-err" role="alert">Sending events needs a shared secret. Type one, or untick Send events' in page
+    assert 'id="hookurl-err"' not in page and 'name="enabled" value="1" checked' in page
+    configure(client, url="", secret=SECRET)   # enabling with no URL marks the URL field
+    page = client.get("/webhooks").text
+    assert "Not saved: see the URL below." in page and 'aria-invalid="true" aria-describedby="hookurl-err"' in page
+    assert "Sending events needs a URL." in page and 'id="hooksecret-err"' not in page
+    assert not sql("SELECT 1 FROM settings WHERE key='webhook'")
     configure(client)
     configure(client, url="http://homeassistant.lan:8123/api/webhook/x", secret="", enabled="")
     cfg = sql("SELECT value FROM settings WHERE key='webhook'")[0]["value"]
@@ -85,6 +95,7 @@ def test_test_event_is_signed_with_a_timestamp_and_logged(client, reset_db, stub
     assert row["ok"] and row["http_status"] == 200 and row["event"] == "test" and row["target"] == "https://ntfy.bagend.lan" and "second-breakfast" not in json.dumps(row, default=str)
     page = client.get("/webhooks").text
     assert "Delivered" in page and "ntfy.bagend.lan" in page
+    assert '<th class="num">Time</th>' in page and '<td class="num mono">' in page   # durations right-aligned and tabular (DS-TABLE-1)
 
 
 def test_build_completed_after_a_successful_rebuild(client, reset_db, stub):
