@@ -136,8 +136,11 @@ strong text use `--weight-strong`, not a typed weight. The wordmark, the current
 Spacing `--space-1 2 3 4 6 8 12 16` (4 to 64 px). Radius `--radius-sm md lg full`. Breakpoints: phone at 600 px, small at 820 px.
 
 Motion `--dur-fast` 120 ms, `--dur` 220 ms, `--dur-slow` 300 ms, `--ease`, `--ease-exit`, scaled by `--motion-scale` (1);
-sequences step by `--stagger` (40 ms), entrances travel `--rise` (4 px). Hover: `--dur-hover` (`--dur-fast`), `--hover-dim` (.45,
-the opacity of a chart's other marks while one is inspected). A kit written before these gets the fallbacks at the top of `app.css`.
+sequences step by `--stagger` (40 ms), entrances travel `--rise` (4 px). Hover and press: `--dur-hover` (`--dur-fast`),
+`--hover-lift` (0 px; Bearings 1 px, how far a button rises under the pointer), `--press-scale` (.98, `1` turns the press off),
+`--hover-tint` (6%, the ink mixed into a hovered tab, row or summary), `--hover-glow` (`none`, a shadow that fades in on a layer
+of its own), `--hover-dim` (.45, the opacity of a chart's other marks while one is inspected). A kit written before these gets the
+fallbacks at the top of `app.css`.
 A kit sets how motion looks (the tokens); the app sets where motion happens, and the viewer sets how much.
 
 - **DS-SPACE-1** Gaps and padding come from the spacing scale. A page spaces itself with the classes in `app.css` built from it (`.mt-3`, `.mb-2`, `.measure`, `.page-title`), never an inline `style`; only a custom property that carries data (`style="--edge: var(--success)"`) may be set inline. Buttons and links set side by side sit in a row that spaces them from the scale and keeps the gap when it wraps (`.linkrow`), never apart by a bare space.
@@ -150,8 +153,13 @@ A kit sets how motion looks (the tokens); the app sets where motion happens, and
   Under `still` nothing animates or transitions. `calm` keeps feedback and entrances but has no loops, lifts, staggers or
   per-mark chart motion. No kit and no `custom.css` can make anything move under `still`. The switch is in the header of every
   page and in a corner of the sign-in card; it cycles Lively, Calm, Still and keeps the choice in this browser.
+- **DS-MOTION-4** Hover is decoration. Every hover effect also answers `:focus-visible` (a row: `:focus-within`), so the
+  keyboard sees what the pointer sees; a chart's marks are the one exception, because the keyboard reads their figures in the
+  table after the chart (DS-CHART-5). Only something that acts lifts or presses, and a lift needs `(hover: hover)`, so a touch
+  screen never keeps one. What hover or focus reveals (a chart's tip, a definition) rises in, stays while the pointer is over it,
+  fades out, and Esc dismisses it. The focus ring appears at once and never animates. An edit grid's row is tinted at once.
 - **DS-MOTION-5** Durations, delays, distances and easing come from the tokens, in CSS and in script. A per-item delay is `--i`
-  times `--stagger`. Only transform and opacity travel; a control's or a row's colours may fade as feedback, and a chart's
+  times `--stagger`. Only transform and opacity travel; a control's or a row's colours and a link's underline may fade as feedback, and a chart's
   entrance may wipe once with `clip-path`. Nothing animates `filter`, `box-shadow` (a glow fades in on its own layer) or a size.
   A table row never has an entrance.
 - **DS-MOTION-6** A redraw is not an arrival. A chart plays its entrance on its first draw with data and when its data changes,
@@ -317,7 +325,7 @@ out falls back. Ids: `dashboard check-in close-month reviews settings day night 
 
 ## 6. Accessibility
 
-WCAG 2.1 AA is the floor (DS-COLOR-3, DS-COLOR-4, DS-FOCUS-1, DS-LAYOUT-2, DS-GLYPH-2, DS-CHART-5, DS-MOTION-1, DS-MOTION-2), and:
+WCAG 2.1 AA is the floor (DS-COLOR-3, DS-COLOR-4, DS-FOCUS-1, DS-LAYOUT-2, DS-GLYPH-2, DS-CHART-5, DS-MOTION-1, DS-MOTION-2, DS-MOTION-4), and:
 
 - **DS-A11Y-1** Everything works from the keyboard, in an order that follows the page.
 - **DS-A11Y-2** Every control has a name that says what it does, without its neighbours.

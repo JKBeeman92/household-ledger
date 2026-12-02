@@ -37,6 +37,7 @@
   --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-6: 24px; --space-8: 32px; --space-12: 48px; --space-16: 64px;
   --radius-sm: 2px; --radius-md: 2px; --radius-lg: 4px; --radius-full: 999px;
   --dur-fast: 120ms; --dur: 220ms; --dur-slow: 300ms; --ease: cubic-bezier(.2, .7, .2, 1);
+  --hover-lift: 1px; --press-scale: .98; --hover-tint: 6%; --hover-glow: none;   /* a button rises a hair, a press sinks, no glow */
   --glyph-weight: 1.7;
 }
 :root[data-theme="light"] {   /* day */

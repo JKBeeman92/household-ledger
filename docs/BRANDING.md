@@ -36,7 +36,7 @@ Charts: `--series-1 … --series-8` (categorical order used by every chart), `--
 Sign-in: `--login-backdrop` (an `url()`), `--login-overlay` (a gradient laid over it)
 Type: `--font-display --font-sans --font-mono`, `--text-caption --text-small --text-body --text-heading --text-title --text-display`, `--weight-heading --weight-strong --tracking-caps`
 Rhythm, shape, motion: `--space-1 2 3 4 6 8 12 16`, `--radius-sm md lg full`, `--shadow-sm md glow`, `--dur-fast --dur --dur-slow --ease --ease-exit --motion-scale --stagger --rise` (`--motion-scale: 0` makes the whole kit still; `--rise: 0px` makes entrances fade only)
-Hover: `--dur-hover` (hover and colour feedback), `--hover-dim` (the opacity of a chart's other marks while one is inspected)
+Hover and press: `--dur-hover` (hover and colour feedback), `--hover-lift` (how far a button rises under the pointer, in lively only; `0px` keeps it still), `--press-scale` (a pressed control's scale; `1` turns the press off), `--hover-tint` (the share of ink mixed into a hovered tab, row or summary; keep it at 12% or less so text keeps its contrast), `--hover-glow` (a `box-shadow` that fades in round a hovered button or header tab, on a layer of its own; `none` for no glow, `var(--shadow-glow)` to reuse the kit's glow), `--hover-dim` (the opacity of a chart's other marks while one is inspected)
 Page and glyphs: `--graticule` (the page's grid; `transparent` for plain paper), `--glyph-weight`
 
 The type, motion (all of it), `--graticule` and `--glyph-weight` tokens have defaults in `app.css`, so a kit written before them still works.

@@ -316,14 +316,21 @@ def test_motion_defaults_match_design_md():
     fallback = dict(re.findall(r"--([\w-]+):\s*([^;]+);", re.search(r":where\(:root\)\s*\{([^}]*)\}", css).group(1)))
     design = (ROOT / "docs" / "DESIGN.md").read_text(encoding="utf-8")
     para = design[design.index("Motion `--dur-fast`"):].split("\n\n", 1)[0]
-    documented = {k: n + (u or "") for k, n, u in re.findall(r"`--([\w-]+)`\s*\(?(\.?\d[\d.]*)\s*(ms|px)?", para)}
-    assert set(documented) == {"dur-fast", "dur", "dur-slow", "motion-scale", "stagger", "rise", "hover-dim"}, documented
+    documented = {k: n + (u or "") for k, n, u in re.findall(r"`--([\w-]+)`\s*\(?(\.?\d[\d.]*)\s*(ms|px|%)?", para)}
+    assert set(documented) == {"dur-fast", "dur", "dur-slow", "motion-scale", "stagger", "rise", "hover-dim",
+                               "hover-lift", "press-scale", "hover-tint"}, documented
     assert all(fallback[k] == v for k, v in documented.items()), (documented, fallback)
     assert fallback["dur-hover"] == "var(--dur-fast)" and "`--dur-hover` (`--dur-fast`)" in para
+    assert fallback["hover-glow"] == "none" and "`--hover-glow` (`none`" in para
+    # the shipped kit writes the hover values out, so it documents them; a lift of a hair, which a kit written before it does without
+    bearings = dict(re.findall(r"--([\w-]+):\s*([^;]+);", (KITS["bearings"] / "theme.css").read_text(encoding="utf-8")))
+    assert {k: bearings.get(k) for k in ("hover-lift", "press-scale", "hover-tint", "hover-glow")} == \
+        {"hover-lift": "1px", "press-scale": ".98", "hover-tint": "6%", "hover-glow": "none"}
+    assert "Bearings 1 px" in para
     for name in ("ease", "ease-exit"):
         assert f"`--{name}`" in para and name in fallback
     branding = (ROOT / "docs" / "BRANDING.md").read_text(encoding="utf-8")
-    assert all(f"--{k}" in branding for k in (*documented, "dur-hover", "ease-exit"))
+    assert all(f"--{k}" in branding for k in (*documented, "dur-hover", "ease-exit", "hover-glow"))
 
 
 def test_head_scripts_set_data_motion():
@@ -505,10 +512,10 @@ def test_hover_dims_only_while_a_mark_is_the_target():
     on a touch screen, where :hover sticks after a tap (DS-MOTION-1: hover feedback shows what will answer the pointer)."""
     css = re.sub(r"/\*.*?\*/", "", (WEB / "static" / "app.css").read_text(encoding="utf-8"), flags=re.S)
     assert not re.search(r"svg:hover\s+(?:rect|path)", css), "a dim keyed on the whole svg lights no mark over a row gap"
-    block = re.search(r"@media\s*\(hover:\s*hover\)\s*\{((?:[^{}]*\{[^{}]*\})*)\s*\}", css)
-    assert block, "the dim sits inside @media (hover: hover)"
-    assert "svg:has(rect.b:hover) rect.b:not(:hover)" in block.group(1)
-    assert "svg:has(path.ring:hover) path.ring:not(:hover)" in block.group(1)
+    blocks = "".join(re.findall(r"@media\s*\(hover:\s*hover\)\s*\{((?:[^{}]*\{[^{}]*\})*)\s*\}", css))   # each (hover: hover) block
+    assert blocks, "the dim sits inside @media (hover: hover)"
+    assert "svg:has(rect.b:hover) rect.b:not(:hover)" in blocks
+    assert "svg:has(path.ring:hover) path.ring:not(:hover)" in blocks
 
 
 def test_edit_row_answers_fast_and_saved_sticky_cell_stays_opaque():
@@ -517,3 +524,124 @@ def test_edit_row_answers_fast_and_saved_sticky_cell_stays_opaque():
     css = re.sub(r"/\*.*?\*/", "", (WEB / "static" / "app.css").read_text(encoding="utf-8"), flags=re.S)
     assert re.search(r"table\.edit tbody :is\(tr\.saved, tr\.editing\) td\s*\{\s*transition-duration:\s*var\(--t-fast\);\s*transition-timing-function:\s*var\(--ease\)", css)
     assert re.search(r"table\.edit tr\.saved td\.acts\s*\{\s*background:\s*color-mix\(in srgb, var\(--success\) 14%, var\(--surface-200\)\)", css)
+
+
+def _css_blocks(css):
+    """(media, selector, declarations) for every rule, with the @media it sits in ('' for none); comments stripped."""
+    css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+    out, stack, buf = [], [], ""
+    for ch in css:
+        if ch == "{":
+            stack.append(buf.strip()); buf = ""
+        elif ch == "}":
+            if stack and not stack[-1].startswith("@"):
+                out.append((" ".join(m for m in stack[:-1] if m.startswith("@media")), stack[-1], buf.strip()))
+            stack.pop(); buf = ""
+        else:
+            buf += ch
+    return out
+
+
+# hover effects that answer no focus, each with its reason (DS-MOTION-4)
+_HOVER_ONLY = {
+    ".hl .chart svg:has(rect.b:hover) rect.b:not(:hover)": "a chart's marks are not in the tab order; its figures table is the keyboard's way (DS-CHART-5)",
+    ".hl .chart.radar svg:has(path.ring:hover) path.ring:not(:hover)": "as above: the radar's rings",
+    ".hl .chart svg rect.b:hover": "as above: the bar under the pointer",
+    ".hl .chart.radar svg path.ring:hover": "as above: the ring under the pointer",
+}
+
+
+def test_hover_has_focus_parity_and_lifts_only_where_a_pointer_hovers():
+    """DS-MOTION-4: every hover effect also answers the keyboard (:focus-visible, a row :focus-within), but for the allow-listed
+    chart marks; a :hover that moves something (a lift, a tab's rule, a chevron's nudge) sits inside @media (hover: hover), so a
+    touch screen never keeps it; the lift is lively's alone, and the focus ring never animates."""
+    css = (WEB / "static" / "app.css").read_text(encoding="utf-8")
+    blocks = _css_blocks(css)
+    seen = set()
+    for media, sel, decls in blocks:
+        for part in _top_level(sel):
+            if ":hover" not in part:
+                continue
+            if part in _HOVER_ONLY:
+                seen.add(part); continue
+            assert re.search(r":focus-(?:visible|within)", part), f"a hover with no focus twin: {part}"
+            if re.search(r"(?:^|;)\s*transform\s*:", decls):
+                assert "(hover: hover)" in media, f"a hover that moves, outside @media (hover: hover): {part}"
+    assert seen == set(_HOVER_ONLY), f"allow-listed hover rules that no longer exist: {set(_HOVER_ONLY) - seen}"
+    lifts = [(m, s) for m, s, d in blocks if "var(--hover-lift)" in d]
+    assert lifts and all("(hover: hover)" in m and s.startswith(':root[data-motion="lively"]') for m, s in lifts), lifts
+    presses = [s for m, s, d in blocks if "var(--press-scale)" in d]
+    assert presses and all(":active" in s and s.startswith(':root:not([data-motion="still"])') and ":not(:disabled" in s for s in presses), presses
+    # a glow is a box-shadow on its own layer, shown by opacity; nothing transitions the outline (the focus ring) or 'all'
+    assert any("box-shadow: var(--hover-glow)" in d and s.endswith("::after") for m, s, d in blocks)
+    for s, p, v in _motion_decls(css):
+        if p in ("transition", "transition-property"):
+            assert not re.search(r"(?:^|,)\s*(?:all|outline[\w-]*)\b", v), f"{s}: {v}"
+    # the hover tint is the token everywhere, never a typed share of ink
+    assert not re.search(r"color-mix\(in srgb, var\(--ink\) \d+%, transparent\)\s*;\s*\}", "".join(d + "}" for m, s, d in blocks if ":hover" in s))
+    assert css.count("var(--hover-tint)") >= 6
+
+
+def test_an_edit_grid_row_answers_a_hover_at_once():
+    """DS-MOTION-4: a hovered edit-grid row is tinted on the row, so its cells' slow saved-tint fade never runs on a hover (hundreds of
+    rows); the tables that read (the dashboard's, table.plain) fade the tint over --dur-hover."""
+    css = re.sub(r"/\*.*?\*/", "", (WEB / "static" / "app.css").read_text(encoding="utf-8"), flags=re.S)
+    assert re.search(r"(?m)^table\.edit tbody tr:is\(:hover, :focus-within\) \{ background:", css)
+    assert not re.search(r"table\.edit tbody tr:[^{]*:hover[^{]*\btd\b", css)
+    assert ".hl tbody tr:is(:hover, :focus-within) td" in css and "table.plain:not(.edit) tbody tr:is(:hover, :focus-within) > *" in css
+
+
+def test_tips_and_popovers_fade_out_stay_while_hovered_and_esc_closes_them():
+    """DS-MOTION-4 (WCAG 1.4.13): a chart's tip and a definition rise in and fade out (display waits for the fade where the browser
+    can); a marker's tip and the definition popover can be hovered; Esc closes both, wherever focus is."""
+    css = re.sub(r"/\*.*?\*/", "", (WEB / "static" / "app.css").read_text(encoding="utf-8"), flags=re.S)
+    assert ':root:not([data-motion="still"]) :is(.hl .tip, .dfn-pop) { transition: opacity var(--t-fast) var(--ease-exit), display var(--t-fast) allow-discrete; }' in css
+    assert ":is(.hl .tip, .dfn-pop)[hidden] { opacity: 0; }" in css
+    assert re.search(r"\.hl \.tip:has\(\.tip-ev\) \{[^}]*pointer-events: auto", css)
+    a11y = (WEB / "static" / "a11y.js").read_text(encoding="utf-8")
+    esc = re.search(r"document\.addEventListener\('keydown', \(e\) => \{\s*if \(e\.key !== 'Escape'\) return;(.*?)\n  \}\);", a11y, re.S)
+    assert esc and "hide();" in esc.group(1) and "querySelectorAll('.tip:not([hidden])')" in esc.group(1) and "t.hidden = true" in esc.group(1)
+    assert "pop.contains(to)" in a11y and "pop.addEventListener('pointerleave'" in a11y
+    dash = (WEB / "templates" / "dashboard.html").read_text(encoding="utf-8")
+    assert "!t.el.contains(pe.relatedTarget)" in dash and "el.onpointerleave" in dash
+
+
+def _feedback_page() -> str:
+    """A page with one of each control the feedback rules name, a dashboard's definition and a chart's tip, on the app's own CSS and a11y.js."""
+    return """<!doctype html><html lang="en" data-theme="dark"><head><meta charset="utf-8">
+<script>try { var m = localStorage.getItem('motion'); if (m) document.documentElement.dataset.motion = m; else document.documentElement.dataset.motion = 'lively'; } catch (e) {}</script>
+<link rel="stylesheet" href="/brand/theme.css"><link rel="stylesheet" href="/static/app.css"></head><body><main class="shell">
+<p><a id="link" href="#x">a link</a> <button type="button" class="btn" id="btn">Save</button> <button type="button" class="btn" id="off" disabled>Off</button></p>
+<div class="subtabs" role="tablist"><button type="button" role="tab" id="tab" aria-selected="false">Mapping</button><button type="button" role="tab" aria-selected="true">Goals</button></div>
+<table class="plain"><tbody><tr><td id="cell">one</td><td><a href="#y" id="rowlink">open</a></td></tr></tbody></table>
+<div id="dash-root" class="hl"><p class="intro">What a <dfn title="The share of income kept." id="dfn">savings rate</dfn> is.</p>
+<div class="chart" id="chart"><div class="tip" id="tip" hidden>a tip</div></div></div>
+</main><script src="/static/a11y.js"></script></body></html>"""
+
+
+@pytest.mark.skipif(not _node_playwright(), reason="node with playwright is not installed")
+def test_feedback_answers_hover_and_focus_and_esc_closes_tips_in_a_browser(tmp_path):
+    """DS-MOTION-4 in a real browser: a button lifts --hover-lift under the pointer in lively, not in calm or still, and a press sinks;
+    keyboard focus gets the hover colours; a disabled button never lifts; a row is tinted while it holds focus; the definition popover
+    stays while the pointer moves onto it, Esc closes it and a chart's tip, and the tip fades out in lively but goes at once in still."""
+    import subprocess
+    page = tmp_path / "feedback.html"; page.write_text(_feedback_page(), encoding="utf-8")
+    p = subprocess.run(["node", str(ROOT / "tests" / "js" / "feedback_harness.js"), json.dumps({"page": str(page), "static": str(WEB / "static")})],
+                       capture_output=True, text=True, timeout=180)
+    assert p.returncode == 0, p.stderr
+    out = json.loads(p.stdout)
+    assert out["errors"] == [], out["errors"]
+    lively, calm, still = out["lively"], out["calm"], out["still"]
+    assert lively["lift"] == -1 and calm["lift"] == 0 and still["lift"] == 0, (lively, calm, still)   # Bearings' --hover-lift is 1px
+    assert lively["pressScale"] < 1 and still["pressScale"] == 1
+    assert lively["disabledLift"] == 0
+    for r in (lively, calm, still):
+        assert r["focusBg"] == r["hoverBg"] != r["restBg"], r          # the keyboard sees what the pointer sees
+        assert r["tabFocusBg"] == r["tabHoverBg"] != r["tabRestBg"], r
+        assert r["rowFocusBg"] != r["rowRestBg"], r                    # a row holding focus is tinted
+        assert r["linkHoverThickness"] == r["linkFocusThickness"] != r["linkRestThickness"], r
+        assert r["outlineTransition"] is False, r                      # the focus ring appears at once
+        assert r["popShown"] and r["popOnItself"], r                   # the popover stays while the pointer is on it (WCAG 1.4.13)
+        assert r["popAfterEsc"] is False and r["tipAfterEsc"] is False, r
+    assert lively["tipDisplayJustAfterHide"] == "block" and lively["tipDisplayLater"] == "none"   # it fades out, then goes
+    assert still["tipDisplayJustAfterHide"] == "none"                                             # still: at once

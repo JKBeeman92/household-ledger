@@ -1,6 +1,7 @@
 /* a11y.js — dashboard accessibility helpers (issue #15). Runs after the page's own scripts; touches attributes and adds one popover only.
    1. Chart text alternatives: every .chart svg gets role="img" and an aria-label generated from the card heading, the legend and the axis labels.
    2. <dfn title> definitions: focusable, shown on hover, focus, click or tap (Esc closes) in a popover linked with aria-describedby.
+      The popover stays while the pointer is on it (WCAG 1.4.13); Esc closes a chart's tip too.
    3. Print: the page prints in the light theme whatever the screen uses, then goes back. */
 (() => {
   const root = document.getElementById('dash-root'); if (!root) return;
@@ -41,7 +42,10 @@
   let pop = null, openFor = null, uid = 0;
   const hide = () => { if (pop) pop.hidden = true; if (openFor) openFor.removeAttribute('aria-expanded'); openFor = null; };
   const show = (dfn) => {
-    if (!pop) { pop = document.createElement('div'); pop.className = 'dfn-pop'; pop.id = 'dfn-pop'; pop.setAttribute('role', 'tooltip'); pop.hidden = true; document.body.appendChild(pop); }
+    if (!pop) {
+      pop = document.createElement('div'); pop.className = 'dfn-pop'; pop.id = 'dfn-pop'; pop.setAttribute('role', 'tooltip'); pop.hidden = true; document.body.appendChild(pop);
+      pop.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse' && !(openFor && openFor.contains(e.relatedTarget)) && document.activeElement !== openFor) hide(); });   // back onto its term: it stays
+    }
     if (openFor && openFor !== dfn) openFor.removeAttribute('aria-expanded');
     pop.textContent = dfn.dataset.def; pop.hidden = false; openFor = dfn; dfn.setAttribute('aria-expanded', 'true'); dfn.setAttribute('aria-describedby', 'dfn-pop');
     const r = dfn.getBoundingClientRect(), w = pop.offsetWidth;
@@ -55,11 +59,17 @@
   root.addEventListener('click', (e) => { const d = dfnOf(e); if (d) show(d); });   // focus shows it too, so a tap or click must not toggle it back off
   root.addEventListener('keydown', (e) => { const d = dfnOf(e); if (d && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); show(d); } });   // Esc, blur or a tap elsewhere closes
   root.addEventListener('pointerover', (e) => { if (e.pointerType === 'mouse') { const d = dfnOf(e); if (d) show(d); } });
-  root.addEventListener('pointerout', (e) => { if (e.pointerType === 'mouse' && dfnOf(e) && !(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('dfn[data-def]'))) hide(); });
+  root.addEventListener('pointerout', (e) => { const to = e.relatedTarget; if (e.pointerType === 'mouse' && dfnOf(e) && !(to && to.closest && to.closest('dfn[data-def]')) && !(pop && pop.contains(to)) && document.activeElement !== openFor) hide(); });   // onto the popover: it stays
   root.addEventListener('focusin', (e) => { const d = dfnOf(e); if (d) show(d); });
   root.addEventListener('focusout', (e) => { if (dfnOf(e)) hide(); });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hide(); });
-  document.addEventListener('click', (e) => { if (openFor && !dfnOf(e)) hide(); });
+  // Esc closes what hover or focus revealed: the popover, and any chart's tip (DS-MOTION-4); the pointer's next move may show a tip again
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    hide();
+    for (const t of root.querySelectorAll('.tip:not([hidden])')) t.hidden = true;
+    for (const c of root.querySelectorAll('circle.ev.on')) c.classList.remove('on');
+  });
+  document.addEventListener('click', (e) => { if (openFor && !dfnOf(e) && !(pop && pop.contains(e.target))) hide(); });
 
   // ---- 3. print ----
   // beforeprint/afterprint where the browser fires them, and the print media query where it does not; both paths are idempotent
