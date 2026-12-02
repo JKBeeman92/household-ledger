@@ -74,6 +74,12 @@ const sideways = () => document.documentElement.scrollWidth - document.documentE
       cats: [...document.querySelectorAll('[data-draw="lm-cats"] tr')].map((tr) => [...tr.cells].map((c) => c.textContent)),   // Detail, By category
       ticks: [...document.querySelectorAll('.chart[data-draw="lm-var"] .tick text, .chart[data-draw="lm-avg"] .tick text')].map((t) => t.textContent),
       peopleKey: [...document.querySelectorAll('#lm-people-card .key li')].map((li) => li.textContent),
+      // #300: the headline, its chips and Before setting next month say one thing about a savings envelope; the emergency fund card
+      take: document.querySelector('[data-draw="lm-take"]').textContent,
+      chips: [...document.querySelectorAll('[data-draw="lm-chips"] li')].map((li) => li.textContent),
+      summary: [...document.querySelectorAll('[data-draw="lm-summary"] li')].map((li) => li.getAttribute('aria-label')),
+      catsKey: [...document.querySelectorAll('[data-draw="lm-cats-key"] li')].map((li) => li.textContent),
+      ef: document.querySelector('[data-draw="lm-ef"]').textContent,
     }))
 
     // Quarter: the two Change headers, one minus glyph through the table, and the key line that stays one line of words

@@ -748,7 +748,7 @@ async def household_form(request: Request, user=Depends(auth.require_editor)):
 ROLE_FIELDS = [   # (rules key, plain label, what it changes) for the Roles form (issue #162); defaults are build_ledger.RULES'
     ("paycheck_items", "Items that are paychecks", "Canonical items. The Employer chart, the dashboard's Goals tab take-home and the review's paycheck count read them."),
     ("recurring_categories", "Categories of recurring bills", "The Recurring tab lists their spending."),
-    ("plan_keep_categories", "Categories whose plan is kept", "On the Last month tab, their suggested plan stays the current plan instead of the twelve-month average."),
+    ("plan_keep_categories", "Categories whose plan is kept", "On the Last month tab, their suggested plan stays the current plan instead of the twelve-month average. Savings envelopes always keep theirs."),
     ("income_groups", "Budget groups that hold income", "As named in the export. New source profiles and the Item mapping draft start from these."),
     ("debt_groups", "Budget groups that hold debt payments", "As named in the export. The debt-plug rule and the off-budget count read them."),
     ("loan_categories", "Categories of loans between family", "The Method tab counts their inflows and repayments."),
