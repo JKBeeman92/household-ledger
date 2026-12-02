@@ -285,8 +285,8 @@
         <p class="finding" data-draw="fd-goal" data-source="goal_month goals"></p>
         <ul class="key row"><li><span class="key-mark fix" aria-hidden="true"></span>each month: the twelve-month trailing share</li><li><span class="key-mark wp" aria-hidden="true"></span>a target, floor or cap, with its figure</li><li><span class="key-mark" aria-hidden="true">↑</span>above target is good for giving and savings, bad for housing</li></ul>
       <div class="chart" data-draw="goal-lines" data-source="goal_month goals"></div>
+      <div class="legend"><span data-c="0">Giving / gross</span><span data-c="4">Planned savings / gross</span><span data-c="2">Housing and utilities / take-home</span></div>
         <details class="datatable"><summary>Show the figures as a table</summary><div class="tbl short" role="region" tabindex="0" aria-label="The three ratios, figures"><table><thead><tr><th scope="col">Month</th><th scope="col">Giving / gross</th><th scope="col">Planned savings / gross</th><th scope="col">Housing and utilities / take-home</th></tr></thead><tbody data-draw="dt-goal-lines" data-source="goal_month"></tbody></table></div></details>
-      <div class="legend"><span data-c="0">Giving / gross</span><span data-c="1">Planned savings / gross</span><span data-c="2">Housing and utilities / take-home</span></div>
       <details class="how"><summary>How to read this</summary><p>Each line is a share over the last twelve months, one ring a month; the filled dot at the right, with its dotted level, is your target, floor or cap. Above it is good for giving and savings, and bad for housing. Twelve months smooth out a three-paycheck month or a lump payment, so a change in habit takes a few months to show.</p><p>Giving and planned savings are shares of gross: the stated annual salary spread evenly across months. Housing and utilities are a share of take-home: the paychecks that actually landed.</p></details>
     </div>
     <div class="card">
@@ -303,8 +303,8 @@
         <p class="finding" data-draw="fd-dti" data-source="debt_to_income"></p>
         <ul class="key row"><li><span class="key-mark fix" aria-hidden="true"></span>each month: the twelve-month trailing share of gross</li><li><span class="key-mark wp" aria-hidden="true"></span>your cap, when set</li><li><span class="key-mark" aria-hidden="true">↓</span>lower is better</li></ul>
       <div class="chart" data-draw="dti-lines" data-source="debt_to_income goals"></div>
-        <details class="datatable"><summary>Show the figures as a table</summary><div class="tbl short" role="region" tabindex="0" aria-label="Debt against income, figures"><table><thead><tr><th scope="col">Month</th><th scope="col">All debt / gross</th><th scope="col">Housing / gross</th><th scope="col">All debt / take-home</th><th scope="col">Housing / take-home</th></tr></thead><tbody data-draw="dt-dti" data-source="debt_to_income"></tbody></table></div></details>
       <div class="legend"><span data-c="0">All debt / gross</span><span data-c="2">Housing / gross</span></div>
+        <details class="datatable"><summary>Show the figures as a table</summary><div class="tbl short" role="region" tabindex="0" aria-label="Debt against income, figures"><table><thead><tr><th scope="col">Month</th><th scope="col">All debt / gross</th><th scope="col">Housing / gross</th><th scope="col">All debt / take-home</th><th scope="col">Housing / take-home</th></tr></thead><tbody data-draw="dt-dti" data-source="debt_to_income"></tbody></table></div></details>
       <details class="how"><summary>How to read this</summary><p>Debt payments, and housing payments, as a share of gross pay, each over the trailing twelve months so a month with an extra payment does not whip the line around. Housing is the housing categories plus any mortgage-type debt (Last month tab, "Debt against income"). The waypoints are the caps you set on Settings → Goals (dti_cap, housing_dti_cap); without one there is no waypoint, because lenders' rules of thumb are theirs, not a household's. With no gross pay recorded there is nothing to draw.</p></details>
     </div>
     <div class="grid">
@@ -748,21 +748,46 @@ window.HL = (() => {
     return g; };
   // DS-CHART-3: a goal is a filled waypoint in --accent-2 at the chart's right edge, with its name and amount beside it; the level it
   // stands for runs across as a dotted course (it has not happened)
-  // several goals on one chart: labels are spaced so they never overprint (ty: where the label sits)
-  const WP_ROOM = 18;   // a chart with waypoints keeps this much room at the right, past its last month, for them
-  const waypoint = (svg, x1, x2, yv, label, ty = yv - 7) => { const g = svg.append('g').attr('class', 'waypoint');
-    g.append('line').attr('x1', x1).attr('x2', x2).attr('y1', yv).attr('y2', yv).attr('stroke', 'var(--accent-2)').attr('stroke-width', 1.5).attr('stroke-dasharray', '1 5').attr('stroke-linecap', 'round');
-    g.append('circle').attr('cx', x2 - 5).attr('cy', yv).attr('r', 5).attr('fill', 'var(--accent-2)');
-    g.append('title').text(label);
-    if (x2 - x1 < 340) { g.raise(); return g; }   // a phone-width chart: no label to crowd the series; the key and the table name the goal (DS-CHART-3)
-    g.append('text').attr('x', x2 - 14).attr('y', ty).attr('text-anchor', 'end').attr('fill', 'var(--accent-2-text, var(--ink))')
-      .attr('paint-order', 'stroke').attr('stroke', 'var(--surface-200)').attr('stroke-width', 5).attr('stroke-linejoin', 'round').text(label);   // a halo: the tracks never show through
+  // several goals on one chart: labels are spaced so they never overprint (ty: where the label sits); a label pushed off its own level
+  // gets a short leader to its dot, so it is never read as naming the series it now sits on
+  const WP_ROOM = 30;   // a chart with waypoints keeps this much room at the right, past its last month, for the dots and (a phone) their numbers
+  const WP_NARROW = 340;   // a plot narrower than this (a phone) has no room for the words: each marker gets a number, named in a list under the plot
+  const WP_R = 5;   // a waypoint dot's radius
+  const WP_NUM = 14;   // a number's height: on a phone, goals closer than this share one marker and one number
+  const wpX = (x2) => x2 - 16;   // the markers' centre: 5px clear of the last month's ring, with room at their right for a number
+  // one marker for goals whose dots would touch (DS-CHART-3): each goal keeps its own dotted level, and one dot (one goal) or one capsule
+  // spanning their levels (several) stands at the right edge, so dots never pile into a blob. grp: {items: [{y, label}], top, bottom}
+  const wpMarker = (svg, x1, x2, grp) => { const g = svg.append('g').attr('class', 'waypoint'), cx = wpX(x2);
+    for (const w of grp.items) g.append('line').attr('x1', x1).attr('x2', cx).attr('y1', w.y).attr('y2', w.y).attr('stroke', 'var(--accent-2)').attr('stroke-width', 1.5).attr('stroke-dasharray', '1 5').attr('stroke-linecap', 'round');
+    if (grp.items.length === 1) g.append('circle').attr('cx', cx).attr('cy', grp.top).attr('r', WP_R).attr('fill', 'var(--accent-2)');
+    else g.append('rect').attr('class', 'wp-group').attr('x', cx - WP_R).attr('y', grp.top - WP_R).attr('width', 2 * WP_R).attr('height', grp.bottom - grp.top + 2 * WP_R).attr('rx', WP_R).attr('fill', 'var(--accent-2)');
+    g.append('title').text(grp.items.map((w) => w.label).join('; '));
     g.raise();
     return g; };
-  const waypoints = (svg, x1, x2, items) => {   // items: [{y (screen), label}]; labels at least 14px apart, highest first
-    const list = items.filter((w) => w && Number.isFinite(w.y)).sort((a, b) => a.y - b.y); let last = -Infinity;
-    for (const w of list) { const ty = Math.max(w.y - 7, last + 15); last = ty; waypoint(svg, x1, x2, w.y, w.label, ty); } };
-  return { money, pct, basis, fld, parseM, fmtM, mo, day, empty, fixes, waypoint, waypoints, WP_ROOM, colors, tip, esc, margins, stackChart, legend, fillTable, usd0, edgeTicks,
+  const wpText = (g, x, y, anchor, text) => g.append('text').attr('x', x).attr('y', y).attr('text-anchor', anchor).attr('fill', 'var(--accent-2-text, var(--ink))')
+    .attr('paint-order', 'stroke').attr('stroke', 'var(--surface-200)').attr('stroke-width', 5).attr('stroke-linejoin', 'round').text(text);   // a halo: the tracks never show through
+  // items: [{y (screen), label}]. Goals are grouped, highest first, while the next level is closer than a dot's width (a number's height
+  // on a phone). With room, each goal's words sit left of the marker, at least 15px apart; a label pushed off its own level gets a
+  // leader from its end to its level on the marker. On a phone with two or more goals, each marker carries one number in the column at
+  // its right, clear of every series, and el (the chart) gets the list naming each number's goals; a single goal keeps its words.
+  const waypoints = (svg, x1, x2, items, el) => {
+    const list = items.filter((w) => w && Number.isFinite(w.y)).sort((a, b) => a.y - b.y);
+    const narrow = x2 - x1 < WP_NARROW && list.length > 1, near = narrow ? WP_NUM : 2 * WP_R, cx = wpX(x2), groups = [];
+    for (const w of list) { const g = groups[groups.length - 1]; if (g && w.y - g.bottom < near) { g.items.push(w); g.bottom = w.y; } else groups.push({ items: [w], top: w.y, bottom: w.y }); }
+    let last = -Infinity;
+    groups.forEach((grp, i) => { const g = wpMarker(svg, x1, x2, grp);
+      if (narrow) { wpText(g, cx + WP_R + 3, (grp.top + grp.bottom) / 2 + 4, 'start', String(i + 1)); return; }
+      for (const w of grp.items) { const own = w.y - 7 < 12 ? w.y + 16 : w.y - 7, ty = Math.max(own, last + 15); last = ty;   // a goal at the top of the plot has its words under its level
+        if (ty - own > 1) g.append('line').attr('class', 'wp-leader').attr('x1', cx - 10).attr('y1', ty - 4).attr('x2', cx - WP_R - 1).attr('y2', w.y)
+          .attr('stroke', 'var(--accent-2)').attr('stroke-width', 1.25).attr('stroke-linecap', 'round');
+        wpText(g, cx - 12, ty, 'end', w.label); } });
+    if (!narrow || !el) return;
+    const ul = Object.assign(document.createElement('ul'), { className: 'key row wp-list' });
+    ul.append(...groups.map((grp, i) => { const li = document.createElement('li'), mk = document.createElement('span'), n = document.createElement('b');
+      mk.className = 'key-mark wp'; mk.setAttribute('aria-hidden', 'true'); n.textContent = String(i + 1); n.setAttribute('aria-hidden', 'true');
+      li.append(mk, n, ' ' + grp.items.map((w) => w.label).join(', ')); return li; }));
+    el.append(ul); };
+  return { money, pct, basis, fld, parseM, fmtM, mo, day, empty, fixes, waypoints, WP_ROOM, WP_NARROW, colors, tip, esc, margins, stackChart, legend, fillTable, usd0, edgeTicks,
            revealed, shown, hiddenNote, evColor, evGroups, EV_TARGET, evText, eventMarks, onChart, KIND_WORDS, mIdx, REF };
 })();
 // ---- period filter (issue #116): one range for every timeline, resolved against the LOADED months, not today's date ----
@@ -1988,10 +2013,12 @@ dash.draw('goal-lines', (el) => {
   const x = d3.scaleUtc(d3.extent(rows, (r) => r.d), [ml, W - 8 - HL.WP_ROOM]);   // room at the right for the waypoints
   svg.append('g').attr('transform', `translate(${ml},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(dash.fmt.pct(0)).tickSize(-(W - ml - 8))).call((a) => { a.select('.domain').remove(); a.selectAll('line').attr('stroke', 'var(--chart-grid)'); a.attr('font-size', null).attr('font-family', null); });
   svg.append('g').attr('transform', `translate(0,${H - mb})`).call(d3.axisBottom(x).ticks(Math.max(2, Math.floor((W - ml) / 130))).tickFormat(dash.fmt.month).tickSize(0)).call((a) => { a.select('.domain').attr('stroke', 'var(--chart-axis)'); a.attr('font-size', null).attr('font-family', null); HL.edgeTicks(a, ml, W - 8); });
-  const c = HL.colors();
+  // DS-CHART-3: a chart with waypoints passes over --series-2, the slot a kit may share with --accent-2 (the shipped one does), so
+  // Planned savings takes series 5: series 4 is the emergency fund below, and Housing keeps series 3, as on Debt against income
+  const P = HL.colors(), c = [P[0], P[4], P[2]];
   ['a', 'b', 'c'].forEach((k, i) => HL.fixes(svg, rows.map((r) => ({ x: x(r.d), y: r[k] == null ? null : y(r[k]) })), c[i]));   // DS-CHART-1
   HL.waypoints(svg, ml, W - 8, [['giving_floor', 'giving floor'], ['giving_target', 'giving target'], ['joy_target', 'planned savings target'], ['housing_cap', 'housing cap']]   // DS-CHART-3
-    .filter(([k]) => gv(k) != null).map(([k, label]) => ({ y: y(gv(k)), label: `${label} ${dash.fmt.pct(0)(gv(k))}` })));
+    .filter(([k]) => gv(k) != null).map(([k, label]) => ({ y: y(gv(k)), label: `${label} ${dash.fmt.pct(0)(gv(k))}` })), el);
   const t = HL.tip(el); const bis = d3.bisector((r) => r.d).center;
   const hover = svg.append('g').attr('display', 'none'); hover.append('line').attr('y1', mt).attr('y2', H - mb).attr('stroke', 'var(--chart-axis)');
   svg.append('rect').attr('x', ml).attr('y', mt).attr('width', Math.max(0, W - ml - 8)).attr('height', H - mt - mb).attr('fill', 'transparent')
@@ -2035,7 +2062,7 @@ dash.draw('lm-ef', (el) => {
     target == null ? 'none' : r.months == null ? null : short ? 'off' : 'good', target == null ? ['Set one on Settings → Goals', '/settings#goals'] : null);
   add('Emergency savings', HL.usd0(r.emergency), `in ${r.accounts} account${r.accounts === 1 ? '' : 's'}, over ${HL.usd0(r.outgo)} a month of outgo (the average of ${HL.windowMonths(HL.window(r, 'outgo'))})` + (r.unconfirmed ? `; ${r.unconfirmed} balance${r.unconfirmed === 1 ? '' : 's'} not yet confirmed` : '') + (r.outgo_switch ? '. ' + HL.windowSwitch(HL.window(r, 'outgo')) : ''));
 });
-dash.draw('ef-lines', (el) => {   /* series 4: series 2 is Planned savings in the chart above (DS-CHART-4) */
+dash.draw('ef-lines', (el) => {   /* series 4: never series 2 beside a waypoint (DS-CHART-3), and series 5 is Planned savings in the chart above */
   const g = HL.rd('emergency_fund'), G = dash.data('goals'); el.replaceChildren();
   const rows = g.status === 'ok' ? g.data.filter((r) => r.months != null).map((r) => ({ d: HL.parseM(r.m), v: r.months })) : [];
   if (!rows.length) { HL.empty(el, 'Months of cover show here once an account is marked Emergency and has month-end balances.', '/settings#accounts', 'Mark an emergency account'); return; }
@@ -2049,7 +2076,7 @@ dash.draw('ef-lines', (el) => {   /* series 4: series 2 is Planned savings in th
   svg.append('g').attr('transform', `translate(0,${H - mb})`).call(d3.axisBottom(x).ticks(Math.max(2, Math.floor((W - ml) / 130))).tickFormat(dash.fmt.month).tickSize(0)).call((a) => { a.select('.domain').attr('stroke', 'var(--chart-axis)'); a.attr('font-size', null).attr('font-family', null); HL.edgeTicks(a, ml, W - 8); });
   const c = HL.colors();
   HL.fixes(svg, rows.map((r) => ({ x: x(r.d), y: y(r.v) })), c[3]);   // DS-CHART-1
-  if (target != null) HL.waypoint(svg, ml, W - 8, y(target), `target ${months1(target)}`);   // DS-CHART-3
+  HL.waypoints(svg, ml, W - 8, target == null ? [] : [{ y: y(target), label: `target ${months1(target)}` }], el);   // DS-CHART-3
   const t = HL.tip(el), bis = d3.bisector((r) => r.d).center;
   svg.append('rect').attr('x', ml).attr('y', mt).attr('width', Math.max(0, W - ml - 8)).attr('height', H - mt - mb).attr('fill', 'transparent')
     .on('pointermove', (pe) => { const [px, py] = d3.pointer(pe, el); const r = rows[bis(rows, x.invert(px))]; if (r) t.show(px, py, `<div class="t">${HL.esc(HL.fmtM(r.d))}</div><div>${months1(r.v)} of outgo</div>`); })
@@ -2070,7 +2097,7 @@ dash.draw('dti-lines', (el) => {
   svg.append('g').attr('transform', `translate(0,${H - mb})`).call(d3.axisBottom(x).ticks(Math.max(2, Math.floor((W - ml) / 130))).tickFormat(dash.fmt.month).tickSize(0)).call((a) => { a.select('.domain').attr('stroke', 'var(--chart-axis)'); a.attr('font-size', null).attr('font-family', null); HL.edgeTicks(a, ml, W - 8); });
   const c = HL.colors(), col = [c[0], c[2]];
   ['a', 'b'].forEach((k, i) => HL.fixes(svg, rows.map((r) => ({ x: x(r.d), y: r[k] == null ? null : y(r[k]) })), col[i]));   // DS-CHART-1
-  HL.waypoints(svg, ml, W - 8, caps.map((v, i) => v == null ? null : { y: y(v), label: `${i ? 'housing cap' : 'debt cap'} ${dash.fmt.pct(0)(v)}` }));   // DS-CHART-3
+  HL.waypoints(svg, ml, W - 8, caps.map((v, i) => v == null ? null : { y: y(v), label: `${i ? 'housing cap' : 'debt cap'} ${dash.fmt.pct(0)(v)}` }), el);   // DS-CHART-3
   const t = HL.tip(el), bis = d3.bisector((r) => r.d).center;
   const hover = svg.append('g').attr('display', 'none'); hover.append('line').attr('y1', mt).attr('y2', H - mb).attr('stroke', 'var(--chart-axis)');
   svg.append('rect').attr('x', ml).attr('y', mt).attr('width', Math.max(0, W - ml - 8)).attr('height', H - mt - mb).attr('fill', 'transparent')
@@ -2185,8 +2212,13 @@ finding('ef', () => { const g = HL.rd('emergency_fund'); if (g.status !== 'ok') 
   return M(r.m) + ': emergency savings cover ' + Number(r.months).toFixed(1) + ' months of outgo' + (tg == null ? '' : ', against a target of ' + tg) + '.'; });
 finding('dti', () => { const g = HL.rd('debt_to_income'); if (g.status !== 'ok') return; const r = lastWith(g.data, (x) => x.dti_12 != null); if (!r) return;
   return M(r.m) + ': debt payments are ' + P1(r.dti_12) + ' of gross pay' + (r.housing_dti_12 != null ? ', housing ' + P1(r.housing_dti_12) : '') + ', over the trailing twelve months.'; });
+// a name the finding gives that its chart leaves out (hidden, and not shown here by this viewer) says so, or the line would name a
+// series the reader cannot find on the plot (DS-CHART-6)
+const nm = (chart, dim, name) => name + (HL.shown(chart, dim, name) ? '' : ' (hidden on the chart)');
 finding('debts', () => { const g = HL.rd('debts'); if (g.status !== 'ok' || !g.data.length) return; const top = [...g.data].sort((a, b) => Number(b.total) - Number(a.total))[0];
-  return g.data.length + (g.data.length === 1 ? ' debt' : ' debts') + ' on the timeline; the most paid is ' + top.item + ', ' + $(top.total) + ' in all.'; });
+  // the debt sits on the Paid off chart when debtRows folds it there, so that is the chart whose hidden note and "show" it follows
+  const on = HL.debtsTyped() && !!top.paid_off ? 'debts-paid' : 'debts';
+  return g.data.length + (g.data.length === 1 ? ' debt' : ' debts') + ' on the timeline; the most paid is ' + nm(on, 'debt', top.item) + ', ' + $(top.total) + ' in all.'; });
 finding('nw', () => { const g = HL.rd('net_worth'); if (g.status !== 'ok' || !g.data.length) return; const rows = [...g.data].sort((a, b) => a.m < b.m ? -1 : 1), r = rows[rows.length - 1];
   return 'Net worth is ' + $(r.net_worth) + ' at ' + M(r.m) + (r.change == null ? '' : ', ' + (Number(r.change) >= 0 ? 'up ' : 'down ') + $(Math.abs(Number(r.change))) + ' on the month before') + '.'; });
 finding('net', () => { const g = HL.rd('yearly'); if (g.status !== 'ok' || !g.data.length) return; const r = [...g.data].sort((a, b) => Number(a.y) - Number(b.y)).pop(); const n = Number(r[HL.fld('net')]);
@@ -2197,7 +2229,7 @@ const lmGap = (field, up, down, keep) => () => { const g = dash.data('lm_cats');
 finding('lm-var', lmGap('vs_plan', 'Spending furthest over plan:', 'furthest under plan:', (r) => r.flow !== 'income'));
 finding('lm-avg', lmGap('vs_avg', 'Furthest above its average:', 'furthest below it:', (r) => r.flow !== 'income'));
 // The charts coloured by a name state what the data says, hidden names included: hiding is display only (DS-CHART-6), as for the
-// debts and net worth findings above. A yearly finding is of the latest year in the period, labelled as the axis labels it, so a
+// net worth finding above. A yearly finding is of the latest year in the period, labelled as the axis labels it, so a
 // partial year says how many months it has ("2026 (6 mo)").
 const pct0 = (v) => dash.fmt.pct(0)(v);
 const spanOf = (ms) => { const s = [...ms].sort(); return s[0] === s[s.length - 1] ? M(s[0]) : M(s[0]) + ' to ' + M(s[s.length - 1]); };
@@ -2215,31 +2247,31 @@ finding('employer', () => { const g = HL.rd('employer'); if (g.status !== 'ok' |
   const known = by.filter((d) => d[0] !== 'Unknown'), unk = by.find((d) => d[0] === 'Unknown'), span = spanOf(g.data.map((r) => r.m));
   const tail = unk && unk[1] ? '; ' + $(unk[1]) + ' could not be placed with an employer' : '';
   if (!known.length) return span + ': ' + $(all) + ' in paychecks, none placed with an employer.';
-  if (known.length === 1) return span + ': ' + known[0][0] + ' paid ' + $(known[0][1]) + ' in paychecks' + tail + '.';
+  if (known.length === 1) return span + ': ' + nm('employer', 'employer', known[0][0]) + ' paid ' + $(known[0][1]) + ' in paychecks' + tail + '.';
   const last = g.data.map((r) => r.m).sort().pop(), now = [...new Set(g.data.filter((r) => r.m === last && r.employer && r.employer !== 'Unknown').map((r) => r.employer))];
-  return span + ': ' + known.length + ' employers paid ' + $(all) + ', the most ' + known[0][0] + ' with ' + $(known[0][1]) + tail + '.' + (now.length ? ' In ' + M(last) + ' the pay came from ' + now.join(' and ') + '.' : ''); });
+  return span + ': ' + known.length + ' employers paid ' + $(all) + ', the most ' + nm('employer', 'employer', known[0][0]) + ' with ' + $(known[0][1]) + tail + '.' + (now.length ? ' In ' + M(last) + ' the pay came from ' + now.map((e) => nm('employer', 'employer', e)).join(' and ') + '.' : ''); });
 finding('cat', () => { const g = HL.rd('cat_year'); if (g.status !== 'ok' || !g.data.length) return; const f = HL.basis() === 'real' ? 'amount_real' : 'amount';
   const y = latestYear(g.data), rows = sumBy(g.data.filter((r) => String(r.y) === y), (r) => r.category, (r) => Number(r[f]));
   const all = d3.sum(rows, (d) => d[1]); if (!(all > 0)) return;
-  if (rows.length === 1) return HL.yearLabel(y) + ': all ' + $(all) + ' of spending was ' + rows[0][0] + '.';
+  if (rows.length === 1) return HL.yearLabel(y) + ': all ' + $(all) + ' of spending was ' + nm('cat-stack', 'category', rows[0][0]) + '.';
   const top = rows.slice(0, rows.length > 2 ? 2 : 1);
-  return HL.yearLabel(y) + ': ' + top.map((d) => d[0]).join(' and ') + ' took ' + pct0(d3.sum(top, (d) => d[1]) / all) + ' of the ' + $(all) + ' spent.'; });
+  return HL.yearLabel(y) + ': ' + top.map((d) => nm('cat-stack', 'category', d[0])).join(' and ') + ' took ' + pct0(d3.sum(top, (d) => d[1]) / all) + ' of the ' + $(all) + ' spent.'; });
 // the people dataset has no real-dollar field, so under the real-dollars switch these two say their figures are of the day
 const nomYear = (y) => HL.yearLabel(y) + (HL.basis() === 'real' ? ', in dollars of the day' : '');
 finding('earner', () => { const g = HL.rd('people'); if (g.status !== 'ok') return; const e = g.data.filter((r) => r.role === 'earner'); if (!e.length) return;
   const y = latestYear(e), rows = sumBy(e.filter((r) => String(r.y) === y), (r) => r.who, (r) => Number(r.amount)).filter((d) => d[1] > 0), all = d3.sum(rows, (d) => d[1]);
   if (!rows.length || !(all > 0)) return;
-  if (rows.length === 1) return nomYear(y) + ': ' + (rows[0][0] === 'Household' ? 'none of the ' + $(all) + ' income was tied to a person' : rows[0][0] + ' earned all the ' + $(all) + ' income') + '.';
-  return nomYear(y) + ': ' + rows[0][0] + ' earned ' + pct0(rows[0][1] / all) + ' of the ' + $(all) + ' income' + rows.slice(1).map((d) => ', ' + d[0] + ' ' + pct0(d[1] / all)).join('') + '.'; });
+  if (rows.length === 1) return nomYear(y) + ': ' + (rows[0][0] === 'Household' ? 'none of the ' + $(all) + ' income was tied to a person' : nm('earner', 'person', rows[0][0]) + ' earned all the ' + $(all) + ' income') + '.';
+  return nomYear(y) + ': ' + nm('earner', 'person', rows[0][0]) + ' earned ' + pct0(rows[0][1] / all) + ' of the ' + $(all) + ' income' + rows.slice(1).map((d) => ', ' + nm('earner', 'person', d[0]) + ' ' + pct0(d[1] / all)).join('') + '.'; });
 finding('payer', () => { const g = HL.rd('people'); if (g.status !== 'ok') return; const p = g.data.filter((r) => r.role === 'payer'); if (!p.length) return;
   const y = latestYear(p), rows = sumBy(p.filter((r) => String(r.y) === y), (r) => r.who, (r) => Number(r.amount)), all = d3.sum(rows, (d) => d[1]); if (!(all > 0)) return;
   const own = rows.filter((d) => d[0] !== 'Household' && d[1] > 0);
   if (!own.length) return nomYear(y) + ': no envelope belongs to a person, so all ' + $(all) + ' spent was shared.';
   const share = d3.sum(own, (d) => d[1]) / all;   // the chart shows only this share; the line names the rest so it is not read as all spending
-  return nomYear(y) + ': personal envelopes took ' + pct0(share) + ' of the ' + $(all) + ' spent: ' + own.map((d) => d[0] + ' ' + $(d[1])).join(', ') + '. The other ' + pct0(1 - share) + ' was shared, and the chart leaves it out.'; });
+  return nomYear(y) + ': personal envelopes took ' + pct0(share) + ' of the ' + $(all) + ' spent: ' + own.map((d) => nm('payer', 'person', d[0]) + ' ' + $(d[1])).join(', ') + '. The other ' + pct0(1 - share) + ' was shared, and the chart leaves it out.'; });
 finding('slush', () => { const g = HL.rd('slush'); if (g.status !== 'ok' || !g.data.length) return;
   const y = latestYear(g.data), rows = sumBy(g.data.filter((r) => String(r.y) === y), (r) => r.item, (r) => Number(r.amount)), all = d3.sum(rows, (d) => d[1]);
   const top = rows[0] && rows[0][1] > 0 ? rows[0] : null;
-  return HL.yearLabel(y) + ': the catch-all envelopes ' + (all >= 0 ? 'took ' : 'got back ') + $(Math.abs(all)) + (top && rows.length > 1 ? ', the most ' + top[0] + ' with ' + $(top[1]) : '') + '.'; });
+  return HL.yearLabel(y) + ': the catch-all envelopes ' + (all >= 0 ? 'took ' : 'got back ') + $(Math.abs(all)) + (top && rows.length > 1 ? ', the most ' + nm('slush', 'item', top[0]) + ' with ' + $(top[1]) : '') + '.'; });
 })();</script>
 {% endblock %}
