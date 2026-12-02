@@ -41,7 +41,7 @@ def test_take_home_is_net_paychecks_only():
 def test_the_headline_names_the_months_it_compares_with():
     """auditor-13 (DS-WORD-3): the headline's net is set against the budget months before, the month left out, and says so; the
     table's key no longer says the average is the months before it, and Before setting next month says average, not usual."""
-    assert "your usual month" not in PAGE and "the average is the months before it" not in PAGE and "vs usual" not in PAGE
+    assert "your usual month" not in PAGE and "the average is the months before it" not in PAGE and "vs usual" not in PAGE and "than usual</li>" not in PAGE
     assert "return [{ row: 'last', month: last, avg_months: prev.length," in PAGE
     assert "'Planned and spent are this budget month; Average is over the months named above, this one included'" in PAGE
 

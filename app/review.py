@@ -451,13 +451,13 @@ def ef_context(rows: list[dict], goals: dict, month: str) -> dict:
 
 
 def savings_rates(monthly: dict, month: str, window: list[str]) -> dict:
-    """Net over income as the budget sees it (take-home), and with the stated pre-tax saving (#152) added to both sides; month and
-    the twelve months to it. including_pretax is None when no pre-tax saving is stated."""
+    """Net over all income as the budget sees it (the key take_home predates the word meaning net paychecks only), and with the
+    stated pre-tax saving (#152) added to both sides; month and the twelve months to it. including_pretax is None when no pre-tax saving is stated."""
     def rate(ms, pre):
         inc, net = sum(monthly[m]["income"] for m in ms), sum(monthly[m]["net"] for m in ms)
         p = sum(monthly[m].get("pretax") or 0 for m in ms) if pre else 0
         return round((net + p) / (inc + p), 4) if inc + p else None
     has = all(monthly[m].get("pretax") is not None for m in window)
-    return {"note": "take_home: net / income as they reach the budget. including_pretax: (net + pre-tax saving) / (income + pre-tax saving).",
+    return {"note": "take_home: net / all income as they reach the budget (paychecks after payroll deductions, contract income before its tax); despite its name, not the Goals tab's take-home, which is net paychecks only. including_pretax: (net + pre-tax saving) / (income + pre-tax saving).",
             "month": {"take_home": rate([month], False), "including_pretax": rate([month], True) if has else None},
             "trailing12": {"take_home": rate(window[-12:], False), "including_pretax": rate(window[-12:], True) if has else None}}

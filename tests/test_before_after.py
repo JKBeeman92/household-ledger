@@ -414,7 +414,7 @@ def test_last_month_stamps_the_emergency_fund_and_keys_the_kept_rows(sample):
     assert all(";" not in dd for _, dd in lm["aheadInputs"])   # no row strings several figures together
     assert ef["text"].count("the average of the last 12 budget months") == 1 and SWITCH in ef["text"]
     # the Average card's key says what its colours mean, as the plan card's does (DS-CHART-5), and keeps the direction in words
-    assert lm["avgKey"][:4] == ["worse than usual", "better than usual", "a bar to the right is above its average, to the left below it", "for giving and debt, more is better; savings envelopes are not judged"]
+    assert lm["avgKey"][:4] == ["worse than its average", "better than its average", "a bar to the right is above its average, to the left below it", "for giving and debt, more is better; savings envelopes are not judged"]
     st = s["settings"]   # the offer on an edited move row; heard when it appears, and gone once yes is chosen or the kind is not a move
     opened = {k: st["opened"][k] for k in ("text", "role", "live", "describedby", "value", "link")}
     assert opened == {"text": "Did this change what a normal month costs? Set New normal to yes. What New normal does", "role": "status", "live": "polite", "describedby": "new-normal-hint", "value": "no", "link": "#events"}

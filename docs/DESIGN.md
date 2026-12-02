@@ -60,7 +60,7 @@ reaching a waypoint, and a chart border.
   emergency fund and the suggested plan say one count. Because the latest month is in its own average, a gap to that average reads
   smaller by 1/N than one to the other months alone; the Average card's How to read says so. The Last month headline's net is not
   this window: it is set against the twelve months before, the month left out, and says so (*the average of the 12 budget months
-  before*); no figure on a page is called *usual*. A window cut at a life event is written *the N budget months since {label}
+  before*); on the Last month tab an average, in a figure or a key, is never called *usual*: it says *average* (a decision's *usual payment* is a median, not an average). A window cut at a life event is written *the N budget months since {label}
   ({Nov 2026}), the household's new normal*, the bracket being the first month averaged (the event's own month, or the first loaded
   after it when that month is missing), the plain one *the last N budget months*, and one still to move *From {Aug 2026} averages
   move to the new normal: {label} ({Feb 2026})*, after the window it still uses, on the dashboard and in the check-in alike; a
