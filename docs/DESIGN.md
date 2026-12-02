@@ -187,6 +187,10 @@ out falls back. Ids: `dashboard check-in close-month reviews settings day night 
 - **DS-NAV-7** The header names the app and, wider than a phone, the household; the footer does not repeat them. It carries the kit's
   `footer` words and, when `FEEDBACK_REPO` is set, the **Suggest a feature** link, nothing else; a page with a footnote of its own (the
   dashboard's, on where its figures come from) leaves it out and ends its footnote with that link instead.
+- **DS-NAV-8** On a phone a strip of tabs is one row that scrolls sideways; it never wraps into rows that push the panel below
+  the fold. The selected tab is scrolled into view, and a tab's name is its words alone: a count is read after a comma, and a
+  state such as *not saved* is its description, not part of its name (DS-A11Y-2). A tab whose sub-tab holds an edit not
+  saved carries the same mark, so leaving for another tab never hides it.
 
 ### Controls
 
