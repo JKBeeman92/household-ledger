@@ -1,4 +1,4 @@
-"""Contrast of the token pairs the app draws (issue #15), for any theme.css: the shipped theme and the example kits in the tests, and a
+"""Contrast of the token pairs the app draws (issue #15), and the kit's motion tokens and keyframes (check_motion), for any theme.css: the shipped theme and the example kits in the tests, and a
 household's own kit in BRAND_DIR at start and whenever its theme.css changes (issue #110). Text pairs need 4.5:1 (small text); borders,
 focus rings and chart marks need 3:1. Text on a tint that app.css mixes from a token (TINTS) is checked against the blended colour.
 Add a pair here when app.css or the dashboard starts using a new combination.
@@ -229,8 +229,9 @@ def _values(names, toks: dict[str, str], missing: set, unreadable: set) -> list[
     return vals
 
 
-def check(css: str, label: str = "theme.css") -> list[str]:
-    """Every problem with a theme, one line each, e.g. `theme.css light: line-strong on surface-300 = 2.41 (< 3.0) for input borders`."""
+def check(css: str, label: str = "theme.css", custom_css: str = "") -> list[str]:
+    """Every problem with a theme, one line each, e.g. `theme.css light: line-strong on surface-300 = 2.41 (< 3.0) for input borders`:
+    its contrast, then its motion (check_motion, which also reads the kit's custom.css)."""
     out: list[str] = []
     for mode in MODES:
         toks, missing, unreadable = tokens(css, mode), set(), set()
@@ -242,6 +243,83 @@ def check(css: str, label: str = "theme.css") -> list[str]:
                 out.append(f"{label} {mode}: {fg} on {pct}% {tint} over {bg} = {r:.2f} (< {need}) for {use}")
         out += [f"{label} {mode}: {m if m.startswith('--') else '--' + m} is not defined" for m in sorted(missing)]
         out += [f"{label} {mode}: {u}" for u in sorted(unreadable)]
+    return out + check_motion(css, custom_css, label)
+
+
+# ------------------------------------------------------------------ motion
+
+# The motion tokens a kit may set (docs/DESIGN.md, "Space, shape, motion"; docs/BRANDING.md, "Motion: tune, replace or mute it"):
+# token -> (unit, low, high, the range as a line says it). A time is held in ms. A token the kit leaves out is no problem: app.css
+# has a fallback for every one.
+_UNITS = {"time": ({"ms": 1, "s": 1000}, "a time needs ms or s"), "px": ({"px": 1}, "a distance needs px"),
+          "number": ({"": 1}, "a plain number, with no unit"), "%": ({"%": 1}, "a share needs %")}
+MOTION_TOKENS = {
+    "dur-fast": ("time", 0, None, ""), "dur": ("time", 0, None, ""), "dur-hover": ("time", 0, None, ""),
+    "dur-slow": ("time", 0, 500, "at most 500ms"), "stagger": ("time", 0, 50, "0–50ms"),
+    "dur-ambient": ("time", 8000, None, "at least 8s"), "dur-busy": ("time", 800, 3000, "0.8s–3s"),
+    "rise": ("px", 0, 12, "0–12px"), "hover-lift": ("px", 0, 4, "0–4px"),
+    "motion-scale": ("number", 0, 1.5, "0–1.5"), "press-scale": ("number", .94, 1, ".94–1"), "hover-dim": ("number", .3, 1, ".3–1"),
+    "hover-tint": ("%", 0, 12, "0–12%"),
+}
+KEYFRAME_TOKENS = ("ambient-backdrop", "ambient-mark", "ambient-busy")
+# the keyframes app.css defines for a kit to name or redefine; hl-* stay the app's, since a chart's entrance says where its data came from
+CONTRACT_KEYFRAMES = {"app-in", "bl-drift", "bl-sway", "bl-sweep"}
+KEYFRAME_PROPS = {"transform", "opacity", "animation-timing-function"}
+_KEYFRAMES = re.compile(r"@keyframes\s+([\w-]+)\s*\{((?:[^{}]*\{[^{}]*\})*)\s*\}")
+
+
+def _measure(v: str, units: dict[str, float]) -> float | None:
+    """A value in one of `units` (unit -> factor), as a number; None when it has no such unit (a bare 0 included: calc() needs one)."""
+    m = re.fullmatch(r"(-?\d*\.?\d+)([a-z%]*)", v.strip().lower())
+    return float(m.group(1)) * units[m.group(2)] if m and m.group(2) in units else None
+
+
+def check_motion(css: str, custom_css: str = "", label: str = "theme.css") -> list[str]:
+    """The kit's motion, one line per problem, in the same form as check(): a token with the wrong unit or outside its range, --dur-fast
+    longer than --dur-slow, an ambient keyframe name that nothing defines, and a keyframe of the kit's own that moves anything but
+    transform and opacity (DS-MOTION-5). Tokens are read from theme.css and then custom.css, which loads last; missing ones are silent."""
+    out: list[str] = []
+    both = css + "\n" + custom_css
+    defined: set[str] = set()
+    for name, src in (("theme.css", css), ("custom.css", custom_css)):
+        for kf, body in _KEYFRAMES.findall(re.sub(r"/\*.*?\*/", "", src, flags=re.S)):
+            defined.add(kf)
+            moved = sorted(set(re.findall(r"([\w-]+)\s*:", body)) - KEYFRAME_PROPS)
+            if moved:
+                out.append(f"{label}: @keyframes {kf} in {name} moves {', '.join(moved)}; a kit's keyframes move only transform and opacity")
+    for mode in MODES:
+        toks = tokens(both, mode)
+        val = {}
+        for t in (*MOTION_TOKENS, *KEYFRAME_TOKENS, "ambient-count"):
+            try:
+                val[t] = resolve(t, toks).strip()
+            except (KeyError, Unreadable):
+                continue
+        say = lambda msg: out.append(f"{label} {mode}: {msg}")   # noqa: E731
+        got = {}
+        for t, (kind, lo, hi, shown) in MOTION_TOKENS.items():
+            if t not in val:
+                continue
+            units, what = _UNITS[kind]
+            if (n := _measure(val[t], units)) is None:
+                say(f"--{t} = {val[t]}: {what}"); continue
+            got[t] = n
+            if n < lo or (hi is not None and n > hi):
+                say(f"--{t} = {val[t]} (outside {shown})" if shown else f"--{t} = {val[t]}: below 0")
+        if "dur-fast" in got and "dur-slow" in got and got["dur-fast"] > got["dur-slow"]:
+            say(f"--dur-fast {val['dur-fast']} is longer than --dur-slow {val['dur-slow']}")
+        if "dur-hover" in got and "dur-slow" in got and got["dur-hover"] > got["dur-slow"]:
+            say(f"--dur-hover {val['dur-hover']} is longer than --dur-slow {val['dur-slow']}")
+        if "ambient-count" in val and not re.fullmatch(r"infinite|[1-9]\d*", val["ambient-count"]):
+            say(f"--ambient-count = {val['ambient-count']}: a whole number of cycles, 1 or more, or infinite")
+        for t in KEYFRAME_TOKENS:
+            v = val.get(t)
+            if v is None or v == "none":
+                continue
+            if not re.fullmatch(r"-?[a-zA-Z_][\w-]*", v):
+                say(f"--{t} = {v}: the name of a @keyframes, or none"); continue
+            if v not in CONTRACT_KEYFRAMES and v not in defined:
+                say(f"--{t} = {v}: no @keyframes {v} in theme.css or custom.css")
     return out
 
 
@@ -249,24 +327,30 @@ _last: dict = {"key": None, "problems": []}
 
 
 def check_dir(brand_dir: Path) -> list[str]:
-    """Check BRAND_DIR/theme.css, logging one WARNING per problem when it is new or has changed since the last check. A missing file is
-    no problem (the shipped theme is used, and the tests check it). Never raises: a theme is a reason to warn, not to stop."""
-    p = brand_dir / "theme.css"
-    try:
-        st = p.stat()
-    except OSError:
+    """Check BRAND_DIR/theme.css and its custom.css, logging one WARNING per problem when it is new or has changed since the last check.
+    A missing theme.css is no problem (the shipped theme is used, and the tests check it); a custom.css on its own has its motion
+    checked. Never raises: a theme is a reason to warn, not to stop."""
+    p, c = brand_dir / "theme.css", brand_dir / "custom.css"
+    stats = []
+    for f in (p, c):
+        try:
+            st = f.stat(); stats.append((str(f), st.st_mtime_ns, st.st_size))
+        except OSError:
+            stats.append(None)
+    if stats == [None, None]:
         _last.update(key=None, problems=[]); return []
-    key = (str(p), st.st_mtime_ns, st.st_size)
+    key = tuple(stats)
     if key == _last["key"]:
         return _last["problems"]
     try:
-        problems = check(read(p, brand_dir), "brand: theme.css")
+        custom = read(c, brand_dir) if stats[1] else ""
+        problems = check(read(p, brand_dir), "brand: theme.css", custom) if stats[0] else check_motion("", custom, "brand: custom.css")
     except Exception as e:  # noqa: BLE001
-        problems = [f"brand: theme.css could not be checked: {e}"]
+        problems = [f"brand: {'theme.css' if stats[0] else 'custom.css'} could not be checked: {e}"]
     for line in problems:
         log.warning("%s", line)
     if not problems:
-        log.info("brand: theme.css in %s passes every contrast check", brand_dir)
+        log.info("brand: the kit in %s passes every contrast and motion check", brand_dir)
     _last.update(key=key, problems=problems)
     return problems
 

@@ -87,7 +87,7 @@ def test_check_dir_warns_once_per_change_and_never_raises(tmp_path, caplog):
     os.utime(tmp_path / "theme.css", ns=(1, 10**18))
     with caplog.at_level(logging.INFO, logger="ledger.brand"):
         assert bc.check_dir(tmp_path) == []
-    assert any("passes every contrast check" in r.getMessage() for r in caplog.records)
+    assert any("passes every contrast and motion check" in r.getMessage() for r in caplog.records)
     (tmp_path / "theme.css").write_bytes(b"\xff\xfe not css")
     assert bc.check_dir(tmp_path)[0].startswith("brand: theme.css could not be checked")
 
@@ -99,7 +99,7 @@ def test_serving_theme_css_rechecks_and_settings_shows_the_count(client, monkeyp
         assert client.get("/brand/theme.css").status_code == 200
     assert any("ink-faint on surface-100" in r.getMessage() for r in caplog.records)
     page = client.get("/settings").text
-    assert 'id="brand-problems"' in page and "Your theme fails 1 contrast check" in page
+    assert 'id="brand-problems"' in page and "Your theme fails 1 check" in page
 
 
 def test_shipped_theme_shows_no_warning_on_settings(client):

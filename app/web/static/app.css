@@ -10,16 +10,18 @@
   --dur-fast: 120ms; --dur: 220ms; --dur-slow: 300ms; --ease: cubic-bezier(.2, .7, .2, 1);
   --motion-scale: 1; --ease-exit: cubic-bezier(.4, 0, 1, 1); --stagger: 40ms; --rise: 4px; --dur-hover: var(--dur-fast); --hover-dim: .45;
   --hover-lift: 0px; --press-scale: .98; --hover-tint: 6%; --hover-glow: none;
+  --ambient-backdrop: bl-drift; --ambient-mark: bl-sway; --ambient-busy: bl-sweep; --dur-ambient: 24s; --ambient-count: 3; --ease-ambient: ease-in-out; --dur-busy: 1.4s;
   --graticule: transparent; --glyph-weight: 1.7;
 }
 /* ---- Motion (DS-MOTION-*) ----
    One switch: <html data-motion="lively|calm|still">, set before the page paints by the head script in base.html and login.html
    (a choice stored in this browser, else still under the OS's reduced motion, else lively). The app says where motion happens,
    in this section and nowhere else; a kit says how it looks, through the tokens; the viewer says how much.
-   still: nothing animates or transitions, whatever a kit or custom.css says. calm: feedback and entrances, no staggers or chart
-   marks. lively: everything. Every time is a token times --motion-scale (the --t* values below, which are not contract tokens). */
+   still: nothing animates or transitions, whatever a kit or custom.css says. calm: feedback, entrances and a running job's bar; no staggers, chart
+   marks or other loops. lively: everything. Every time is a token times --motion-scale (the --t* values below, which are not contract tokens). */
 :root { --t-fast: calc(var(--dur-fast) * var(--motion-scale)); --t: calc(var(--dur) * var(--motion-scale)); --t-slow: calc(var(--dur-slow) * var(--motion-scale));
-  --t-hover: calc(var(--dur-hover) * var(--motion-scale)); --t-stagger: calc(var(--stagger) * var(--motion-scale)); }
+  --t-hover: calc(var(--dur-hover) * var(--motion-scale)); --t-stagger: calc(var(--stagger) * var(--motion-scale));
+  --t-ambient: calc(var(--dur-ambient) * var(--motion-scale)); --t-busy: calc(var(--dur-busy) * var(--motion-scale)); }
 /* The gates sit in a cascade layer: an !important declaration in a layer beats every unlayered !important one, whatever its
    specificity, so no kit theme.css or custom.css rule (an id selector included) can make anything move under still. */
 @layer motion-gate {
@@ -36,6 +38,12 @@
 @keyframes hl-grow-x { from { transform: scaleX(0); } }
 @keyframes hl-wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
 @keyframes hl-open { from { opacity: 0; transform: scale(.6); } }
+/* ambient (DS-MOTION-3), named by --ambient-backdrop, --ambient-mark and --ambient-busy so a kit can mute one (none) or name its own.
+   A loop starts and ends at rest, so when it has run --ambient-count times it stops where the page already is, without a jump. */
+@keyframes bl-drift { 0%, 100% { transform: none; } 50% { transform: translate(1.5%, 1%) scale(1.04); } }
+@keyframes bl-sway { 0%, 100% { transform: none; } 25% { transform: rotate(-3deg); } 75% { transform: rotate(3deg); } }
+@keyframes bl-sweep { from { transform: translateX(-100%); opacity: 0; } 20%, 80% { opacity: 1; } to { transform: translateX(250%); opacity: 0; } }
+@keyframes app-nudge { 0%, 100% { transform: none; } 25% { transform: translateX(calc(-1 * var(--rise))); } 75% { transform: translateX(var(--rise)); } }
 /* a step in a sequence: dashboard.html sets --i on a chart's bars (at most 6); it never passes down to what is inside */
 @property --i { syntax: "<integer>"; inherits: false; initial-value: 0; }
 /* calm and lively: panels, settings tabs, notes and tips rise in; a disclosure's chevron turns; hover feedback fades */
@@ -95,6 +103,19 @@
 :root:not([data-motion="still"]) .dfn-pop:not([hidden]) { animation: hl-in var(--t-fast) var(--ease) backwards; }
 :root:not([data-motion="still"]) details[open] > :not(summary) { animation: app-in var(--t) var(--ease) backwards; }
 :root:not([data-motion="still"]) :is(table.edit .rowmsg, .gridsay.on, .said) { animation: app-in var(--t-fast) var(--ease) backwards; }
+/* ambient (DS-MOTION-3), lively: the sign-in backdrop drifts and the seal sways, on the sign-in card and the dashboard's masthead,
+   --ambient-count times (a kit may choose infinite: the motion switch is the pause). Two loops at most on a page, never on the
+   graticule, a table, a figure or a chart */
+:root[data-motion="lively"] .login::before { animation: var(--ambient-backdrop) var(--t-ambient) var(--ease-ambient) var(--ambient-count); }
+:root[data-motion="lively"] :is(.login .card .mark, .hl .masthead .mark) { animation: var(--ambient-mark) var(--t-ambient) var(--ease-ambient) var(--ambient-count); }
+/* the header's seal sways once under the pointer or the keyboard, never by itself: it is on every page (calm and lively) */
+:root:not([data-motion="still"]) .topbar .wordmark:is(:hover, :focus-visible) img { animation: var(--ambient-mark) var(--t-slow) var(--ease) 1; }
+/* a job at work: a short bar sweeps under its status stamp until the state changes (calm and lively; the stamp's words say
+   it in still). The review's wait has no stamp, so the bar runs under its waiting line while the form is busy */
+:root:not([data-motion="still"]) :is(#build-panel[data-state="running"] .status-chip, #review-job:is([data-state="queued"], [data-state="running"]) .status-chip, form[aria-busy="true"] #gen-wait) { position: relative; }
+:root:not([data-motion="still"]) :is(#build-panel[data-state="running"] .status-chip, #review-job:is([data-state="queued"], [data-state="running"]) .status-chip, form[aria-busy="true"] #gen-wait)::after { content: ""; position: absolute; left: 0; top: calc(100% + 2px); width: 40%; height: 2px; background: currentColor; opacity: 0; pointer-events: none; animation: var(--ambient-busy) var(--t-busy) var(--ease-ambient) infinite; }
+/* the rebuild banner, shown by a save on this page (settings.js marks it .nudge), rises in and then nudges once (lively) */
+:root[data-motion="lively"] #rebuild-banner.nudge:not([hidden]) { animation: app-in var(--t) var(--ease) backwards, app-nudge var(--t-slow) var(--ease) var(--t); }
 :root { color-scheme: dark; }
 :root[data-theme="light"] { color-scheme: light; }
 
@@ -163,7 +184,12 @@ table.plain th { color: var(--ink-muted); font-weight: var(--weight-strong); }
 table.plain thead th { border-bottom: 1.5px solid var(--ink); }   /* DS-TABLE-1: the strong rule under the head only */
 table.plain tbody th { color: var(--ink); }
 .nowrap { white-space: nowrap; }   /* a signed figure stays with its sign */
-.login { min-height: 100vh; display: grid; place-items: center; background: var(--login-overlay), var(--login-backdrop) center/cover no-repeat; background-color: var(--surface-100); }
+/* the sign-in backdrop is a layer of its own under the overlay, fixed to the window and a little larger than it, so it can drift
+   (DS-MOTION-3) without showing an edge or making the page scroll; the overlay stays still above it, and the card's sheets above both */
+.login { position: relative; isolation: isolate; min-height: 100vh; display: grid; place-items: center; background-color: var(--surface-100); }
+.login::before, .login::after { content: ""; pointer-events: none; }
+.login::before { position: fixed; inset: -4%; z-index: -2; background: var(--login-backdrop) center/cover no-repeat; }
+.login::after { position: absolute; inset: 0; z-index: -1; background: var(--login-overlay); }
 .login .card { background: var(--surface-200); border: 2px solid var(--ink); border-radius: var(--radius-md); padding: var(--space-8); max-width: 26rem; text-align: center; box-shadow: inset 0 0 0 4px var(--surface-200), inset 0 0 0 5px var(--line-strong), var(--shadow-md); }
 .login .card img { width: 96px; height: 96px; }
 /* the motion switch in the card's top corner (DS-MOTION-2): the backdrop may move, so the sign-in page has its own way to stop it */

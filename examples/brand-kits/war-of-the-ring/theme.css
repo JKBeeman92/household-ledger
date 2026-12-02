@@ -26,6 +26,9 @@
   /* the tokens docs/DESIGN.md added; this kit keeps the default glyphs, so it has no glyphs.svg */
   --text-caption: 14px; --text-small: 15px; --text-body: 17px; --text-heading: 19px; --text-title: 27px; --text-display: 46px;
   --weight-heading: 400; --weight-strong: 700; --tracking-caps: .1em; --graticule: transparent;
+  /* motion: the Shadow smoulders. The backdrop glows like embers (wr-ember, in custom.css) for as long as the page is open; the
+     viewer's motion switch is the pause. Buttons rise further and glow with the fire; a running job's bar sweeps faster */
+  --ambient-backdrop: wr-ember; --dur-ambient: 12s; --ambient-count: infinite; --hover-glow: var(--shadow-glow); --hover-lift: 2px; --dur-busy: 1s;
 }
 :root[data-theme="light"] {   /* the West: Gondor and Rohan */
   --surface-000: #ffffff; --surface-100: #f6f4ee; --surface-200: #fdfcf8; --surface-300: #ebe7dc;
@@ -41,4 +44,6 @@
   --shadow-sm: 0 1px 2px rgba(27,36,30,.08); --shadow-md: 0 4px 0 rgba(27,36,30,.04), 0 12px 26px rgba(27,36,30,.1);
   --shadow-glow: 0 0 0 1px rgba(47,107,58,.4), 0 0 20px rgba(168,128,28,.18);
   --login-backdrop: url('/brand/backdrop-light.svg'); --login-overlay: linear-gradient(rgba(246,244,238,.25), rgba(246,244,238,.75));
+  /* motion: the West stands still. No ambient loops by day, no glow, a button rises a hair */
+  --ambient-backdrop: none; --ambient-mark: none; --hover-glow: none; --hover-lift: 1px;
 }

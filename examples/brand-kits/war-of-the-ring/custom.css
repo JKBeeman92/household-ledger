@@ -1,0 +1,4 @@
+/* War of the Ring's own motion (docs/BRANDING.md, "Motion: tune, replace or mute it"). theme.css names this keyframe for the
+   sign-in backdrop by night (--ambient-backdrop: wr-ember): the fires of the Shadow dim and swell. It starts and ends at rest, and
+   moves only opacity and transform, as every kit keyframe must; under the viewer's Still it never runs. */
+@keyframes wr-ember { 0%, 100% { opacity: 1; transform: none; } 50% { opacity: .85; transform: scale(1.03); } }

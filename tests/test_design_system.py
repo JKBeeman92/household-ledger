@@ -286,8 +286,8 @@ def test_one_motion_switch():
         if v.startswith("none"):
             continue
         assert all(part.startswith(_MOTION_GATES) for part in _top_level(s)), f"motion outside the switch: {s} {{ {p}: {v} }}"
-    # ambient loops only on the surfaces DS-MOTION-3 names (none yet), and the dead source-state rules stay gone
-    ambient = re.compile(r"\.login::before|\.mark\b|#build-panel|#review-job|#gen-wait|aria-busy")
+    # ambient loops only on the surfaces DS-MOTION-3 names, and the dead source-state rules stay gone
+    ambient = re.compile(r"\.login::before|\.mark\b|\.wordmark|#build-panel|#review-job|#gen-wait|aria-busy")
     for s, p, v in _motion_decls(css):
         if "infinite" in v or "var(--ambient-" in v:
             assert ambient.search(s), f"an ambient loop off the DS-MOTION-3 surfaces: {s}"
@@ -316,9 +316,9 @@ def test_motion_defaults_match_design_md():
     fallback = dict(re.findall(r"--([\w-]+):\s*([^;]+);", re.search(r":where\(:root\)\s*\{([^}]*)\}", css).group(1)))
     design = (ROOT / "docs" / "DESIGN.md").read_text(encoding="utf-8")
     para = design[design.index("Motion `--dur-fast`"):].split("\n\n", 1)[0]
-    documented = {k: n + (u or "") for k, n, u in re.findall(r"`--([\w-]+)`\s*\(?(\.?\d[\d.]*)\s*(ms|px|%)?", para)}
+    documented = {k: n + (u or "") for k, n, u in re.findall(r"`--([\w-]+)`\s*\(?(\.?\d[\d.]*)\s*(ms|px|%|s\b)?", para)}
     assert set(documented) == {"dur-fast", "dur", "dur-slow", "motion-scale", "stagger", "rise", "hover-dim",
-                               "hover-lift", "press-scale", "hover-tint"}, documented
+                               "hover-lift", "press-scale", "hover-tint", "dur-ambient", "ambient-count", "dur-busy"}, documented
     assert all(fallback[k] == v for k, v in documented.items()), (documented, fallback)
     assert fallback["dur-hover"] == "var(--dur-fast)" and "`--dur-hover` (`--dur-fast`)" in para
     assert fallback["hover-glow"] == "none" and "`--hover-glow` (`none`" in para
@@ -327,10 +327,17 @@ def test_motion_defaults_match_design_md():
     assert {k: bearings.get(k) for k in ("hover-lift", "press-scale", "hover-tint", "hover-glow")} == \
         {"hover-lift": "1px", "press-scale": ".98", "hover-tint": "6%", "hover-glow": "none"}
     assert "Bearings 1 px" in para
-    for name in ("ease", "ease-exit"):
+    for name in ("ease", "ease-exit", "ease-ambient"):
         assert f"`--{name}`" in para and name in fallback
+    # the ambient keyframes are named by token, so a kit mutes one with none; Bearings writes them out and rests after three cycles
+    assert {k: fallback[k] for k in ("ambient-backdrop", "ambient-mark", "ambient-busy")} == \
+        {"ambient-backdrop": "bl-drift", "ambient-mark": "bl-sway", "ambient-busy": "bl-sweep"}
+    assert "`--ambient-backdrop`" in para and "`none` mutes" in para
+    assert {k: bearings.get(k) for k in ("ambient-backdrop", "ambient-mark", "ambient-busy", "dur-ambient", "ambient-count")} == \
+        {"ambient-backdrop": "bl-drift", "ambient-mark": "bl-sway", "ambient-busy": "bl-sweep", "dur-ambient": "24s", "ambient-count": "3"}
     branding = (ROOT / "docs" / "BRANDING.md").read_text(encoding="utf-8")
-    assert all(f"--{k}" in branding for k in (*documented, "dur-hover", "ease-exit", "hover-glow"))
+    assert all(f"--{k}" in branding for k in (*documented, "dur-hover", "ease-exit", "hover-glow", "ambient-backdrop", "ambient-mark",
+                                              "ambient-busy", "ease-ambient"))
 
 
 def test_head_scripts_set_data_motion():
@@ -654,3 +661,96 @@ def test_feedback_answers_hover_and_focus_and_esc_closes_tips_in_a_browser(tmp_p
         assert r["evTipAfterTapElsewhere"] is False, r                 # a tap anywhere else dismisses it (WCAG 1.4.13)
     assert lively["tipDisplayJustAfterHide"] == "block" and lively["tipDisplayLater"] == "none"   # it fades out, then goes
     assert still["tipDisplayJustAfterHide"] == "none"                                             # still: at once
+
+
+def test_ambient_motion_runs_only_where_ds_motion_3_says():
+    """DS-MOTION-3: the sign-in backdrop is a layer of its own under a still overlay; it drifts and the seal sways in lively only, by
+    the kit's named keyframes, for --ambient-count cycles; a running job's bar sweeps in calm and lively until its state changes; the
+    header's mark sways once under the pointer or focus; every ambient keyframe starts and ends at rest, so it stops without a jump."""
+    css = re.sub(r"/\*.*?\*/", "", (WEB / "static" / "app.css").read_text(encoding="utf-8"), flags=re.S)
+    rules = _css_rules(css)
+    login = [d for s, d in rules if s == ".login"]
+    assert login and "var(--login-backdrop)" not in login[0] and "isolation: isolate" in login[0]
+    assert any(s == ".login::before" and "var(--login-backdrop)" in d and "z-index: -2" in d and "position: fixed" in d for s, d in rules)
+    assert any(s == ".login::after" and "var(--login-overlay)" in d and "z-index: -1" in d for s, d in rules)
+    ambient = [(s, v) for s, p, v in _motion_decls(css) if "var(--ambient-" in v]
+    assert {v.split()[0] for s, v in ambient} == {"var(--ambient-backdrop)", "var(--ambient-mark)", "var(--ambient-busy)"}
+    for s, v in ambient:
+        if v.startswith(("var(--ambient-backdrop)", "var(--ambient-mark) var(--t-ambient)")):
+            assert s.startswith(':root[data-motion="lively"]') and v.endswith("var(--ambient-count)"), (s, v)   # loops: lively, then rest
+        elif v.startswith("var(--ambient-mark)"):
+            assert ".wordmark:is(:hover, :focus-visible)" in s and v.endswith(" 1"), (s, v)                    # the header's: once, never by itself
+        else:
+            assert s.startswith(':root:not([data-motion="still"])') and v.endswith("infinite"), (s, v)         # a job's bar: until it is done
+            assert all(x in s for x in ('#build-panel[data-state="running"]', '#review-job:is([data-state="queued"], [data-state="running"])',
+                                        'form[aria-busy="true"] #gen-wait')), s
+    assert any(s.endswith(":is(.login .card .mark, .hl .masthead .mark)") for s, v in ambient)
+    frames = dict(re.findall(r"@keyframes\s+([\w-]+)\s*\{((?:[^{}]*\{[^{}]*\})*)\s*\}", css))
+    for name in ("bl-drift", "bl-sway", "app-nudge"):
+        assert re.match(r"\s*0%, 100% \{ transform: none; \}", frames[name]), name
+    assert "bl-sweep" in frames
+    login_html = (WEB / "templates" / "login.html").read_text(encoding="utf-8")
+    assert '<img class="mark mark-day" src="/brand/mark.svg"' in login_html and '<img class="mark mark-night" src="/brand/mark-dark.svg"' in login_html
+    # the rebuild banner nudges when a save on this page shows it, not on every page it is already on
+    assert 'b.classList.add("nudge"); b.hidden = false;' in (WEB / "static" / "settings.js").read_text(encoding="utf-8")
+    assert re.search(r':root\[data-motion="lively"\] #rebuild-banner\.nudge:not\(\[hidden\]\) \{ animation: app-in [^;]*, app-nudge ', css)
+
+
+_BUSY_PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8">
+<script>try { if (localStorage.getItem('theme') === 'light') document.documentElement.dataset.theme = 'light';
+  document.documentElement.dataset.motion = localStorage.getItem('motion') || (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'still' : 'lively'); } catch (e) {}</script>
+<link rel="stylesheet" href="/brand/theme.css"><link rel="stylesheet" href="/static/app.css"><link rel="stylesheet" href="/brand/custom.css"></head><body>
+<div class="shell"><header class="topbar"><a class="wordmark" href="#x"><img class="mark-day" src="/brand/mark-small.svg" alt=""><img class="mark-night" src="/brand/mark-small-dark.svg" alt=""> Bearings</a></header>
+<main id="main"><div id="dash-root" class="hl"><div class="masthead"><img class="mark mark-day" src="/brand/mark.svg" alt=""><img class="mark mark-night" src="/brand/mark-dark.svg" alt=""><h1>The ledger</h1></div></div>
+<div class="panel mt-4" id="build-panel" data-state="running"><p><span class="status-chip info">Rebuilding</span> Started 10:02.</p></div>
+<div id="review-job" class="review-job" data-state="queued"><p><span class="status-chip">Writing</span> The review is being written.</p></div>
+<form id="gen-form" aria-busy="true"><p class="muted" id="gen-wait"><span role="status">Starting the review…</span> <span class="mono">0:03</span></p></form>
+<div class="review-job" data-state="stored"><p><span class="status-chip ok">Stored</span> Done.</p></div>
+</main></div></body></html>"""
+
+
+@pytest.mark.skipif(not _node_playwright(), reason="node with playwright is not installed")
+def test_ambient_motion_in_a_browser(client, monkeypatch, tmp_path):
+    """DS-MOTION-3 in a real browser, for Bearings and War of the Ring (whose backdrop and ambient tokens differ by mode): the sign-in
+    backdrop drifts on its own layer, under the overlay and the card's sheets, without making the page scroll; the seal sways on the
+    sign-in card and the masthead in lively, for the kit's count of cycles; no page runs more than two decorative loops; a running
+    job's bar sweeps in calm and lively; the header's mark sways once on hover; and under still, or reduced motion with nothing
+    stored, nothing runs at all."""
+    import subprocess
+    pages = {"/login": _sign_in_page(monkeypatch), "/busy": _BUSY_PAGE}
+    files = {}
+    for path, html in pages.items():
+        f = tmp_path / path.strip("/"); f.write_text(html, encoding="utf-8"); files[path] = str(f)
+    kits = {"bearings": str(KITS["bearings"]), "war-of-the-ring": str(KITS["war-of-the-ring"])}
+    p = subprocess.run(["node", str(ROOT / "tests" / "js" / "ambient_harness.js"), json.dumps({"pages": files, "static": str(WEB / "static"), "kits": kits})],
+                       capture_output=True, text=True, timeout=300)
+    assert p.returncode == 0, p.stderr
+    out = json.loads(p.stdout)
+    assert out["errors"] == [], out["errors"]
+    names = lambda lst, *n: sorted((a["on"], a["iterations"], a["duration"]) for a in lst if a["name"] in n)   # noqa: E731
+    sweep = lambda dur: sorted((on, "infinite", dur) for on in ("#build-panel span::after", "#review-job span::after", "#gen-wait p::after"))   # noqa: E731
+    for kit, modes in out["kits"].items():
+        smoulders = kit == "war-of-the-ring"
+        for key, r in modes.items():
+            theme, motion = key.split()
+            assert r["motion"] == ("still" if motion == "reduce" else motion), (kit, key)
+            if motion in ("still", "reduce"):
+                assert r["login"] == r["busy"] == r["wordmarkHover"] == [], (kit, key, r)
+                continue
+            assert r["loginDecorative"] <= 2 and r["busyDecorative"] <= 2, (kit, key, r)
+            assert names(r["busy"], "bl-sweep") == sweep(1000 if smoulders else 1400), (kit, key, r["busy"])
+            if motion == "lively":   # each mode keeps its own backdrop, on a layer under the overlay and the card's sheets
+                backdrop = {"bearings": "backdrop.svg", "war-of-the-ring": f"backdrop-{theme}.svg"}[kit]
+                assert backdrop in r["backdrop"] and "gradient" in r["overlay"] and r["ownBackground"] == "none", (kit, key, r)
+                assert r["cardOnTop"] and r["sheetsShow"] and not r["scrolls"], (kit, key, r)
+            still_day = smoulders and theme == "light"   # the West stands still: no backdrop, no seal
+            assert [(a["iterations"], a["duration"]) for a in r["wordmarkHover"]] == ([] if still_day else [(1, 300)]), (kit, key, r["wordmarkHover"])
+            loops = names(r["login"], "bl-drift", "bl-sway", "wr-ember") + names(r["busy"], "bl-sway")
+            if motion == "calm" or still_day:
+                assert loops == [], (kit, key, loops)
+                continue
+            if smoulders:
+                assert loops == sorted([(".login::before", "infinite", 12000), (".login img", "infinite", 12000), (".masthead img", "infinite", 12000)]), (kit, key, loops)
+                assert names(r["login"], "wr-ember") == [(".login::before", "infinite", 12000)]
+            else:
+                assert loops == sorted([(".login::before", 3, 24000), (".login img", 3, 24000), (".masthead img", 3, 24000)]), (kit, key, loops)

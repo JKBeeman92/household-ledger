@@ -25,6 +25,10 @@
   /* the tokens docs/DESIGN.md added: a larger text size for Garamond, bold Cinzel headings, plain paper, a finer glyph line */
   --text-caption: 14px; --text-small: 15px; --text-body: 17px; --text-heading: 18px; --text-title: 24px; --text-display: 44px;
   --weight-heading: 700; --weight-strong: 600; --tracking-caps: .12em; --graticule: transparent; --glyph-weight: 1.4;
+  /* motion: a book does not drift. No ambient loops, no lift or press; entrances travel less and settle like ink (custom.css),
+     a little quicker and softer than Bearings'; a hovered row takes a deeper tint, as a finger on the page */
+  --ambient-backdrop: none; --ambient-mark: none; --hover-lift: 0px; --press-scale: 1; --rise: 2px;
+  --hover-tint: 9%; --motion-scale: .8; --ease: cubic-bezier(.3, .6, .3, 1);
 }
 :root[data-theme="light"] {
   --surface-000: #fdf7ea; --surface-100: #f5ead2; --surface-200: #fbf4e4; --surface-300: #ecdcbc;
