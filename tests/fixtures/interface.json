@@ -733,6 +733,12 @@
    "SESSION_SECRET"
   ]
  },
+ "http": {
+  "/healthz": [
+   "last_build",
+   "ok"
+  ]
+ },
  "ledger_csv": {
   "ledger.csv": [
    "BudgetMonth",

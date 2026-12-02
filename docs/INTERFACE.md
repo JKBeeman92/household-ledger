@@ -13,6 +13,7 @@ a minor release: the pages and their URLs, the database schema, the Python modul
 | Seed and settings files | the shape of every seed-directory file and of `settings.zip`; `rules.json` keys (additive only) | README, "Run it"; [`app/schemas/rules.schema.json`](../app/schemas/rules.schema.json) |
 | Input formats | the internal format (`YYYY-MM-transactions.csv`, `YYYY-MM-budget.csv`); EveryDollar's exports as the built-in profile; source-profile JSON | README, "The internal format" and "Other budget tools"; `pipeline/sources.py` |
 | Data out | dataset **names and fields** at `/api/datasets`, `/api/dataset/{name}` and in `datasets.zip`; `ledger.csv` columns; `/metrics` names | below |
+| Health check | `/healthz`: its path, its status code and its response fields and their values | below |
 | MCP | tool names, arguments and result fields, and the dataset names `get_dataset` serves | README, "Connect an agent"; `app/mcp_endpoint.py` |
 | Webhooks | event names, payload fields and the signature headers | [WEBHOOKS.md](WEBHOOKS.md) |
 | CLI | `python -m app.admin` commands, flags and exit codes; `python -m pipeline.import_exports` and `python -m pipeline.sources`; the standalone `pipeline/*.py` invocations | below |
@@ -91,7 +92,14 @@ four standalone scripts `build_ledger.py`, `aggregate.py`, `make_datasets.py`, `
 `ledger_last_build_duration_seconds`, `ledger_last_build_timestamp_seconds`, `ledger_reconciliation_problems`,
 `ledger_last_review_timestamp_seconds`.
 
-**Not covered**: the pages and their routes; `/api/status`, `/api/build` and `/healthz` (the image's health check uses the last);
+**`/healthz`**, which the image's `HEALTHCHECK` polls: a `GET` that needs no sign-in and answers `200` with a JSON object
+`{"ok": true, "last_build": …}` whenever the app can query its database. `ok` is always `true`: it says the app is up, nothing more.
+`last_build` is the outcome of the newest finished build: `none` before the first, `ok`, or `failed`. A failed build shows only
+there, never in the status code, so a bad month of data does not get the container restarted. When the app cannot reach its
+database the request fails (a `500`, or no answer within the health check's five seconds); there is no other status. The response
+fields are recorded in the snapshot (`http`).
+
+**Not covered**: the pages and their routes; `/api/status` and `/api/build`;
 the layout of `sources.zip` beyond holding each uploaded file as it was uploaded; the review prompt and the figures sent to a
 review provider; the database schema, which only the app's migrations change.
 
@@ -111,6 +119,7 @@ From those it records, in `tests/fixtures/interface.json`:
 | `env` | the variable names in `.env.example`, commented ones included |
 | `settings_zip_files` | the file names in `settings.zip` |
 | `ledger_csv`, `metrics` | the `ledger.csv` header, in order; the `/metrics` names |
+| `http` | the fields of the `/healthz` response |
 
 It compares what the code produces now with the snapshot:
 

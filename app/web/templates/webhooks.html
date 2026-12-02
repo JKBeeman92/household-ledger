@@ -3,7 +3,7 @@
 {% block content %}
 <p class="eyebrow">Configuration</p>
 <h1 class="page-title">Webhooks</h1>
-<p class="muted measure">Send a small JSON event to a URL you choose when something happens: <code>build.completed</code> after a successful rebuild, <code>review.stored</code> when a month-close review is stored, and <code>months.missing</code> when the previous budget month has not been loaded. The event carries the month, headline figures, reconciliation status and a link to <a href="{{ base_url }}/">this dashboard</a>; never transactions. That is enough to drive ntfy, Slack, Discord, Home Assistant or an agent that then reads details over MCP. <a href="/settings">Back to Settings</a></p>
+<p class="muted measure">Send a small JSON event to a URL you choose when something happens: {% for name, when in events.items() %}{% if not loop.first %}{{ ', and ' if loop.last else ', ' }}{% endif %}<code>{{ name }}</code> {{ when }}{% endfor %}. The event carries the month, headline figures, reconciliation status and a link to <a href="{{ base_url }}/">this dashboard</a>; never transactions. That is enough to drive ntfy, Slack, Discord, Home Assistant or an agent that then reads details over MCP. <a href="/settings">Back to Settings</a></p>
 <div class="row mt-4">
   <form class="panel" method="post" action="/webhooks">{{ csrf_field(request) }}
     <h2>Destination</h2>

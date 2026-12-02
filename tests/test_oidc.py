@@ -73,7 +73,7 @@ def test_non_member_is_refused(idp, browser):
 def test_logout_sends_id_token_hint_and_post_logout_redirect_uri(idp, browser):
     sign_in(browser, idp)
     stolen = browser.cookies["session"]
-    r = browser.get("/logout")
+    r = browser.post("/logout")
     assert r.status_code == 303
     u = urlsplit(r.headers["location"])
     assert f"{u.scheme}://{u.netloc}{u.path}" == END_SESSION
@@ -84,6 +84,25 @@ def test_logout_sends_id_token_hint_and_post_logout_redirect_uri(idp, browser):
     assert "You are signed out" in browser.get("/signed-out").text
     browser.cookies.set("session", stolen)          # a copy of the cookie taken before logout is dead too
     assert browser.get("/api/status").status_code == 401
+
+
+def test_logout_is_a_post_with_the_token(idp, browser):
+    """Another site cannot sign anyone out: a POST without the session's token is refused and the session lives on. A GET (a bookmark,
+    an old link) shows the Sign out button instead of a bare 405, and sends someone already signed out to /signed-out."""
+    sign_in(browser, idp)
+    page = browser.get("/upload").text
+    assert re.search(r'<form class="signout" method="post" action="/logout"><input type="hidden" name="csrf_token" value="[^"]+">', page)
+    assert 'href="/logout"' not in page
+    forged = make_client(csrf=False)
+    forged.cookies.set("session", browser.cookies["session"])
+    assert forged.post("/logout").status_code == 403
+    assert sql("SELECT count(*) n FROM auth_sessions")[0]["n"] == 1 and browser.get("/upload").status_code == 200
+    r = browser.get("/logout")
+    assert r.status_code == 200 and 'action="/logout"' in r.text and "frodo@shire.test" in r.text
+    assert sql("SELECT count(*) n FROM auth_sessions")[0]["n"] == 1   # the GET changed nothing
+    assert browser.post("/logout").status_code == 303
+    r = browser.get("/logout")
+    assert r.status_code == 303 and r.headers["location"] == "/signed-out"
 
 
 def test_member_stays_signed_in_and_refresh_token_rotates(idp, browser):

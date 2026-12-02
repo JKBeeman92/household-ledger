@@ -1,6 +1,6 @@
 """Outbound hooks (#35). Delivery goes through a stub httpx transport; nothing here touches the network."""
 from __future__ import annotations
-import hashlib, hmac, json, time
+import hashlib, hmac, json, re, time
 
 import httpx
 import pytest
@@ -183,3 +183,19 @@ def test_stale_check_announces_missing_months_from_the_loaded_files(client, rese
     e = body(stub.reqs[-1])
     assert e["event"] == "months.missing" and len(e["months"]) == 2 and min(e["months"]) > latest
     assert stale.announce(two_later) is None   # each month is announced once
+
+
+def test_events_lists_exactly_the_events_the_code_sends():
+    """hooks.EVENTS (what the Webhooks page lists) is the set of events sent where the code sends one, found as the interface test
+    finds them; docs/WEBHOOKS.md's table names each one too."""
+    from test_interface import ROOT, webhook_events
+    assert set(hooks.EVENTS) == set(webhook_events())
+    table = set(re.findall(r"^\| `([a-z.]+)` \|", (ROOT / "docs" / "WEBHOOKS.md").read_text(), re.M)) - {"event"}   # less the header
+    assert table == set(hooks.EVENTS)
+
+
+def test_the_page_names_every_event(client, reset_db):
+    page = client.get("/webhooks").text
+    for name in hooks.EVENTS:
+        assert f"<code>{name}</code>" in page, name
+    assert "check-in is marked Done" in page

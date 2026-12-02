@@ -21,7 +21,15 @@ log = logging.getLogger("ledger")
 SETTING = "webhook"
 TIMEOUT = 5.0           # seconds, connect and read each; a slow receiver costs one background thread, nothing else
 KEEP_LOG = 500          # newest delivery rows kept
-EVENTS = ("build.completed", "review.stored", "months.missing", "test")
+# Every event the app sends, with when it is sent, as the Webhooks page says it (docs/WEBHOOKS.md has the payloads).
+# tests/test_webhooks.py checks these are exactly the events the code sends.
+EVENTS = {
+    "build.completed": "after a successful rebuild",
+    "review.stored": "when a month-close review is stored",
+    "months.missing": "when the previous budget month has not been loaded",
+    "checkin.completed": "when a month's check-in is marked Done",
+    "test": "when you press Send test event",
+}
 TRANSPORT: httpx.BaseTransport | None = None   # tests install an httpx.MockTransport here; production uses the default
 
 
