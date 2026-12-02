@@ -42,7 +42,8 @@
    A loop starts and ends at rest, so when it has run --ambient-count times it stops where the page already is, without a jump. */
 @keyframes bl-drift { 0%, 100% { transform: none; } 50% { transform: translate(1.5%, 1%) scale(1.04); } }
 @keyframes bl-sway { 0%, 100% { transform: none; } 25% { transform: rotate(-3deg); } 75% { transform: rotate(3deg); } }
-@keyframes bl-sweep { from { transform: translateX(-100%); opacity: 0; } 20%, 80% { opacity: 1; } to { transform: translateX(250%); opacity: 0; } }
+/* the bar is 40% of its host: it ends flush with the host's right edge (150%), so it never widens the page while it sweeps */
+@keyframes bl-sweep { from { transform: translateX(-100%); opacity: 0; } 20%, 80% { opacity: 1; } to { transform: translateX(150%); opacity: 0; } }
 @keyframes app-nudge { 0%, 100% { transform: none; } 25% { transform: translateX(calc(-1 * var(--rise))); } 75% { transform: translateX(var(--rise)); } }
 /* a step in a sequence: dashboard.html sets --i on a chart's bars (at most 6); it never passes down to what is inside */
 @property --i { syntax: "<integer>"; inherits: false; initial-value: 0; }

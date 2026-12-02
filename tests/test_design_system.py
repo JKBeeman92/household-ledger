@@ -738,6 +738,7 @@ def test_ambient_motion_in_a_browser(client, monkeypatch, tmp_path):
                 assert r["login"] == r["busy"] == r["wordmarkHover"] == [], (kit, key, r)
                 continue
             assert r["loginDecorative"] <= 2 and r["busyDecorative"] <= 2, (kit, key, r)
+            assert r["busyScrolls"] is False, (kit, key)   # a sweeping bar never widens the page (DS-LAYOUT-1)
             assert names(r["busy"], "bl-sweep") == sweep(1000 if smoulders else 1400), (kit, key, r["busy"])
             if motion == "lively":   # each mode keeps its own backdrop, on a layer under the overlay and the card's sheets
                 backdrop = {"bearings": "backdrop.svg", "war-of-the-ring": f"backdrop-{theme}.svg"}[kit]

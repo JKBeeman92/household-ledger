@@ -116,8 +116,8 @@ What each token does:
   (.94 to 1), `--hover-tint` (0 to 12%), `--hover-glow`, `--hover-dim` (.3 to 1).
 - **Ambient** (DS-MOTION-3). `--ambient-backdrop` drifts the sign-in backdrop, `--ambient-mark` sways the seal on the sign-in card
   and the dashboard's masthead (and once on the header's mark under the pointer), both in Lively only; `--ambient-busy` sweeps a
-  bar under a running job's stamp, in Calm and Lively. Each is the *name* of a `@keyframes`. `--dur-ambient` (8 s or more) is one
-  cycle, `--ambient-count` how many cycles run before it rests (`3` in Bearings; `infinite` is allowed, since the viewer's switch
+  bar under a running job's stamp, in Calm and Lively. Each is the *name* of a `@keyframes`. `--dur-ambient` (8 s or more, and still 8 s
+  or more once `--motion-scale` has scaled it) is one cycle, `--ambient-count` how many cycles run before it rests (`3` in Bearings; `infinite` is allowed, since the viewer's switch
   is the pause), `--ease-ambient` its easing, `--dur-busy` (0.8 to 3 s) one sweep of the job's bar.
 
 To mute, set a value, never a rule:

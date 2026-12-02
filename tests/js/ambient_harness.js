@@ -79,6 +79,12 @@ const TYPES = { '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg
           ;({ ctx, page } = await open(kit, '/busy', { motion, theme, reducedMotion: motion ? 'no-preference' : 'reduce' }))
           r.busy = await anims(page)
           r.busyDecorative = decorative(r.busy)
+          // a job's bar sweeps inside its host: sampled through a sweep, the page never grows wider than the window
+          r.busyScrolls = false
+          for (let i = 0; i < 16; i++) {
+            if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) r.busyScrolls = true
+            await page.waitForTimeout(90)
+          }
           await page.hover('.topbar .wordmark')
           r.wordmarkHover = (await anims(page)).filter((a) => a.on.startsWith('.wordmark'))
           await ctx.close()

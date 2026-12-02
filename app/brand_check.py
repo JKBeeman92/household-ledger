@@ -310,6 +310,10 @@ def check_motion(css: str, custom_css: str = "", label: str = "theme.css") -> li
             say(f"--dur-fast {val['dur-fast']} is longer than --dur-slow {val['dur-slow']}")
         if "dur-hover" in got and "dur-slow" in got and got["dur-hover"] > got["dur-slow"]:
             say(f"--dur-hover {val['dur-hover']} is longer than --dur-slow {val['dur-slow']}")
+        # DS-MOTION-3's floor is the cycle the viewer sees: --dur-ambient (24s unless set) times --motion-scale (1 unless set; 0 is still)
+        scale = got.get("motion-scale", 1)
+        if 0 < scale and "motion-scale" in got and (cycle := got.get("dur-ambient", 24000) * scale) < 8000:
+            say(f"--dur-ambient {val.get('dur-ambient', '24s')} times --motion-scale {val['motion-scale']} = {cycle / 1000:g}s (a cycle needs at least 8s)")
         if "ambient-count" in val and not re.fullmatch(r"infinite|[1-9]\d*", val["ambient-count"]):
             say(f"--ambient-count = {val['ambient-count']}: a whole number of cycles, 1 or more, or infinite")
         for t in KEYFRAME_TOKENS:
@@ -342,11 +346,13 @@ def check_dir(brand_dir: Path) -> list[str]:
     key = tuple(stats)
     if key == _last["key"]:
         return _last["problems"]
+    name = "custom.css"
     try:
         custom = read(c, brand_dir) if stats[1] else ""
+        name = "theme.css"
         problems = check(read(p, brand_dir), "brand: theme.css", custom) if stats[0] else check_motion("", custom, "brand: custom.css")
     except Exception as e:  # noqa: BLE001
-        problems = [f"brand: {'theme.css' if stats[0] else 'custom.css'} could not be checked: {e}"]
+        problems = [f"brand: {name} could not be checked: {e}"]
     for line in problems:
         log.warning("%s", line)
     if not problems:

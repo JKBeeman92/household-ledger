@@ -81,6 +81,14 @@ def test_good_values_pass():
                   "--ambient-count: infinite; --dur-busy: 3s; --ambient-backdrop: none; --ambient-mark: bl-sway; --ambient-busy: bl-sweep;") == []
 
 
+def test_the_ambient_floor_holds_after_motion_scale():
+    # a cycle the viewer sees is --dur-ambient times --motion-scale: 24s at .25 is 6s, under DS-MOTION-3's 8s
+    assert motion("--motion-scale: .25;") == ["theme.css dark: --dur-ambient 24s times --motion-scale .25 = 6s (a cycle needs at least 8s)",
+                                              "theme.css light: --dur-ambient 24s times --motion-scale .25 = 6s (a cycle needs at least 8s)"]
+    assert motion("--motion-scale: .5; --dur-ambient: 10s;")[0] == "theme.css dark: --dur-ambient 10s times --motion-scale .5 = 5s (a cycle needs at least 8s)"
+    assert motion("--motion-scale: .5; --dur-ambient: 16s;") == motion("--motion-scale: 0;") == motion("--motion-scale: .8;") == []
+
+
 def test_one_mode_alone_is_named():
     assert motion(day="--hover-dim: 0;") == ["theme.css light: --hover-dim = 0 (outside .3–1)"]
 
@@ -118,5 +126,8 @@ def test_check_dir_reads_custom_css_and_rechecks_when_it_changes(tmp_path, caplo
     (tmp_path / "theme.css").unlink()
     (tmp_path / "custom.css").write_text(":root { --dur-busy: 9s; }")
     assert bc.check_dir(tmp_path) == ["brand: custom.css dark: --dur-busy = 9s (outside 0.8s–3s)", "brand: custom.css light: --dur-busy = 9s (outside 0.8s–3s)"]
+    (tmp_path / "custom.css").write_bytes(b"\xff\xfe not css")   # the file that could not be read is the one named
+    (tmp_path / "theme.css").write_text(SHIPPED.read_text())
+    assert bc.check_dir(tmp_path)[0].startswith("brand: custom.css could not be checked")
     (tmp_path / "custom.css").unlink()
     assert bc.check_dir(tmp_path) == []
