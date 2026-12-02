@@ -124,7 +124,8 @@ strong text use `--weight-strong`, not a typed weight. The wordmark, the current
 
 - **DS-TYPE-1** Sizes come from the scale. Nothing is set below `--text-caption`.
 - **DS-TYPE-2** Headings and headline figures are in the display face; nothing else is.
-- **DS-TYPE-3** Figures that are compared down a column are tabular and right-aligned.
+- **DS-TYPE-3** Figures that are compared down a column are tabular and right-aligned. A mark on some rows (an estimate) sits in
+  a slot every row keeps, explained once under the table, so it never pushes one row's digits out of line.
 - **DS-TYPE-4** Running text is no wider than 75 characters.
 - **DS-TYPE-5** The shipped kit serves its own font files. The app calls no outside host for type.
 
@@ -223,6 +224,9 @@ out falls back. Ids: `dashboard check-in close-month reviews settings day night 
 
 - **DS-TILE-1** A headline figure is a label, the figure in the display face, and one line saying what it is compared with.
 - **DS-TABLE-1** A table has a strong rule under its head and light rules between rows; numbers right, words left.
+- **DS-TABLE-2** A short table (four columns or fewer) fits at 390 px without scrolling: its name column and heads wrap, and a
+  row's notes (*new this quarter*, a stamp) sit on a second line under the name, never under a figure, so the column the table
+  is for is in view at first sight.
 - **DS-STATUS-1** A status is a stamp (`.status-chip`): a word in spaced capitals inside a double rule, in the verdict's colour.
   The word is fixed (DS-WORD-1): on the dashboard a gauge or a month against its plan says *On track*, *Needs a look* or
   *No goal set*, and the amount beside it (*$630 short*, *over the cap*) is plain text, not a second pill. A list does not stamp
@@ -248,7 +252,12 @@ out falls back. Ids: `dashboard check-in close-month reviews settings day night 
 
 - **DS-CHART-1** Months that have happened are fixes: a ring with a dot, joined by a solid track.
 - **DS-CHART-2** What has not happened is a dotted course.
-- **DS-CHART-3** A goal is a filled waypoint in `--accent-2`, with its name and amount beside it.
+- **DS-CHART-3** A goal is a filled waypoint in `--accent-2`, with its name and amount beside it. A label moved off its own level
+  so it does not overprint another gets a short leader to its dot. Where the plot is too narrow for the words (a phone), each dot
+  carries a number instead, and a list under the plot gives each number's name and amount; a lone goal keeps its words. Goals
+  whose dots would touch (levels closer than a dot's width, or a number's height on a phone) share one marker, a capsule spanning
+  their levels, and on a phone one number in the column right of the markers, never over a series. A chart with waypoints passes over
+  `--series-2`, which a kit may set to `--accent-2`'s colour (the shipped kit does), so no series reads as a goal.
 - **DS-CHART-4** Series take `--series-1` to `--series-8` in order, on every chart. A chart coloured by a name (a category, an
   employer, a person, a debt, an account type, a catch-all item, a life-event kind) asks `dash.colorFor(dimension, name, i)`, never the
   palette by position: a name the household gave a colour (Settings → Chart appearance) keeps it on every chart, period and mode,
@@ -257,7 +266,8 @@ out falls back. Ids: `dashboard check-in close-month reviews settings day night 
 - **DS-CHART-5** Every chart can be read without seeing it: a caption that states the finding, and its figures as a table.
 - **DS-CHART-6** A chart that leaves out names the household hid says how many, under its plot: a plain button, *2 hidden · show*,
   which shows them on that chart for that viewer only (remembered like the period filter) and reads *2 hidden, shown here · hide*
-  while they show. Hiding is display only: a total, a tooltip's total, a net line or a table never leaves a hidden name out. A
+  while they show. Hiding is display only: a total, a tooltip's total, a net line or a table never leaves a hidden name out, and a
+  chart's finding (DS-CHART-5) that names one the chart leaves out says so: *Dining (hidden on the chart)*. A
   life-event kind is never hidden (a colour only, #235): an event leaves a timeline by its own switch (DS-CHART-7), so no note counts one.
 - **DS-CHART-7** A life event is a marker at the top of a timeline: a dashed line down the plot and a dot in its kind's colour.
   Events within one month of each other are one marker, a ring round their count, so a crowded season is at most one marker a

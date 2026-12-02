@@ -433,11 +433,15 @@ def test_each_chart_states_its_finding_from_the_data_and_hiding_changes_none(sam
     for k, text in SAMPLE_FINDINGS.items():
         assert s["findings"][k]["text"] == text, k
         assert text in s["findings"][k]["label"], k   # a11y.js folds it into the chart's accessible name
-    # hiding is display only: a finding says what the data says, as the debts and net worth findings always have
+    # hiding is display only: a finding says what the data says, as the debts and net worth findings always have, and a name it gives
+    # that the chart leaves out says so (DS-CHART-6, UX re-check 255-98)
     set_table([{"dimension": "category", "name": "Housing", "hidden": True}, {"dimension": "person", "name": "Rosie", "hidden": True},
                {"dimension": "employer", "name": "Hobbiton Mill", "hidden": True}])
     h = harness(sample)["before"]
-    assert {k: v["text"] for k, v in h["findings"].items()} == {k: v["text"] for k, v in s["findings"].items()}
+    mark = " (hidden on the chart)"
+    assert {k: v["text"].replace(mark, "") for k, v in h["findings"].items()} == {k: v["text"] for k, v in s["findings"].items()}
+    assert {k for k, v in h["findings"].items() if mark in v["text"]} == {"fd-employer", "fd-earner", "fd-payer"} | ({"fd-cat"} if "Housing" in s["findings"]["fd-cat"]["text"] else set())
+    assert "Hobbiton Mill" + mark in h["findings"]["fd-employer"]["text"] and "Rosie" + mark in h["findings"]["fd-earner"]["text"]
     # a period that ends a year early: the latest year in it is the full one, and it says so without a month count
     ly = harness(sample, params={"range": "ly"})["before"]["findings"]
     assert ly["fd-cat"]["text"].startswith("2025: ") and ly["fd-monthly"]["text"].startswith("Jan 2025 to Dec 2025: ")
