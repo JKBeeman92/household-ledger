@@ -99,6 +99,8 @@ def test_logout_is_a_post_with_the_token(idp, browser):
     assert sql("SELECT count(*) n FROM auth_sessions")[0]["n"] == 1 and browser.get("/upload").status_code == 200
     r = browser.get("/logout")
     assert r.status_code == 200 and 'action="/logout"' in r.text and "frodo@shire.test" in r.text
+    # the button and the Back link share a .linkrow: a gap from the scale (DS-SPACE-1) and a 44 px link on a phone (DS-LAYOUT-2)
+    assert re.search(r'<p class="linkrow"><button class="btn primary" type="submit">.*?Sign out</button> <a href="/">Back to the dashboard</a></p>', r.text, re.S)
     assert sql("SELECT count(*) n FROM auth_sessions")[0]["n"] == 1   # the GET changed nothing
     assert browser.post("/logout").status_code == 303
     r = browser.get("/logout")

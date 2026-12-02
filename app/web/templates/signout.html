@@ -3,5 +3,5 @@
 {% block content %}
 <section class="panel"><h1>Sign out</h1>
   <p class="muted">You are signed in as {{ user.email }}. Press Sign out to end this session.</p>
-  <form method="post" action="/logout">{{ csrf_field(request) }}<p><button class="btn primary" type="submit">{{ glyph('sign-out') }} Sign out</button> <a href="/">Back to the dashboard</a></p></form></section>
+  <form method="post" action="/logout">{{ csrf_field(request) }}<p class="linkrow"><button class="btn primary" type="submit">{{ glyph('sign-out') }} Sign out</button> <a href="/">Back to the dashboard</a></p></form></section>
 {% endblock %}
