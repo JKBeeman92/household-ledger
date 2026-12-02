@@ -24,8 +24,32 @@ def test_no_colour_typeface_or_alias_is_typed_into_the_app(path):
     assert not re.findall(r"font-family:\s*[\"'A-Z]", text), "a typeface is named here; use --font-display, --font-sans or --font-mono (DS-TOKEN-1)"
 
 
-def test_app_css_sets_no_pixel_font_size():
-    assert not re.findall(r"font-size:\s*\d+px", (WEB / "static" / "app.css").read_text(encoding="utf-8")), "sizes come from --text-* (DS-TYPE-1)"
+def _app_css_rules():
+    """app.css without its :where(:root) fallbacks, which are the one place a size is typed (section 3, Type)."""
+    return re.sub(r":where\(:root\)\s*\{[^}]*\}", "", (WEB / "static" / "app.css").read_text(encoding="utf-8"), count=1)
+
+
+def test_app_css_sets_no_font_size_of_its_own():
+    typed = re.findall(r"font-size:\s*[\d.]+(?:px|em|rem|%|ex|ch)\b", _app_css_rules())
+    assert not typed, f"sizes come from --text-* (DS-TYPE-1): {typed}"
+
+
+def test_app_css_fallback_scale_is_the_documented_one():
+    """A kit written before the type tokens gets the scale docs/DESIGN.md documents, not one of its own (DS-TYPE-1)."""
+    css = (WEB / "static" / "app.css").read_text(encoding="utf-8")
+    fallback = dict(re.findall(r"--(text-[a-z]+):\s*(\d+)px", re.search(r":where\(:root\)\s*\{([^}]*)\}", css).group(1)))
+    design = (ROOT / "docs" / "DESIGN.md").read_text(encoding="utf-8")
+    documented = dict(re.findall(r"`--(text-[a-z]+)` (\d+)", design.split("### Type", 1)[1].split("###", 1)[0]))
+    assert documented and fallback == documented
+    shipped = (KITS["bearings"] / "theme.css").read_text(encoding="utf-8")
+    assert re.search(r"--tracking-caps:\s*([.\d]+em)", css).group(1) == re.search(r"--tracking-caps:\s*([.\d]+em)", shipped).group(1)
+
+
+def test_app_css_strong_weight_and_gutter_come_from_tokens():
+    rules = _app_css_rules()
+    assert not re.findall(r"font-weight:\s*600\b", rules), "a strong weight is var(--weight-strong), so a kit can set it"
+    assert ".shell {" in rules and "max(var(--space-4), env(safe-area-inset-left" in rules and "max(var(--space-4), env(safe-area-inset-right" in rules, \
+        "the page gutter is --space-4 (DS-SPACE-1)"
 
 
 def test_default_glyph_set_is_the_documented_one():
@@ -136,7 +160,8 @@ def test_the_footer_does_not_repeat_the_header(client, reset_db):
     footer = json.loads((WEB / "static" / "brand" / "words.json").read_text(encoding="utf-8"))["footer"]
     for path in ("/settings", "/upload", "/reviews"):   # /checkin goes to the dashboard on an empty install
         page = client.get(path).text
-        assert re.findall(r'<p class="foot">(.*?)</p>', page) == [footer], path
+        foot = [re.sub(r' · <a href="/suggest">Suggest a feature</a>$', '', f) for f in re.findall(r'<p class="foot">(.*?)</p>', page)]
+        assert foot == [footer], path   # the kit's words, and only the Suggest a feature link beside them (#256)
     dash = client.get("/").text
     assert dash.count('class="foot"') == 1 and footer not in dash and "built from your budget tool's exports" not in dash
 
@@ -281,6 +306,6 @@ def test_the_review_instructions_preview_lands_on_its_result_and_names_its_objec
     page = client.get("/reviews/prompt?month=bad").text
     assert 'action="/reviews/prompt#preview"' in page and ">Preview the context</button>" in page and ">Preview</button>" not in page
     # the landing panel takes focus and opens with a heading, for a keyboard or screen-reader user
-    assert '<div class="panel mt-4" id="preview" tabindex="-1"><h2 id="preview-h">No preview</h2><p>Pick a budget month' in page
+    assert '<div class="panel mt-4" id="preview" tabindex="-1"><h2 id="preview-h">This month cannot be previewed</h2><p>Pick a budget month' in page
     assert re.search(r"<title>[^<]*</title>", page)
     assert page.index('id="preview-btn"') < page.index("const first = ta.value")   # the unsaved-edits guard runs after the button exists

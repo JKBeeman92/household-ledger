@@ -5,7 +5,7 @@
 <p class="eyebrow">Configuration</p>
 <h1 class="page-title">Settings</h1>
 <p class="muted measure">Everything the pipeline decides from is here, as data. Edit and save; the dashboard keeps its figures until a rebuild, and a banner with <strong>Rebuild now</strong> appears until one has run. Each editor validates its format before saving.</p>
-<p class="linkrow muted">Elsewhere: <a href="/reviews/provider">Review provider</a> <a href="/settings/tokens">API tokens</a> <a href="/settings/sources">Sources</a> <a href="/webhooks">Webhooks</a></p>
+<p class="linkrow muted">Elsewhere: <a href="/reviews/provider">Review provider</a> <a href="/settings/tokens">API tokens</a> <a href="/settings/sources">Sources</a> <a href="/webhooks">Webhooks</a>{% if feedback_repo() %} <a href="/suggest">Suggest a feature</a>{% endif %}</p>
 {% if brand_problems %}<details class="keyhelp edge warn edge-note measure" id="brand-problems"><summary>Your theme fails {{ brand_problems|length }} contrast check{{ '' if brand_problems|length == 1 else 's' }}</summary>
   <p class="muted">The <code>theme.css</code> in <code>BRAND_DIR</code> leaves some text or marks too faint to read, or lacks a token the app draws with. Override those tokens per mode in the kit's own <code>theme.css</code> (docs/BRANDING.md, "Building a kit from an existing design system"). The same lines are in the container log.</p>
   <ul>{% for p in brand_problems %}<li class="mono">{{ p }}</li>{% endfor %}</ul></details>{% endif %}
@@ -187,10 +187,12 @@
   {% if key == "household" %}
   <form class="panel" method="post" action="/settings/household/form">{{ csrf_field(request) }}
     <h2>Household</h2>
-    {% set hf = hh_form or {} %}
+    {% set hf = hh_form or {} %}{% set hf_err = hf.get('errors') or {} %}
+    <p class="muted">All four fields are required.</p>
     <div class="formgrid">
-      {% for k, lab, extra in [("name", "Household name", ' required'), ("title", "Dashboard title", ' required'), ("currency", "Currency", ' maxlength="3" pattern="[A-Za-z]{3}" title="Three letters, for example USD or EUR"'), ("locale", "Locale", ' title="Number and date format, for example en-US or de-DE"')] %}
-      <label>{{ lab }} <input type="text" name="{{ k }}" value="{{ hf[k] if hf else (hh[k] or ('USD' if k == 'currency' else ('en-US' if k == 'locale' else ''))) }}"{{ extra|safe }}{% if hf.get('field') == k %} aria-invalid="true" aria-describedby="hh-{{ k }}-err"{% endif %}></label>{% if hf.get('field') == k %}<span class="err" id="hh-{{ k }}-err" role="alert">{{ hf.error[:1]|upper ~ hf.error[1:] }}</span>{% endif %}{% endfor %}
+      {% for k, lab, extra in [("name", "Household name", ' required'), ("title", "Dashboard title", ' required'), ("currency", "Currency", ' required maxlength="3" pattern="[A-Za-z]{3}" title="Three letters, for example USD or EUR"'), ("locale", "Locale", ' required title="Number and date format, for example en-US or de-DE"')] %}
+      {# DS-FORM-1: the label and its error share one grid cell, so the error sits under its own field at any width #}
+      <div class="field"><label>{{ lab }} <input type="text" name="{{ k }}" value="{{ hf[k] if hf else (hh[k] or ('USD' if k == 'currency' else ('en-US' if k == 'locale' else ''))) }}"{{ extra|safe }}{% if k in hf_err %} aria-invalid="true" aria-describedby="hh-{{ k }}-err"{% endif %}></label>{% if k in hf_err %}<span class="err" id="hh-{{ k }}-err">{{ hf_err[k] }}</span>{% endif %}</div>{% endfor %}
     </div>
     <p class="mt-3"><button class="btn primary" type="submit">Save household</button></p>
   </form>

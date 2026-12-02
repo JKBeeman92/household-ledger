@@ -65,6 +65,7 @@ def test_sign_in_keeps_tokens_server_side(idp, browser):
 def test_non_member_is_refused(idp, browser):
     r = sign_in(browser, idp, "lobelia")
     assert r.status_code == 303 and r.headers["location"].startswith("/login?error=") and "allowed%20group" in r.headers["location"]
+    assert "lobelia" not in r.headers["location"] and "Ask%20whoever%20runs%20this%20app" in r.headers["location"]   # the remedy; the group list stays in the log
     assert sql("SELECT count(*) n FROM auth_sessions")[0]["n"] == 0
     assert browser.get("/upload").status_code == 307
 
@@ -281,4 +282,17 @@ def test_unreachable_provider_at_sign_in_start_is_a_readable_error_not_a_500(cli
     r = client.get("/auth/start?next=/", follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"].startswith("/login?error=")
     from urllib.parse import unquote
-    assert "cannot reach the identity provider: ConnectError" in unquote(r.headers["location"])   # login.html shows `error`
+    shown = unquote(r.headers["location"])   # login.html shows `error` after "Not signed in:"
+    assert "the sign-in service could not be reached. Try again in a minute" in shown and "ConnectError" not in shown   # DS-WORD-4
+
+
+def test_a_failed_callback_says_what_to_do_not_the_exception_name(client, monkeypatch):
+    """DS-WORD-4: the cause in plain words and a remedy; a Python class name means nothing to a household member."""
+    from urllib.parse import unquote
+    from app import auth as auth_mod
+
+    async def boom(request):
+        raise ValueError("bad state")
+    monkeypatch.setattr(auth_mod, "finish_login", boom)
+    shown = unquote(client.get("/auth/callback", follow_redirects=False).headers["location"])
+    assert "Press Sign in to try again" in shown and "ValueError" not in shown and "sign-in failed" not in shown

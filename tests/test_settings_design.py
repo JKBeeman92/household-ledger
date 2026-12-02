@@ -136,7 +136,7 @@ def test_the_goal_checklist_error_sits_under_its_field_and_lands_on_the_row(clie
     r = client.post(f"/goals/{key}/confirm", data={"value": "lots of it"})
     assert r.headers["location"] == f"/upload#goal-{key}"
     page = client.get("/upload").text
-    assert f'id="goal-{key}" name="value"' in page and 'value="lots of it"' in page and f'aria-describedby="goal-{key}-err"' in page
+    assert f'id="goal-{key}" name="value"' in page and 'value="lots of it"' in page and f'aria-describedby="goal-{key}-hint goal-{key}-err" aria-invalid="true"' in page
     assert f'id="goal-{key}-err" role="alert"' in page and re.search(rf'aria-label="Save [^"]+"[^>]*>Save</button>', page)
     assert 'value="lots of it"' not in client.get("/upload").text
 
@@ -160,7 +160,7 @@ def test_the_next_step_flashes_what_was_recorded_and_undone(client, sample):
 
 def test_the_loaded_months_list_opens_only_when_short_and_counts_the_replaced(client, loaded):
     page = client.get("/upload").text
-    n = len(re.findall(r"<tr><td class=\"mono\">", page[page.index("<h2>Loaded months</h2>"):]))
+    n = len(re.findall(r"<tr data-group=\"[^\"]*\"><td class=\"mono\">", page[page.index("<h2>Loaded months</h2>"):]))
     summary = re.search(r"<details (open)?><summary class=\"muted\">Show the (\d+) files?", page)
     assert summary and int(summary.group(2)) == n and bool(summary.group(1)) == (n <= 8)
 
@@ -176,3 +176,66 @@ def test_close_a_month_is_named_one_way_where_it_is_asked(client, loaded):
     assert "month-close" not in page.replace("Month-close review", "") and "Month-close checklist" not in page
     assert 'href="/settings#accounts/history">Earlier months' in client.get("/upload").text or "Earlier months" not in client.get("/upload").text
     assert "Consumer price index (CPI)" in client.get("/cpi").text
+
+
+def _balances_form(page: str) -> str:
+    start = page.index('id="balances"')
+    return page[start:page.index("</form>", page.index('action="/balances/', start))]
+
+
+def test_balances_count_what_is_left_once_above_the_table_and_stamp_only_stored_rows(client, loaded):
+    """DS-STATUS-1: no row says To confirm; one stamp above the table counts what is left, and a stored balance is stamped."""
+    part = _balances_form(client.get("/upload?balances_month=2025-04").text)
+    names = re.findall(r'<input type="hidden" name="account" value="([^"]+)">', part)
+    values = re.findall(r'name="amount" [^>]*value="([^"]*)"', part)
+    n = len(names)
+    assert n > 1 and len(values) == n and "17325.70" in values
+    assert part.count("To confirm") == 1 and "status-chip" not in part[part.index("balances-form"):]
+    assert re.search(rf'<p id="bal-left"><span class="status-chip warn">To confirm</span> {n} of {n} balances</p>', part)
+    assert part.index('id="bal-left"') < part.index("balances-form")
+    # save the suggestions unchanged (confirmed, "carried") and give a figure where there was none ("entered")
+    amounts = [v or "1" for v in values]
+    client.post("/balances/2025-04", data={"account": names, "amount": amounts})
+    part = _balances_form(client.get("/upload?balances_month=2025-04").text)
+    assert "To confirm" not in part and f"All {n} balances are confirmed." in part
+    assert part.count('status-chip ok">Confirmed<') + part.count('status-chip ok">Entered<') == n
+    assert part.count('status-chip ok">Entered<') == values.count("")
+
+
+def test_the_check_in_has_one_primary_button_and_it_is_finish(client, loaded):
+    """DS-BTN-1: the Balances step's Save balances is plain inside the check-in; Finish the check-in is the view's one primary."""
+    page = client.get("/checkin/2025-04").text
+    assert 'id="step-balances"' in page and "Save balances" in page
+    assert re.findall(r'<button[^>]*class="btn primary"[^>]*>([^<]*)<', page) == ["Finish the check-in"]
+
+
+def test_the_goal_checklist_button_never_shares_its_word_with_a_stamp(client, loaded):
+    """DS-BTN-2: every checklist row's button says Save, named for its goal, whether or not the goal has a value yet."""
+    page = client.get("/upload").text
+    part = page[page.index('id="checklist"'):]
+    part = part[:part.index("</ul>")]
+    buttons = re.findall(r'<button class="btn" type="submit" aria-label="([^"]+)">([^<]+)</button>', part)
+    assert buttons and all(word == "Save" and label.startswith("Save ") for label, word in buttons), buttons
+    assert ">Confirm<" not in part and "Confirm each" not in page
+
+
+def test_balances_panel_has_no_empty_paragraph_with_one_month(client, reset_db, tmp_path):
+    """The Earlier months line is emitted only with its link: one month loaded (a fresh install) leaves no blank paragraph."""
+    for p in sorted((GOLDEN / "exports").glob("c0ffee-01-2025-*.csv")):
+        (tmp_path / p.name).write_bytes(p.read_bytes())
+    upload_files(client, tmp_path)
+    page = client.get("/upload").text
+    part = page[page.index('id="balances"'):page.index('id="balances"') + 4000]
+    assert "Earlier months" not in part
+    assert not re.search(r'<p class="muted">\s*</p>', part)
+
+
+def test_goal_checklist_note_describes_its_field(client, loaded):
+    """WCAG 1.3.1 / 3.3.2: each goal field is described by its last-confirmed note, not only by an error when there is one."""
+    page = client.get("/upload").text
+    part = page[page.index('id="checklist"'):]
+    part = part[:part.index("</ul>")]
+    keys = re.findall(r'<input id="goal-([^"]+)" name="value"', part)
+    assert keys
+    for k in keys:
+        assert f'aria-describedby="goal-{k}-hint"' in part and f'id="goal-{k}-hint"' in part

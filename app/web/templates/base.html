@@ -39,12 +39,12 @@
   {% if user and user.is_editor %}<div class="flash warn" id="rebuild-banner" role="status" {% if not rebuild_needed %}hidden{% endif %}>
     <form method="post" action="/rebuild" class="rebuild-banner">{{ csrf_field(request) }}<input type="hidden" name="next" value="{{ request.url.path }}" data-here><span><strong>Settings changed since the last rebuild.</strong>
     The dashboard still shows the old figures.</span> <button class="btn" type="submit">Rebuild now</button></form></div>{% endif %}
-  {% with flashes = get_flashes() %}{% for f in flashes %}<div class="flash {{ f.kind }}" role="{{ 'alert' if f.kind == 'bad' else 'status' }}">{{ f.text }}</div>{% endfor %}{% endwith %}
+  {% with flashes = get_flashes() %}{% for f in flashes %}<div class="flash {{ f.kind }}" role="{{ 'alert' if f.kind == 'bad' else 'status' }}">{% if flash_words[f.kind] %}<span class="status-chip {{ f.kind }}">{{ flash_words[f.kind] }}</span> {% endif %}{{ f.text }}</div>{% endfor %}{% endwith %}
   <main id="main" tabindex="-1">
   {% block content %}{% endblock %}
   </main>
   {# the header already names the app and the household; a page with a footnote of its own (the dashboard) empties this block #}
-  {% block shellfoot %}<p class="foot">{{ words.footer }}</p>{% endblock %}
+  {% block shellfoot %}<p class="foot">{{ words.footer }}{% if user and feedback_repo() %}{% if words.footer %} · {% endif %}<a href="/suggest">Suggest a feature</a>{% endif %}</p>{% endblock %}
 </div>
 <script nonce="{{ csp_nonce(request) }}">
   document.getElementById('theme-toggle').addEventListener('click', () => {

@@ -364,9 +364,9 @@ def test_the_month_in_a_batch_sentence_is_written_the_households_way():
 def test_sources_and_upload_pages_label_their_fields_and_tables(client, reset_db, household24):
     from pipeline import import_exports
     reset_db(household24)
-    save_tally()
+    pid = save_tally()
     page = client.get("/settings/sources").text
-    assert '<label for="src-1-body">' in page and 'id="src-1-body"' in page and ">Save the profile</button>" in page   # no files: nothing to re-read
+    assert f'<label for="src-p{pid}-body">' in page and f'id="src-p{pid}-body"' in page and ">Save the profile</button>" in page   # no files: nothing to re-read
     assert import_exports.main([str(household24)]) == 0
     page = client.get("/upload").text   # the loaded-months table scrolls by keyboard (DS-A11Y-1)
     assert '<div class="tablewrap" role="region" tabindex="0" aria-label="Loaded months, file by file">' in page

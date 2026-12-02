@@ -48,7 +48,8 @@ reaching a waypoint, and a chart border.
   the words a person acts on, and no nautical term replaces a plain one on a control, a heading or an error.
 - **DS-WORD-2** Flourish belongs to the kit and lives in `words.json`. The keys are `name`, `tagline`, `dashboard_eyebrow`,
   `checkin_eyebrow`, `login_line` and `footer`, and there are no others: the eyebrows of working pages (Close a month, Settings,
-  Reviews) are plain and typed. A page reads the six from `words`; it never types them.
+  Reviews) are plain and typed. A page reads the six from `words`; it never types them. An eyebrow does not repeat the heading
+  under it: on Close a month it names the latest budget month loaded (*Latest budget month: November 2026*).
 - **DS-WORD-3** The same thing has the same name on every page. *Budget month*, *check-in*, *close a month*, *review*,
   *rebuild* and *reconciled* are fixed terms. The act of having the model read a month back is **Write review** (a second
   time, **Write review again**), and the page that chooses the model is **Review provider**, everywhere: never "generate",
@@ -72,6 +73,10 @@ reaching a waypoint, and a chart border.
   On the server the filters do it (`app/formatting.py`): `|money` (`money(2)` for cents, `money(signed=True)` for a change),
   `|date`, `|datetime`, `|month`, `|month_short`, `|share`, `|number`, and `|plain` for a field's value; a flash uses
   `month_text()`. In script, `dash.fmt` and `HL.mo`. Both read the same CLDR data, so a figure reads alike on either side.
+  A stored moment (a token's last use, a delivery, a build) is shown in UTC and says so: `|datetime` and `|clock` convert to UTC
+  and end with "UTC" in a sentence (`1 Nov 2026, 14:05 UTC`); in a table the column head says "(UTC)" and the cells pass
+  `zone=False`. `|date` on a stored moment gives its UTC day, so it agrees with `|datetime`. No page shows a server-local
+  time, and nothing else says which zone a time is in. A duration is not a time: its column is *Took*.
 - **DS-WORD-7** Between people in the household, figures only. A per-person figure (the By person card, the check-in's By person
   lines) has no verdict, stamp or verdict colour, and no word that ranks one person against another: never *over*, *under*, *more
   than their share*. The shared part is *Joint*, listed last.
@@ -98,7 +103,7 @@ pages use tokens only.
 | `--accent-2`, `--accent-2-deep`, `--accent-2-text`, `--on-accent-2` | Destinations only: goals, waypoints, reference lines, eyebrows |
 | `--success`, `--warning`, `--danger`, `--info`, `--on-status` | Verdicts |
 | `--series-1` … `--series-8` | Chart series, in this order on every chart, unless the household gives a name a slot (DS-CHART-4) |
-| `--chart-grid`, `--chart-axis`, `--chart-reference`, `--graticule` | Chart furniture, and the page's grid |
+| `--chart-grid`, `--chart-axis`, `--chart-reference`, `--graticule` | Chart furniture, and the page's grid. Axis and reference lines are chart marks (3:1 on a sheet); the grid and graticule are faint guides and are not |
 | `--focus` | The focus ring |
 
 - **DS-COLOR-1** The accent is never a verdict. A kit's `--accent` and `--accent-2` should stand clear of its `--success`,
@@ -112,7 +117,10 @@ pages use tokens only.
 
 Three roles: `--font-display` (headings, large figures), `--font-sans` (text and controls), `--font-mono` (dates, amounts in
 tables, code). One scale: `--text-caption` 13, `--text-small` 14, `--text-body` 16, `--text-heading` 19, `--text-title` 28, and one display step for the page's headline figure, `--text-display` 48 (a kit sets its own).
-Weights: `--weight-heading`, `--weight-strong`. Capitals: `--tracking-caps`.
+Weights: `--weight-heading`, `--weight-strong`. Capitals: `--tracking-caps`. A kit written before these tokens gets the
+fallbacks at the top of `app.css`, which are this scale and the shipped kit's tracking. Labels, definition terms and other
+strong text use `--weight-strong`, not a typed weight. The wordmark, the current nav tab, `.eyebrow`, `.login h1` and
+`.status-chip` still type 700; they move to tokens in a later change.
 
 - **DS-TYPE-1** Sizes come from the scale. Nothing is set below `--text-caption`.
 - **DS-TYPE-2** Headings and headline figures are in the display face; nothing else is.
@@ -178,7 +186,8 @@ out falls back. Ids: `dashboard check-in close-month reviews settings day night 
   heading and takes focus (`tabindex="-1"`), so a keyboard or screen-reader user lands there too. The current header tab is
   brought back into view when the window's width changes (a rotation), not only on load.
 - **DS-NAV-7** The header names the app and, wider than a phone, the household; the footer does not repeat them. It carries the kit's
-  `footer` words only, and a page with a footnote of its own (the dashboard's, on where its figures come from) leaves it out.
+  `footer` words and, when `FEEDBACK_REPO` is set, the **Suggest a feature** link, nothing else; a page with a footnote of its own (the
+  dashboard's, on where its figures come from) leaves it out and ends its footnote with that link instead.
 
 ### Controls
 
@@ -187,8 +196,23 @@ out falls back. Ids: `dashboard check-in close-month reviews settings day night 
 - **DS-BTN-2** A button's label is a verb and its object: *Close the month*, not *Submit*. In a table, where the row is the
   object, a bare verb (*Edit*, *Delete*) is allowed if the button's accessible name adds the row (*Edit Groceries*). A button
   never shares its word with a status: the stamp says *Done*, the button says *Finish the check-in*.
+- **DS-BTN-3** A control that is locked says why beside it, in visible words that also say when it unlocks (*A rebuild is
+  running; this unlocks when it finishes.*), and points at them with `aria-describedby`. A `title` alone is not a reason: touch
+  never shows it. Several locked controls in one panel may share one line, if that line is in view beside them: controls inside a
+  `<details>` get their own line inside it, since a closed `<details>` hides them from a line outside it.
 - **DS-FORM-1** A field has a visible label above it, a shoal ground and a strong border. An error sits under its field in
-  words, and the field is marked `aria-invalid`.
+  words, and the field is marked `aria-invalid`. A form whose fields are all required says so in one line above them
+  (*All four fields are required.*) rather than with a marker on each label.
+- **DS-FORM-2** A form that cannot be saved as it stands (an uploaded file that could not be read) does not show its fields or
+  its save button. Its message names the cause and the remedy, and the one action that works (*Discard these files*) sits
+  directly under that message, not at the foot of the page.
+- **DS-FORM-3** A form that repeats a group of fields (a review's sections) puts each group in a `<fieldset>` whose legend
+  names it (*Section 2*); the labels inside say only what the field is (*Heading*, *Text*). A blank group offered for adding
+  one more says so in its legend (*Add a section (optional)*) and in a line under it, so it never reads as one left unfilled.
+  A group the person cleared that comes back after a refused save says it will go (*Section 2 (will be removed)*) the same way.
+- **DS-FORM-4** A page that is a question (*Write the November 2026 review?*) asks it only when the page can answer it. When
+  it cannot (the month is not built), the heading says so as a statement, the words say why and what to do, and the remedy
+  is the one primary button.
 - **DS-FOCUS-1** Keyboard focus is a 2 px `--focus` ring, 2 px off the control, on every control without exception: buttons,
   fields, links, the wordmark and disclosure summaries. A box that scrolls keeps room for the ring of what is inside it.
 
@@ -198,9 +222,20 @@ out falls back. Ids: `dashboard check-in close-month reviews settings day night 
 - **DS-TABLE-1** A table has a strong rule under its head and light rules between rows; numbers right, words left.
 - **DS-STATUS-1** A status is a stamp (`.status-chip`): a word in spaced capitals inside a double rule, in the verdict's colour.
   The word is fixed (DS-WORD-1): on the dashboard a gauge or a month against its plan says *On track*, *Needs a look* or
-  *No goal set*, and the amount beside it (*$630 short*, *over the cap*) is plain text, not a second pill.
+  *No goal set*, and the amount beside it (*$630 short*, *over the cap*) is plain text, not a second pill. A list does not stamp
+  every row that is still waiting: what is left is counted once, above the list, with one stamp (*To confirm* 2 of 6 balances),
+  and a row is stamped only once it is done or needs a look of its own.
 - **DS-FLASH-1** After a save, a flash at the top of the page says what was saved, in the past tense, and the page returns to
   where the person was.
+- **DS-FLASH-2** A flash a route sets with `flash()` opens with a stamp that gives its verdict in a word (DS-COLOR-4): *Done* for
+  `ok`, *Check* for `warn`, *Not done* for `bad`. `base.html` adds the stamp from the kind, so a route writes only the sentence. An
+  action that happened but wants a look (a rebuild already running, a rebuild that does not reconcile, a value saved with a caveat)
+  is `warn`, never `bad` (nor `ok`). A `.flash` that a template or script writes itself has no stamp, so its first words carry the verdict:
+  the sign-in page (*You are signed out.*, *Not signed in:*), the upload mapping page (*Not saved:*, *Not read:*), the check-in
+  error (*Could not mark …*) and the messages the Settings grid writes in its status line, `#rowstatus` (*Saved*, *Saved, but
+  check:* in the warning colour, *Row not saved:*, *Row not deleted:*). The rebuild and stale-data banners give no verdict on an
+  action; their first sentence states what is out of date. A flash's sentence is true on the page it lands on: a build summary
+  that says *listed below* is not repeated on a page without that list; the flash names where the list is instead.
 
 ### Charts
 
@@ -232,6 +267,10 @@ out falls back. Ids: `dashboard check-in close-month reviews settings day night 
 - **DS-LIST-1** A list that grows with the household's data is the last thing in its panel, or sits behind a count
   (`AGENTS.md`, "Long lists").
 - **DS-EMPTY-1** An empty state says what will appear and what to do first, with the button that does it.
+- **DS-BACK-1** A page opened from Settings (Sources, API tokens, Webhooks) has *Back to Settings* as a link of its own
+  (`a.back`) right under its intro, never at the end of a paragraph, so it is in the same place and a full target on a phone.
+- **DS-ONCE-1** A page that shows something once (a new API token) is the answer to a POST, and a reload or Back never repeats
+  that POST: the page turns its own history entry into a GET of the list, so a reload lists what exists and creates nothing.
 - **DS-FIRST-1** The first view of every page answers its question before it explains itself: the figure, then the method.
 - **DS-MONTH-1** Budget month, not calendar month, everywhere; the term carries its definition.
 
@@ -245,6 +284,8 @@ WCAG 2.1 AA is the floor (DS-COLOR-3, DS-COLOR-4, DS-FOCUS-1, DS-LAYOUT-2, DS-GL
 - **DS-A11Y-4** Every page has one `<main>`, and a skip link to it is the first thing the keyboard reaches.
 - **DS-A11Y-5** After an action in a list (save, cancel, delete), focus stays with the row or its neighbour; it never falls
   to the top of the page.
+- **DS-A11Y-6** A live region (`role="status"`, `aria-live`) holds only the sentence whose change is news. A count that ticks
+  while it waits (the review's elapsed time) sits outside it, so a screen reader is not read a new number every second.
 - **DS-ERROR-1** A page that cannot be shown (not found, not allowed, an expired form) keeps the header, says what happened
   in plain words, and offers the way back.
 

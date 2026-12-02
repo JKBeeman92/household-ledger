@@ -49,13 +49,26 @@ class Provider:
             return "REVIEW_MODEL is not set" if self.name != "anthropic" else "no model is set"
         return None
 
+    def remedy(self) -> str | None:
+        """What to do about `problem()`, in the Review provider page's words (DS-WORD-4): a provider, model or base URL is
+        fixed in the form on that page; only a key needs the server's .env and a restart."""
+        if self.name not in PROVIDERS:
+            return "Choose a Provider under Provider and model, then save."
+        if self.name in ("anthropic", "gemini") and not self.api_key:
+            return "Add the key to the server's .env and restart the container."
+        if self.name in ("openai", "ollama") and not self.base_url:
+            return "Enter a Base URL under Provider and model, then save."
+        if not self.model:
+            return "Enter a Model under Provider and model, then save."
+        return None
+
     def complete(self, system: str, user: str) -> str:
         text, cut = _CALLS[self.name](self, system, user)
         if cut:   # the JSON cannot be complete: say so instead of a parse error
             what = ("before writing any reply text (a model that thinks first can spend the whole limit thinking)" if not text.strip()
                     else "before finishing its reply")
             raise ReplyCutOff(f"the model stopped at the output limit ({self.max_tokens} tokens) {what}; "
-                              f"raise REVIEW_MAX_TOKENS (now {self.max_tokens}) and generate again", text)
+                              f"raise REVIEW_MAX_TOKENS (now {self.max_tokens}) and write the review again", text)
         return text
 
 
@@ -74,6 +87,12 @@ def resolve(conn=None, override: dict | None = None) -> Provider:
     base = (saved.get("base_url") or settings.review_base_url).strip().rstrip("/")
     key = settings.anthropic_api_key if name == "anthropic" else settings.review_api_key
     return Provider(name, (saved.get("model") or env_model).strip(), base, key, settings.review_max_tokens)
+
+
+def display_of(label: str) -> str:
+    """A stored `name:model` (reviews.model) as people read it, as `display` does; anything else unchanged."""
+    name, _, model = (label or "").partition(":")
+    return Provider(name, model, "", "", 0).display if name in PROVIDERS else label
 
 
 def is_configured(conn) -> bool:
