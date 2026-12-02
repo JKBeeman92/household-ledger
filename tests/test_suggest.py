@@ -110,6 +110,7 @@ def test_link_carries_the_form_fields_in_order_and_nothing_else():
                        "today": "Only monthly", "where": "Quarter tab", "household": "Any household", "version": VERSION}
     assert "%0A" in r["url"] and " " not in r["url"] and "+" not in r["url"]
     assert r["room"] == 2000 - len(r["url"])
+    assert r["near"] is False, "the room left is shown only near the limit"
 
 
 @needs_node
@@ -148,3 +149,25 @@ def test_a_viewer_may_open_the_page_and_sees_its_footer_link(roles, browser):
     r = browser.get("/suggest")
     assert r.status_code == 200 and "This opens a public GitHub issue." in r.text
     assert '<a href="/suggest">Suggest a feature</a>' in browser.get("/").text.rsplit('class="foot"', 1)[1]
+
+
+@needs_node
+def test_room_left_is_flagged_only_within_15_percent_of_the_limit():
+    """The count is of the encoded link, not of what was typed, so it is noise until the link nears the cap (ux-critique, #256)."""
+    empty, roomy, close = build({"repo": REPO, "version": VERSION, "fields": {}},
+                                {"repo": REPO, "version": VERSION, "fields": {"question": "x" * 1500}},
+                                {"repo": REPO, "version": VERSION, "fields": {"question": "x" * 1750}})
+    assert not empty["near"] and roomy["room"] >= 300 and not roomy["near"]
+    assert 0 <= close["room"] < 300 and close["near"] and close["trimmed"] == []
+    js = (ROOT / "app" / "web" / "static" / "suggest.js").read_text()
+    assert "r.near && !r.trimmed.length" in js and "'Nearly full: the link has room for about '" in js
+
+
+def test_page_calls_it_a_feature_request_and_says_the_title_is_needed(client, reset_db):
+    """One name for one thing (DS-WORD-3): "feature request", with "GitHub issue" only in the public warning; no "feat:" jargon
+    asked of the reader beyond saying it is added for them."""
+    html = main_of(client.get("/suggest").text)
+    assert ">Open the feature request on GitHub</a>" in html and "<h2>Your feature request</h2>" in html
+    assert "the request" not in html and "Your request" not in html
+    assert html.replace("/issues/new", "").count("issue") == 1 and "This opens a public GitHub issue." in html
+    assert 'id="f-title-hint">Needed. A few words; we add "feat:" in front for you.</span>' in html

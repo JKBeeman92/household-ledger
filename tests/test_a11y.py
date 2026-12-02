@@ -71,6 +71,6 @@ def test_suggest_page_is_labelled_and_announces_a_cut(client, reset_db):
         if (d := re.search(r'aria-describedby="([\w-]+)"', attrs)):
             assert f'id="{d.group(1)}"' in html, fid
     assert re.search(r'<p class="flash warn" id="suggest-trimmed" role="status" hidden></p>', html)
-    assert re.search(r'<a class="btn primary" id="suggest-open"[^>]*aria-describedby="suggest-tab"[^>]*>Open the request on GitHub</a>', html)
+    assert re.search(r'<a class="btn primary" id="suggest-open"[^>]*aria-describedby="suggest-tab"[^>]*>Open the feature request on GitHub</a>', html)
     assert 'id="suggest-tab">Opens in a new tab.' in html
     assert not re.search(r"\son(click|input|keydown|load)=", html), "the CSP blocks inline handlers"

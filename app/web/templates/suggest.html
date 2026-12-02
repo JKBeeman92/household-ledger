@@ -3,21 +3,21 @@
 {% block content %}
 <p class="eyebrow">Feedback</p>
 <h1 class="page-title">Suggest a feature</h1>
-<p class="muted measure">Write the request here, then open it on GitHub, where you read it over and submit it under your own GitHub account. Nothing is sent until you press Submit there.</p>
+<p class="muted measure">Write your feature request here, then open it on GitHub, where you read it over and submit it under your own GitHub account. Nothing is sent until you press Submit there.</p>
 <p class="measure edge warn edge-note" id="suggest-public"><strong>This opens a public GitHub issue.</strong> Don't include amounts, names or anything from your books.</p>
 <div class="panel measure" id="suggest-form" data-repo="{{ repo }}" data-version="{{ version }}">
-  <h2>Your request</h2>
+  <h2>Your feature request</h2>
   <p class="muted">Is it in scope? This app is a monthly check-in, not a full financial tracker. Would a household use it during its monthly (or quarterly) sit-down? See <a href="https://github.com/{{ repo }}#what-this-is-and-isnt" target="_blank" rel="noopener noreferrer">what this is, and isn't</a>.</p>
-  <p><label for="f-title">Title</label><br><input id="f-title" type="text" data-field="title" autocomplete="off" aria-describedby="f-title-hint"><br><span class="muted hint" id="f-title-hint">A few words; the issue's title starts with "feat:".</span></p>
+  <p><label for="f-title">Title</label><br><input id="f-title" type="text" data-field="title" autocomplete="off" aria-describedby="f-title-hint"><br><span class="muted hint" id="f-title-hint">Needed. A few words; we add "feat:" in front for you.</span></p>
   {% for id, label, hint, rows in fields %}
   <p><label for="f-{{ id }}">{{ label }}</label><br><textarea id="f-{{ id }}" data-field="{{ id }}" rows="{{ rows }}"{% if hint %} aria-describedby="f-{{ id }}-hint"{% endif %}></textarea>{% if hint %}<br><span class="muted hint" id="f-{{ id }}-hint">{{ hint }}</span>{% endif %}</p>
   {% endfor %}
   <p class="muted">Attached for you: the app's version, {{ version }}. Nothing else.</p>
   <p class="flash warn" id="suggest-trimmed" role="status" hidden></p>
   <p class="muted" id="suggest-room"></p>
-  <p><a class="btn primary" id="suggest-open" href="{{ empty_url }}" target="_blank" rel="noopener noreferrer" aria-describedby="suggest-tab">Open the request on GitHub</a></p>
+  <p><a class="btn primary" id="suggest-open" href="{{ empty_url }}" target="_blank" rel="noopener noreferrer" aria-describedby="suggest-tab">Open the feature request on GitHub</a></p>
   <p class="muted" id="suggest-tab">Opens in a new tab. You need a GitHub account to submit it.</p>
-  <noscript><p class="measure">With script turned off, what you type here is not copied: the button opens GitHub's form with only the version filled in, and you write the request there.</p></noscript>
+  <noscript><p class="measure">With script turned off, what you type here is not copied: the button opens GitHub's form with only the version filled in, and you write the feature request there.</p></noscript>
 </div>
 {% endblock %}
 {% block scripts %}<script src="/static/suggest.js"></script>{% endblock %}

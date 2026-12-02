@@ -9,11 +9,12 @@
   'use strict'
   const LIMIT = 2000
   const PREFIX = 'feat: '
+  const NEAR = 0.15   // the room left is shown only once the link is within this share of its limit
 
   const enc = encodeURIComponent
   const chars = (s) => Array.from(s)   // code points, so a cut never splits an emoji or an accented letter in two
 
-  // repo 'owner/name'; fields {title, question, today, where, household}; returns {url, trimmed: [{id, cut}], room}
+  // repo 'owner/name'; fields {title, question, today, where, household}; returns {url, trimmed: [{id, cut}], room, near}
   function build (repo, version, fields, limit) {
     limit = limit || LIMIT
     const ids = ['title', 'question', 'today', 'where', 'household']
@@ -46,7 +47,8 @@
     }
     const u = url(kept)
     const trimmed = ids.filter((id) => kept[id] !== text[id]).map((id) => ({ id, cut: chars(text[id]).length - chars(kept[id]).length }))
-    return { url: u, trimmed, room: limit - u.length }
+    const room = limit - u.length
+    return { url: u, trimmed, room, near: room < limit * NEAR }
   }
 
   function wire () {
@@ -62,7 +64,11 @@
       form.querySelectorAll('[data-field]').forEach((el) => { fields[el.dataset.field] = el.value })
       const r = build(repo, version, fields)
       open.href = r.url
-      room.textContent = r.trimmed.length ? '' : 'The link has room for about ' + r.room + ' more characters.'
+      // counted in the encoded link, not in what was typed (a space takes 3, an accented letter 6 or more), so it says so, and only
+      // near the limit: before that it is noise, and past it the cut warning says what was lost
+      room.textContent = r.near && !r.trimmed.length
+        ? 'Nearly full: the link has room for about ' + r.room + ' more characters. Spaces and accented letters each use several.'
+        : ''
       const msg = r.trimmed.length
         ? 'Too long for one link, so the end was cut from: ' + r.trimmed.map((t) => label(t.id) + ' (' + t.cut + ' character' + (t.cut === 1 ? '' : 's') + ')').join('; ') +
           '. Shorten it here, or paste the rest into the form on GitHub before you submit.'
