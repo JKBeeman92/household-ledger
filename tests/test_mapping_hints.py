@@ -1,6 +1,7 @@
 """Mapping hints (#106) and the mapping draft (#105): one suffix rule for names that drift between years, a draft that only adds rows."""
 from __future__ import annotations
-import csv, io, re
+import csv, io, json, re, shutil, subprocess
+from pathlib import Path
 
 import pytest
 
@@ -132,6 +133,27 @@ def test_draft_page_has_a_short_label_its_help_beside_it_and_spaced_controls(cli
     assert re.search(r'<p class="mt-3 linkrow"><button class="btn primary" type="submit" id="draft-add">[^<]*</button><a class="btn" href="/settings#mapping">Cancel</a></p>', page)
     settings = client.get("/settings").text
     assert '<p class="mt-3 linkrow"><button class="btn" type="submit">Replace Item mapping from CSV</button><a class="btn" href="/settings/mapping.csv" download>' in settings
+
+
+def test_draft_add_says_why_it_is_locked_when_the_box_holds_no_rows(client, two_unmapped):
+    """DS-BTN-3: Add locks when the box is emptied; a visible line beside it says why and how to unlock it, and the button points at it."""
+    page = client.get("/settings/mapping/draft").text
+    form = page.split('action="/settings/mapping/draft"')[1].split("</form>")[0]
+    # the line sits in the form under the button, hidden until the script locks the button; the button never renders locked
+    assert re.search(r'</p>\s*(\{#.*?#\}\s*)?<p class="muted[^"]*" id="draft-locked" hidden>The box holds no rows, so there is nothing to add\. Add the header line and at least one row to unlock this\.</p>', form, re.S)
+    assert 'id="draft-add">Add 2 rows to Item mapping</button>' in form and "disabled" not in form.split('id="draft-add"')[0][-120:]
+    if shutil.which("node") is None:
+        pytest.skip("node is not installed")
+    script = next(b.split(">", 1)[1].split("</script>")[0] for b in page.split("<script nonce=")[1:] if "draft-locked" in b.split("</script>")[0])
+    head = "Item,CanonicalItem,Category,Flow,Note"
+    cases = ["", head, head + "\nA,A,Food,expense,x", "  \n\n"]
+    p = subprocess.run(["node", str(Path(__file__).parent / "js" / "draft_lock_harness.js"), json.dumps(cases)],
+                       input=script, capture_output=True, text=True)
+    assert p.returncode == 0, p.stderr
+    empty, header_only, one_row, blank = json.loads(p.stdout)
+    for locked in (empty, header_only, blank):
+        assert locked == {"label": "Add 0 rows to Item mapping", "disabled": True, "describedby": "draft-locked", "lock_hidden": False}
+    assert one_row == {"label": "Add 1 row to Item mapping", "disabled": False, "describedby": None, "lock_hidden": True}
 
 
 def _draft_table(page):
