@@ -160,7 +160,8 @@ def test_the_footer_does_not_repeat_the_header(client, reset_db):
     footer = json.loads((WEB / "static" / "brand" / "words.json").read_text(encoding="utf-8"))["footer"]
     for path in ("/settings", "/upload", "/reviews"):   # /checkin goes to the dashboard on an empty install
         page = client.get(path).text
-        assert re.findall(r'<p class="foot">(.*?)</p>', page) == [footer], path
+        foot = [re.sub(r' · <a href="/suggest">Suggest a feature</a>$', '', f) for f in re.findall(r'<p class="foot">(.*?)</p>', page)]
+        assert foot == [footer], path   # the kit's words, and only the Suggest a feature link beside them (#256)
     dash = client.get("/").text
     assert dash.count('class="foot"') == 1 and footer not in dash and "built from your budget tool's exports" not in dash
 
