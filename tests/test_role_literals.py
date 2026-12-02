@@ -182,6 +182,9 @@ def test_roles_form_says_none_with_a_box_not_json(client, reset_db):
     roles = roles[:roles.index("</form>")]
     assert "<code>[]</code>" not in roles and "All rules as JSON" not in roles   # no JSON needed to say none (DS-WORD-4)
     assert roles.count("None of these<span") == 6 and 'name="loan_categories__none" value="1">' in roles
+    for key in ("debt_groups", "loan_categories"):   # DS-FORM-1: a field's help sits under its field, before the None box
+        field, help_, box = (roles.index(f'<textarea name="{key}"'), roles.index(f'id="role-{key}"'), roles.index(f'name="{key}__none"'))
+        assert field < help_ < box
     with db.pool.connection() as conn:
         db.put_setting(conn, "rules", {**(db.get_setting(conn, "rules", {}) or {}), "debt_groups": ["Debt"], "loan_categories": ["Kin Loan"]}); conn.commit()
 
