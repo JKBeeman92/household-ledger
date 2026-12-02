@@ -16,7 +16,7 @@
   --success: #a9c98a; --warning: #f0c25a; --danger: #ff7a62; --info: #a8b7c4; --on-status: #12100e;
   --series-1: #f07a2e; --series-2: #c9ced4; --series-3: #e8c95a; --series-4: #d8604a;
   --series-5: #a8b7c4; --series-6: #9fb57f; --series-7: #c08ad8; --series-8: #9a8c80;
-  --chart-grid: #2c241e; --chart-axis: #5e5045; --chart-reference: #c9ced4;
+  --chart-grid: #2c241e; --chart-axis: #796e65; --chart-reference: #c9ced4;
   --shadow-sm: 0 1px 2px rgba(0,0,0,.6); --shadow-md: 0 4px 0 rgba(0,0,0,.35), 0 14px 30px rgba(0,0,0,.5);
   --shadow-glow: 0 0 0 1px rgba(240,122,46,.55), 0 0 26px rgba(240,122,46,.28);
   --login-backdrop: url('/brand/backdrop-dark.svg'); --login-overlay: linear-gradient(rgba(11,9,8,.1), rgba(11,9,8,.55));
@@ -37,7 +37,7 @@
   --success: #2f6b3a; --warning: #7f5f08; --danger: #a83a28; --info: #34506a; --on-status: #ffffff;
   --series-1: #2f6b3a; --series-2: #a8801c; --series-3: #34506a; --series-4: #a83a28;
   --series-5: #6a5a9c; --series-6: #2d7a77; --series-7: #8a6a3a; --series-8: #777b80;
-  --chart-grid: #e8e4d9; --chart-axis: #9c9684; --chart-reference: #a8801c;
+  --chart-grid: #e8e4d9; --chart-axis: #898474; --chart-reference: #a8801c;
   --shadow-sm: 0 1px 2px rgba(27,36,30,.08); --shadow-md: 0 4px 0 rgba(27,36,30,.04), 0 12px 26px rgba(27,36,30,.1);
   --shadow-glow: 0 0 0 1px rgba(47,107,58,.4), 0 0 20px rgba(168,128,28,.18);
   --login-backdrop: url('/brand/backdrop-light.svg'); --login-overlay: linear-gradient(rgba(246,244,238,.25), rgba(246,244,238,.75));
