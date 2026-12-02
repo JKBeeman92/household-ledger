@@ -116,7 +116,8 @@ def test_prompt_preview_is_exact_context_without_provider_call(client, month, ht
     page = client.get(f"/reviews/prompt?month={month}").text
     assert str(escape(exact)) in page and http[0] == []
     assert "January 1999 is not built yet. Upload its files on Close a month" in client.get("/reviews/prompt?month=1999-01").text
-    assert "Pick a budget month" in client.get("/reviews/prompt?month=bad").text
+    bad = client.get("/reviews/prompt?month=bad").text
+    assert "Pick a budget month" in bad and '<h2 id="preview-h">This month cannot be previewed</h2>' in bad and ">No preview<" not in bad
 
 
 def test_context_carries_prior_review_life_events_and_goal_confirmations(client, month):
@@ -225,6 +226,11 @@ def test_edit_form_names_each_section_and_marks_the_spare_one(client, month):
     again = client.get(r.headers["location"]).text
     assert "<legend>Section 1</legend>" in again and "<legend>Add a section (optional)</legend>" in again
     assert 'value="Only heading"' in again and 'aria-invalid="true" aria-describedby="e1"' in again and 'id="e2"' not in again
+    # a section cleared in the middle comes back saying it will be removed, not as one left unfilled; the spare stays optional
+    r = client.post(f"/reviews/edit/{month}", data={"heading": ["Kept", "", "Half", ""], "text": ["Body", "", "", ""]})
+    mid = client.get(r.headers["location"]).text
+    assert "<legend>Section 2 (will be removed)</legend>" in mid and 'id="gone2"' in mid and 'aria-describedby="gone2"' in mid
+    assert "<legend>Section 3</legend>" in mid and "<legend>Add a section (optional)</legend>" in mid and 'id="gone4"' not in mid
 
 
 def test_an_h3_in_a_panel_is_on_the_type_scale():
