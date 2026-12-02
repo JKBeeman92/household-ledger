@@ -170,7 +170,13 @@ out falls back. Ids: `dashboard check-in close-month reviews settings day night 
 - **DS-NAV-4** Tabs within a page keep their place in the URL hash, and follow the ARIA tab pattern.
 - **DS-NAV-5** A selected tab looks the same wherever tabs appear: the accent ground with `--on-accent` text for tabs inside
   a page; the cut tab for the header.
-- **DS-NAV-6** The header names the app and, wider than a phone, the household; the footer does not repeat them. It carries the kit's
+- **DS-NAV-6** A link or a form sent to a `#fragment` lands there, at a phone's width as at a desk's. Nothing the shell runs
+  on load moves the page (bringing the current header tab into view scrolls only the tab row, sideways). A page scrolls on
+  load only to what its URL names: the `#fragment`, or the `?focus` row or rejected field a save returned to. A form sent to a
+  fragment gives every outcome it can show that id, the result and the reason there is none; that element opens with a
+  heading and takes focus (`tabindex="-1"`), so a keyboard or screen-reader user lands there too. The current header tab is
+  brought back into view when the window's width changes (a rotation), not only on load.
+- **DS-NAV-7** The header names the app and, wider than a phone, the household; the footer does not repeat them. It carries the kit's
   `footer` words only, and a page with a footnote of its own (the dashboard's, on where its figures come from) leaves it out.
 
 ### Controls

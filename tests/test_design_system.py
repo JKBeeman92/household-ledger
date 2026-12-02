@@ -132,7 +132,7 @@ def test_the_phone_header_is_two_rows_and_every_admin_button_keeps_its_name(clie
 
 def test_the_footer_does_not_repeat_the_header(client, reset_db):
     """207-55: the shell footer carries the kit's footer words only, not the household's name, the app's name or the provenance the
-    dashboard's own footnote gives; the dashboard shows its footnote and not the shell's (DS-NAV-6)."""
+    dashboard's own footnote gives; the dashboard shows its footnote and not the shell's (DS-NAV-7)."""
     footer = json.loads((WEB / "static" / "brand" / "words.json").read_text(encoding="utf-8"))["footer"]
     for path in ("/settings", "/upload", "/reviews"):   # /checkin goes to the dashboard on an empty install
         page = client.get(path).text
@@ -255,3 +255,32 @@ def test_no_line_comment_swallows_code_on_the_dashboard():
     page = (ROOT / "app" / "web" / "templates" / "dashboard.html").read_text()
     bad = [ln for ln in page.splitlines() if re.search(r";\s+//[^\n]*;\s*(const|let|var|el\.|track\.)\s", ln)]
     assert not bad, bad[:3]
+
+
+def test_nothing_the_shell_runs_on_load_scrolls_the_page_away_from_its_fragment():
+    """DS-NAV-6 (#207): the shell brings the current header tab into view by scrolling the tab row sideways, never with
+    scrollIntoView, which also moved the page back to the top bar on a phone and lost every #fragment link."""
+    base = (WEB / "templates" / "base.html").read_text(encoding="utf-8")
+    shell = base[base.index("const showCurrent"):base.index("// a form that returns where it was sent from")]
+    assert "scrollIntoView" not in shell and "nav.scrollLeft +=" in shell
+    # it runs on load and again when the width changes (a rotation), not on a height-only resize (DS-NAV-1)
+    load, resize = shell[shell.index("addEventListener('load'"):], shell[shell.index("addEventListener('resize'"):]
+    assert "showCurrent()" in load.splitlines()[0] and "innerWidth !== lastWidth" in resize and "showCurrent()" in resize
+
+
+def test_every_title_block_is_text_only():
+    """A script put in the title block never runs, and shows its source in the window's title (#207)."""
+    bad = [p.name for p in sorted((WEB / "templates").rglob("*.html"))
+           if any("<" in m for m in re.findall(r"\{% block title %\}(.*?)\{% endblock %\}", p.read_text(encoding="utf-8"), re.S))]
+    assert not bad, bad
+
+
+def test_the_review_instructions_preview_lands_on_its_result_and_names_its_object(client, reset_db):
+    """DS-NAV-6: the preview form is sent to #preview, and both outcomes (the context, or why there is none) carry that id.
+    DS-BTN-2: a button outside a table names its object."""
+    page = client.get("/reviews/prompt?month=bad").text
+    assert 'action="/reviews/prompt#preview"' in page and ">Preview the context</button>" in page and ">Preview</button>" not in page
+    # the landing panel takes focus and opens with a heading, for a keyboard or screen-reader user
+    assert '<div class="panel mt-4" id="preview" tabindex="-1"><h2 id="preview-h">No preview</h2><p>Pick a budget month' in page
+    assert re.search(r"<title>[^<]*</title>", page)
+    assert page.index('id="preview-btn"') < page.index("const first = ta.value")   # the unsaved-edits guard runs after the button exists
