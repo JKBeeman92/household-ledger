@@ -82,9 +82,13 @@ def test_the_checker_catches_a_list_with_something_under_it():
         == ["u: collapsed, but its summary does not say how many"]
 
 
-@pytest.mark.parametrize("path", ["/settings", "/upload", "/upload?balances_month=2025-04", "/checkin/2025-04"])
+@pytest.mark.parametrize("path", ["/settings", "/upload", "/upload?balances_month=2025-04", "/checkin/2025-04", "/settings/tokens", "/webhooks"])
 def test_long_lists_end_their_panel(client, reset_db, path):
     upload_files(client, GOLDEN / "exports")
+    from app import db
+    client.post("/settings/tokens/new", data={"name": "Bag End monitoring", "scope": "read"})   # one token and one delivery, so both lists draw
+    with db.pool.connection() as conn:
+        conn.execute("INSERT INTO webhook_deliveries (event, target, ok, duration_ms) VALUES ('test', 'https://ntfy.bagend.lan', true, 12)"); conn.commit()
     html = client.get(path).text
     assert 'data-list="unbounded"' in html
     assert problems(html) == []

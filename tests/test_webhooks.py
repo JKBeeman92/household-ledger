@@ -60,7 +60,17 @@ def test_save_validates_and_blank_secret_keeps_the_stored_one(client, reset_db):
         assert "Not saved" in client.get("/webhooks").text, bad
         assert not sql("SELECT 1 FROM settings WHERE key='webhook'")
     configure(client, secret="")   # enabling needs a secret
-    assert "needs a URL and a shared secret" in client.get("/webhooks").text and not sql("SELECT 1 FROM settings WHERE key='webhook'")
+    assert not sql("SELECT 1 FROM settings WHERE key='webhook'")
+    page = client.get("/webhooks").text   # DS-FORM-1: the typed URL is kept and the error sits under Shared secret, not only in a flash
+    assert "Not saved: see the shared secret below." in page and URL in page.replace("&amp;", "&")
+    assert 'id="hooksecret" ' in page and 'aria-invalid="true" aria-describedby="hooksecret-err hooksecret-h"' in page
+    assert '<span class="err" id="hooksecret-err" role="alert">Sending events needs a shared secret. Type one, or untick Send events' in page
+    assert 'id="hookurl-err"' not in page and 'name="enabled" value="1" checked' in page
+    configure(client, url="", secret=SECRET)   # enabling with no URL marks the URL field
+    page = client.get("/webhooks").text
+    assert "Not saved: see the URL below." in page and 'aria-invalid="true" aria-describedby="hookurl-err"' in page
+    assert "Sending events needs a URL." in page and 'id="hooksecret-err"' not in page
+    assert not sql("SELECT 1 FROM settings WHERE key='webhook'")
     configure(client)
     configure(client, url="http://homeassistant.lan:8123/api/webhook/x", secret="", enabled="")
     cfg = sql("SELECT value FROM settings WHERE key='webhook'")[0]["value"]
@@ -85,6 +95,7 @@ def test_test_event_is_signed_with_a_timestamp_and_logged(client, reset_db, stub
     assert row["ok"] and row["http_status"] == 200 and row["event"] == "test" and row["target"] == "https://ntfy.bagend.lan" and "second-breakfast" not in json.dumps(row, default=str)
     page = client.get("/webhooks").text
     assert "Delivered" in page and "ntfy.bagend.lan" in page
+    assert '<th class="num">Time</th>' in page and '<td class="num mono">' in page   # durations right-aligned and tabular (DS-TABLE-1)
 
 
 def test_build_completed_after_a_successful_rebuild(client, reset_db, stub):
@@ -183,3 +194,41 @@ def test_stale_check_announces_missing_months_from_the_loaded_files(client, rese
     e = body(stub.reqs[-1])
     assert e["event"] == "months.missing" and len(e["months"]) == 2 and min(e["months"]) > latest
     assert stale.announce(two_later) is None   # each month is announced once
+
+
+def test_flashes_and_empty_log_say_it_in_words(client, reset_db, stub):
+    """#207 re-check (207-47, 207-50, 207-52): DS-EMPTY-1, DS-WORD-4, DS-FLASH-1, DS-BACK-1."""
+    page = client.get("/webhooks").text
+    assert "Nothing sent yet. Each attempt is listed here, newest first. Save a URL and a shared secret" in page
+    assert '<a class="btn" href="#hookurl">Set the destination</a>' in page and 'id="hookurl"' in page
+    assert '<p><a class="back" href="/settings">Back to Settings</a></p>' in page
+    configure(client, enabled="")
+    page = client.get("/webhooks").text
+    assert "Saved the webhook to ntfy.bagend.lan." in page and "second-breakfast" not in page.split("</h1>")[0]
+    assert "leave blank to keep it" not in page and "leave this blank to keep it" in page   # the hint says it once, no placeholder
+    log = page.split('id="dl-h"')[1]
+    assert "Send a test event to see the first one." in log and 'action="/webhooks/test"' in log   # the action, inside the empty state
+    stub.reply = httpx.ConnectError("[Errno 111] Connection refused")
+    client.post("/webhooks/test")
+    page = client.get("/webhooks").text
+    flash_part = page.split('id="dl-h"')[0]
+    assert "Test not delivered to ntfy.bagend.lan. The server could not connect to it. Check the URL" in flash_part
+    assert "ConnectError" not in flash_part and "ConnectError" in page.split('id="dl-h"')[1]   # the raw text only in the log
+    configure(client, url="", secret="", enabled="")
+    assert "Webhook removed." in client.get("/webhooks").text
+
+
+@pytest.mark.parametrize("error, says", [
+    ("ConnectTimeout: slow", "did not answer within 5 seconds"),
+    ("ReadTimeout", "did not answer within 5 seconds"),
+    ("ConnectError: [Errno -2] Name or service not known", "could not connect to it"),
+    ("ConnectError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate (_ssl.c:1006)",
+     "Its HTTPS certificate is not trusted by this server."),
+    ("redirect not followed", "redirects are not followed"),
+    ("receiver answered HTTP 500", "It answered HTTP 500, not a success. Check the receiver's own log."),
+    ("ValueError: the URL must start with http:// or https://", "The URL must start with http:// or https://. Save a valid URL."),
+    ("RuntimeError: odd", "The request failed."),
+])
+def test_plain_failure_names_the_cause_and_the_remedy(error, says):
+    msg = hooks.plain_failure(error)
+    assert says in msg and msg.endswith(".") and "Error" not in msg and "Timeout" not in msg

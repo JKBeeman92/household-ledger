@@ -261,6 +261,10 @@ out falls back. Ids: `dashboard check-in close-month reviews settings day night 
 - **DS-LIST-1** A list that grows with the household's data is the last thing in its panel, or sits behind a count
   (`AGENTS.md`, "Long lists").
 - **DS-EMPTY-1** An empty state says what will appear and what to do first, with the button that does it.
+- **DS-BACK-1** A page opened from Settings (Sources, API tokens, Webhooks) has *Back to Settings* as a link of its own
+  (`a.back`) right under its intro, never at the end of a paragraph, so it is in the same place and a full target on a phone.
+- **DS-ONCE-1** A page that shows something once (a new API token) is the answer to a POST, and a reload or Back never repeats
+  that POST: the page turns its own history entry into a GET of the list, so a reload lists what exists and creates nothing.
 - **DS-FIRST-1** The first view of every page answers its question before it explains itself: the figure, then the method.
 - **DS-MONTH-1** Budget month, not calendar month, everywhere; the term carries its definition.
 
