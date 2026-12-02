@@ -100,3 +100,17 @@ def test_sample_household_june_is_not_settled_and_pretax_is_projected(client, sa
     for r in ds["monthly"]:
         if cpi.get(r["m"]):
             assert r["pretax_real"] == round(r["pretax"] * base / cpi[r["m"]], 2)
+
+
+def test_standing_names_where_the_gap_is_when_this_month_is_entered():
+    # this month typed in full, the month before not: the gap is last month's, not one the Balances step can fill
+    from app.web_helpers import templates
+    nw = {"net_worth": 1000.0, "change": 50.0, "you_did": 40.0, "happened": 10.0, "change_confirmed": False, "unconfirmed": 0, "carried": 0, "estimated": 0}
+    page = templates.env.get_template("checkin/_standing.html").render(c={"nw": nw}, household={}, month="2026-06", request=None, csrf_field=lambda req: "")
+    assert "last month's balances, not all entered yet" in page and "Balances history" in page and "Balances step" not in page
+    assert "What happened," not in page
+
+
+def test_dashboard_pretax_worked_line_is_in_cents_and_the_gap_end_is_named():
+    assert "`${dash.fmt.money2(r.pretax / r.h)} × ${r.h} = ${dash.fmt.money2(r.pretax)}`" in DASH   # a stated share has cents
+    assert "waiting('for the month before')" in DASH and "waiting('for the month a year before')" in DASH

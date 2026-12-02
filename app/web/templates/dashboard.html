@@ -1357,16 +1357,17 @@ const nwCard = (el) => {
   const carried = r.carried != null ? r.carried : 0, est = r.estimated || 0, gaps = r.unconfirmed != null ? r.unconfirmed : carried + est;
   const gapBits = [carried ? `${carried} asset balance${carried === 1 ? '' : 's'} carried from the month before` : '', est ? `${est} debt balance${est === 1 ? '' : 's'} estimated` : ''].filter(Boolean).join(' and ');
   add(`End of ${HL.fmtM(HL.parseM(r.m))}`, HL.usd0(nwField(r, 'net_worth')), [exHome() ? 'excluding home' : '', gapBits ? `includes ${gapBits}: not entered yet (Close a month)` : (!r.confirmed ? 'not every balance is confirmed yet (Close a month)' : '')].filter(Boolean).join('; '));
-  const waiting = `wait for the ${gaps || 'missing'} balance${gaps === 1 ? '' : 's'} not entered yet`;
+  // this month's gaps are named; with none, the gap is at the other end (the month before, or a year before for the twelve months)
+  const waiting = (before) => gaps ? `wait for the ${gaps} balance${gaps === 1 ? '' : 's'} not entered yet` : `wait for balances not entered yet ${before}`;
   if (r.change != null) {
     const ch = r.change - hc, bits = [], held = r.change_confirmed === false;
     if (r.you_did != null) bits.push(`what you did ${sgn(r.you_did)}`);
     if (r.you_did != null && !held) bits.push(`what happened to you ${sgn(r.happened - hc)}`);
     if (r.added) bits.push(`${r.added_accounts} account${r.added_accounts === 1 ? '' : 's'} added ${sgn(r.added)}`); if (r.closed) bits.push(`retired ${sgn(-r.closed)}`);
-    if (held) bits.push(`the change, and what happened to you, ${waiting}`);
+    if (held) bits.push(`the change, and what happened to you, ${waiting('for the month before')}`);
     add('Since last month', held ? 'not settled' : sgn(ch), bits.join(' · ') || null, false);
   }
-  if (r.change_12 != null && r.change_12_confirmed === false) add('Over 12 months', 'not settled', (r.you_did_12 != null ? `what you did ${sgn(r.you_did_12)} · ` : '') + `the change, and what happened to you, ${waiting}`, false);
+  if (r.change_12 != null && r.change_12_confirmed === false) add('Over 12 months', 'not settled', (r.you_did_12 != null ? `what you did ${sgn(r.you_did_12)} · ` : '') + `the change, and what happened to you, ${waiting('for the month a year before')}`, false);
   else if (r.change_12 != null) add('Over 12 months', sgn(r.change_12), r.you_did_12 != null ? `what you did ${sgn(r.you_did_12)} · what happened to you ${sgn(r.happened_12)}` + (r.added_12 ? ` · accounts added or retired ${sgn(r.added_12)}` : '') : null, false);
   else add('Over 12 months', '—', 'needs balances from a year before (Settings → Accounts → Balances history)', false);
 };
@@ -1602,7 +1603,7 @@ dash.draw('ahead-inputs', (el) => { el.replaceChildren(); const rows = ahead(); 
     if (r.freed) add(`In ${r.h} months, freed`, freed ? `${freed} = ${HL.usd0(r.freed)}` : HL.usd0(r.freed));
     add(`In ${r.h} months, paid down`, HL.usd0(r.paid_down));
     if (r.growth_pct) add(`In ${r.h} months, growth`, HL.usd0(r.growth));
-    if (r.pretax != null) add(`In ${r.h} months, pre-tax saving`, `${HL.usd0(r.pretax / r.h)} × ${r.h} = ${HL.usd0(r.pretax)}`);
+    if (r.pretax != null) add(`In ${r.h} months, pre-tax saving`, `${dash.fmt.money2(r.pretax / r.h)} × ${r.h} = ${dash.fmt.money2(r.pretax)}`);
     // in cents, so the sum adds up as shown (#300); the table above rounds the same total to the dollar
     const c2 = dash.fmt.money2;
     if (r.net_worth != null) add(`In ${r.h} months, net worth`, `${c2(r.net_worth_now)} + ${c2(r.cash)} + ${c2(r.paid_down)}${r.growth_pct ? ' + ' + c2(r.growth) : ''}${r.pretax != null ? ' + ' + c2(r.pretax) : ''} = ${c2(aheadNw(r))}`); } });
