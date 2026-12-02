@@ -313,6 +313,15 @@ def profile_export(pid: int, user=Depends(auth.require_editor)):
                     headers={"Content-Disposition": f'attachment; filename="{fname}.profile.json"'})
 
 
+def _refused(request: Request, conn, form: str, body: str, error: str) -> RedirectResponse:
+    """Keep a refused save's body and error under its form (DS-FORM-1) and return there (DS-FLASH-1): the profile that was being
+    edited, found by its name, else the import form. A profile deleted since the page was loaded has no form left, so its body and
+    error go to the import form, where they can still be read and saved."""
+    row = None if form == "import" else conn.execute("SELECT id FROM source_profiles WHERE name=%s", (form,)).fetchone()
+    request.session["src_form"] = {"form": form if row else "import", "body": body, "error": error}
+    return RedirectResponse(f"/settings/sources#src-p{row['id']}" if row else "/settings/sources#src-import", status_code=303)
+
+
 @router.post("/settings/sources")
 def profile_save(request: Request, background: BackgroundTasks, body: str = Form(...), form: str = Form("import"), user=Depends(auth.require_editor)):
     """Import a profile, or save an edited one (same name). An edit is re-applied to every file stored with it, then rebuilt."""
@@ -320,8 +329,8 @@ def profile_save(request: Request, background: BackgroundTasks, body: str = Form
         spec = json.loads(body)
     except json.JSONDecodeError as e:
         flash(request, "Not saved: the profile is not valid JSON.", "bad")
-        request.session["src_form"] = {"form": form, "body": body, "error": f"Not valid JSON: {e}."}   # kept, with the error under it (DS-FORM-1)
-        return RedirectResponse("/settings/sources", status_code=303)
+        with db.pool.connection() as conn:
+            return _refused(request, conn, form, body, f"Not valid JSON: {e}.")
     with db.pool.connection() as conn:
         try:
             src.validate_profile(spec)
@@ -332,16 +341,15 @@ def profile_save(request: Request, background: BackgroundTasks, body: str = Form
         except (src.ProfileError, ValueError) as e:
             conn.rollback()
             flash(request, "Not saved: see the profile marked below.", "bad")
-            request.session["src_form"] = {"form": form, "body": body, "error": f"{str(e)[:1].upper()}{str(e)[1:]}."}
-            return RedirectResponse("/settings/sources", status_code=303)
+            return _refused(request, conn, form, body, f"{str(e)[:1].upper()}{str(e)[1:]}.")
         running = build_running(conn)
     if n and not running:
         background.add_task(run_background)
     if before and not changed:   # the button offers a re-read; say why none happened
         flash(request, f"No change to the profile “{spec['name']}”: nothing to re-read.")
-        return RedirectResponse("/settings/sources", status_code=303)
+        return RedirectResponse(f"/settings/sources#src-p{pid}", status_code=303)
     flash(request, f"Saved the profile “{spec['name']}”." + (f" Re-read {n} stored file{'s' if n != 1 else ''} with it; rebuilding." if n else ""))
-    return RedirectResponse("/settings/sources", status_code=303)
+    return RedirectResponse(f"/settings/sources#src-p{pid}", status_code=303)
 
 
 @router.post("/settings/sources/{pid}/delete")
@@ -350,6 +358,7 @@ def profile_delete(request: Request, pid: int, user=Depends(auth.require_editor)
         used = conn.execute("SELECT count(*) n FROM source_files WHERE profile_id=%s", (pid,)).fetchone()["n"]
         if used:
             flash(request, f"That profile still reads {used} stored file{'s' if used != 1 else ''}; delete those months first.", "bad")
+            return RedirectResponse(f"/settings/sources#src-p{pid}", status_code=303)
         else:
             gone = conn.execute("DELETE FROM source_profiles WHERE id=%s RETURNING name", (pid,)).fetchone(); conn.commit()
             flash(request, f"Deleted the profile “{gone['name']}”." if gone else "That profile was already deleted.")
