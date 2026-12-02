@@ -73,3 +73,17 @@ def test_a_bad_month_is_marked_under_the_month_field_with_any_profile_errors(cli
     with db.pool.connection() as conn:
         assert conn.execute("SELECT count(*) AS n FROM source_files").fetchone()["n"] == 0   # nothing stored
         assert conn.execute("SELECT count(*) AS n FROM source_profiles").fetchone()["n"] == 0
+
+
+def test_an_unreadable_file_is_reported_without_a_link_to_a_field_it_has_not(client, reset_db):
+    reset_db()
+    batch = upload_pair(client, b"Date,Date\n2025-01-02,x\n", TXN.read_bytes(), tname="first.csv", bname="second.csv")
+    pend = pending_of(batch)
+    f = form_for(bree_profile(), pend)
+    f[f"kind_{pend[1]['id']}"] = "transactions"
+    page = client.post(f"/upload/map/{batch}", data=f).text
+    assert "Not saved: first.csv could not be read: discard these files and upload them again." in page
+    for href in re.findall(r'<a href="#([^"]+)">Go to the field to fix</a>', page):
+        assert f'id="{href}"' in page, href   # any banner link lands on something drawn
+    assert "Go to the field to fix" not in page and "fields are marked" not in page
+    assert f'id="kind_{pend[0]["id"]}"' not in page and 'aria-invalid="true"' not in page

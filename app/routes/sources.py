@@ -124,6 +124,9 @@ async def map_confirm(request: Request, batch: str, background: BackgroundTasks,
             return RedirectResponse("/upload", status_code=303)
         plan = _plan(conn, files)
         try:
+            unreadable = [f["filename"] for f in plan["files"] if f.get("error")]
+            if unreadable:   # such a file has no kind radios on the page, so the error is tied to no field
+                raise src.ProfileError(f"{', '.join(unreadable)} could not be read: discard these files and upload them again")
             kinds = {f["id"]: form.get(f"kind_{f['id']}") for f in files}
             if sorted(kinds.values()) != sorted(set(kinds.values())) or not set(kinds.values()) <= {"transactions", "budget_items"}:
                 raise src.ProfileError("say which file is the transactions file and which is the budget file (one of each)",
@@ -171,7 +174,7 @@ async def map_confirm(request: Request, batch: str, background: BackgroundTasks,
                 fid = ("profile_name" if k == "name" else "t_date_format" if k == "transactions.date_format"
                        else k if k == "month" or k.startswith("kind_") else prefix.get(sec, "") + f)
                 bad[fid] = msg
-            order = ([f"kind_{f['id']}" for f in files] + ["month", "profile_name"] + [f"t_col_{f}" for f in TXN_LABELS] + ["t_date_format"]
+            order = ([f"kind_{f['id']}" for f in plan["files"] if "header" in f] + ["month", "profile_name"] + [f"t_col_{f}" for f in TXN_LABELS] + ["t_date_format"]
                      + [f"b_col_{f}" for f in BUDGET_LABELS])
             bad = {fid: bad[fid] for fid in order if fid in bad}   # in page order: the first is linked from the banner and focused
             return render(request, "upload_map.html", user, active="upload", batch=batch, plan=plan, txn_labels=TXN_LABELS, budget_labels=BUDGET_LABELS,
