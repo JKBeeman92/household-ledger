@@ -110,6 +110,17 @@ def test_the_look_ahead_inputs_are_short_rows_and_freed_is_defined_once_in_each_
     assert len(hows) == 2 and all(h.count(freed) == 1 for h in hows)
 
 
+def test_the_look_ahead_how_text_is_short_sentences_with_the_definitions_first():
+    """#240 UX review (DS-WORD-4): "How it is worked out" was one ~55-word sentence before the definitions. Now the definitions the
+    rows use come first, and every sentence is short, in both cards (Last month and Quarter)."""
+    hows = re.findall(r'<details class="how"><summary>How it is worked out</summary>(.*?)<dl class="dti" data-draw="ahead-inputs"', PAGE)
+    assert len(hows) == 2 and hows[0] == hows[1]
+    paras = re.findall(r"<p>(.*?)</p>", hows[0])
+    assert paras[0].startswith("Freed is a debt's monthly payment") and "Net worth is today's" in paras[0]
+    sentences = [x for p in paras for x in re.split(r"(?<=\.) ", p)]
+    assert all(len(x.split()) <= 25 for x in sentences), [x for x in sentences if len(x.split()) > 25]
+
+
 # ------------------------------------------------------------------ in a real browser, at a phone's width and a desk's, both modes
 
 def run(url: str, **opts) -> dict:
