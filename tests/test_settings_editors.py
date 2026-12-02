@@ -299,6 +299,50 @@ def test_household_and_people_forms_save_through_the_schema(client, reset_db):
     assert "Not saved" in page
 
 
+def _household_cells(page: str) -> dict[str, str]:
+    """Each household field's grid cell (the div the label and its error share), keyed by the input's name."""
+    import re
+    form = page[page.index('action="/settings/household/form"'):]
+    grid = form[form.index('<div class="formgrid">'):form.index("</form>")]
+    return {re.search(r'name="(\w+)"', c).group(1): c for c in re.findall(r'<div class="field">(.*?)</div>', grid, re.S)}
+
+
+def test_household_form_errors_are_plain_and_sit_in_their_own_field(client, reset_db):
+    """207-28 (DS-FORM-1, DS-WORD-4): a bad currency or locale says the cause and the remedy in words, not the schema's
+    regex; each error is inside its field's grid cell, so a wide grid cannot put it beside the field."""
+    good = {"name": "Bagshot Row", "title": "Bagshot Ledger", "currency": "EUR", "locale": "en-GB"}
+    assert client.post("/settings/household/form", data=good).headers["location"] == "/settings#household"
+    page = client.get(client.post("/settings/household/form", data={**good, "currency": "US1", "locale": "en_GB!"}).headers["location"]).text
+    assert "Currency needs three letters, like USD or EUR." in page and "Locale needs a code like en-US or de-DE." in page
+    assert "expected format" not in page and "^[A-Z]{3}$" not in page   # no regex shown to a person
+    cells = _household_cells(page)
+    assert set(cells) == {"name", "title", "currency", "locale"}
+    for k in ("currency", "locale"):   # the error and the aria wiring sit in the same cell as the input
+        assert f'aria-invalid="true" aria-describedby="hh-{k}-err"' in cells[k] and f'<span class="err" id="hh-{k}-err">' in cells[k]
+    for k in ("name", "title"):
+        assert "aria-invalid" not in cells[k] and 'class="err"' not in cells[k]
+    assert 'value="US1"' in cells["currency"] and 'value="Bagshot Row"' in cells["name"]   # what was typed is kept
+    assert page.count('<span class="err" id="hh-') == 2   # no error outside a cell
+    with db.pool.connection() as conn:
+        assert db.get_setting(conn, "household", {})["currency"] == "EUR"   # nothing saved
+
+
+def test_household_form_cleared_field_is_an_error_not_a_silent_keep(client, reset_db):
+    """207-28: a blank field used to be skipped, so clearing it kept the old value without a word. Every field is required."""
+    good = {"name": "Bagshot Row", "title": "Bagshot Ledger", "currency": "EUR", "locale": "en-GB"}
+    client.post("/settings/household/form", data=good)
+    page = client.get(client.post("/settings/household/form", data={**good, "locale": "", "name": "  "}).headers["location"]).text
+    cells = _household_cells(page)
+    assert "Locale needs a code like en-US or de-DE." in cells["locale"] and "Type a household name." in cells["name"]
+    assert "aria-invalid" not in cells["currency"] and "aria-invalid" not in cells["title"]
+    assert all(" required" in cells[k] for k in cells)   # the browser asks first, the server says why
+    form = page[page.index('action="/settings/household/form"'):]
+    assert form.index("All four fields are required.") < form.index('<div class="formgrid">')   # DS-FORM-1: said once, above the fields
+    with db.pool.connection() as conn:
+        hh = db.get_setting(conn, "household", {})
+    assert hh["locale"] == "en-GB" and hh["name"] == "Bagshot Row"   # nothing changed: the save was refused, not half-applied
+
+
 def test_settings_tables_sort_with_real_buttons_and_show_flow_meanings(client, reset_db):
     t = client.get("/settings").text
     assert '<th data-sort="item" scope="col"><button type="button" class="sortbtn">Item</button></th>' in t
