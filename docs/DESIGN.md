@@ -112,7 +112,10 @@ pages use tokens only.
 
 Three roles: `--font-display` (headings, large figures), `--font-sans` (text and controls), `--font-mono` (dates, amounts in
 tables, code). One scale: `--text-caption` 13, `--text-small` 14, `--text-body` 16, `--text-heading` 19, `--text-title` 28, and one display step for the page's headline figure, `--text-display` 48 (a kit sets its own).
-Weights: `--weight-heading`, `--weight-strong`. Capitals: `--tracking-caps`.
+Weights: `--weight-heading`, `--weight-strong`. Capitals: `--tracking-caps`. A kit written before these tokens gets the
+fallbacks at the top of `app.css`, which are this scale and the shipped kit's tracking. Labels, definition terms and other
+strong text use `--weight-strong`, not a typed weight. The wordmark, the current nav tab, `.eyebrow`, `.login h1` and
+`.status-chip` still type 700; they move to tokens in a later change.
 
 - **DS-TYPE-1** Sizes come from the scale. Nothing is set below `--text-caption`.
 - **DS-TYPE-2** Headings and headline figures are in the display face; nothing else is.
