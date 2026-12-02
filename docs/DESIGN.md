@@ -180,7 +180,8 @@ out falls back. Ids: `dashboard check-in close-month reviews settings day night 
   heading and takes focus (`tabindex="-1"`), so a keyboard or screen-reader user lands there too. The current header tab is
   brought back into view when the window's width changes (a rotation), not only on load.
 - **DS-NAV-7** The header names the app and, wider than a phone, the household; the footer does not repeat them. It carries the kit's
-  `footer` words only, and a page with a footnote of its own (the dashboard's, on where its figures come from) leaves it out.
+  `footer` words and, when `FEEDBACK_REPO` is set, the **Suggest a feature** link, nothing else; a page with a footnote of its own (the
+  dashboard's, on where its figures come from) leaves it out and ends its footnote with that link instead.
 
 ### Controls
 

@@ -17,15 +17,6 @@ def _back(month: str, step: str, focus: str | None = None) -> RedirectResponse:
     return back_to(month, step, focus)
 
 
-def _field_of(msg: str) -> str | None:
-    """Which field of the Next month form an error from decisions.add or _target is about, so it shows under that field (DS-FORM-1)."""
-    for field, words in (("amount", ("give the", "number of dollars")), ("what", ("account", "category", "budget item")),
-                         ("text", ("say what you decided", "300 characters")), ("until", ("until",)), ("kind", ("kind is",))):
-        if any(w in msg for w in words):
-            return field
-    return None
-
-
 def _target(form) -> dict | None:
     """The form's target: one of 'category:<name>', 'item:<name>' or 'debt:<account>', and an amount for the kind."""
     what, amount, kind = str(form.get("what") or ""), str(form.get("amount") or "").strip(), str(form.get("kind") or "other")
@@ -54,7 +45,7 @@ async def add_decision(month: str, request: Request, user=Depends(auth.require_e
                                  str(form.get("until") or "") or None, str(form.get("person") or "") or None, str(form.get("note") or ""), _who(user))
             conn.commit()
         except ValueError as e:
-            conn.rollback(); field = getattr(e, "field", None) or _field_of(str(e))   # the error says its field; the words are a fallback
+            conn.rollback(); field = getattr(e, "field", None) or "text"   # a DecisionError names its field, as TaxError does
             if form.get("from") == "form":   # the typed values come back, with the error under its field (DS-FORM-1)
                 request.session["dec_form"] = {k: str(form.get(k) or "") for k in ("text", "kind", "what", "amount", "until", "until_payoff", "person")} | {
                     "month": month, "field": field, "error": str(e)}

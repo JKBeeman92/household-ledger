@@ -44,7 +44,7 @@
   {% block content %}{% endblock %}
   </main>
   {# the header already names the app and the household; a page with a footnote of its own (the dashboard) empties this block #}
-  {% block shellfoot %}<p class="foot">{{ words.footer }}</p>{% endblock %}
+  {% block shellfoot %}<p class="foot">{{ words.footer }}{% if user and feedback_repo() %}{% if words.footer %} · {% endif %}<a href="/suggest">Suggest a feature</a>{% endif %}</p>{% endblock %}
 </div>
 <script nonce="{{ csp_nonce(request) }}">
   document.getElementById('theme-toggle').addEventListener('click', () => {

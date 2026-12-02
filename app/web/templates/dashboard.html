@@ -195,7 +195,7 @@
       <p class="note" data-draw="ahead-since" data-source="look_ahead"></p>
       <h3 class="sub" id="lm-ahead-dates">Dates at this pace, 12 months on</h3>
       <dl class="dti" data-draw="ahead-facts" data-source="look_ahead" aria-labelledby="lm-ahead-dates"></dl>
-      <details class="how"><summary>How it is worked out</summary><p>The pace is the monthly net (income less living spend and debt payments) averaged over the last 12 budget months, this one included, or over the months since a life event the household marked as its new normal (Settings → Life events), once six budget months after it are loaded and until twelve months have passed. The same months give the emergency fund’s outgo and the suggested plan. Kept adds the payments each debt frees once it is paid off. Net worth is today's, plus what is kept, plus what the debt payments take off the balances. No investment return is assumed unless a yearly growth is set (Settings → Pipeline rules → All rules as JSON: assumed_growth_pct), and no change in income or spending.</p><dl class="dti" data-draw="ahead-inputs" data-source="look_ahead"></dl></details>
+      <details class="how"><summary>How it is worked out</summary><p>Freed is a debt's monthly payment once that debt is paid off. Kept adds it for each month after the payoff. Paid down is what the debt payments take off the balances. Net worth is today's, plus what is kept, plus what is paid down.</p><p>The pace is the monthly net: income less living spend and debt payments. It is the average of the last 12 budget months, this one included. The same months give the emergency fund’s outgo and the suggested plan.</p><p>A life event marked as the new normal (Settings → Life events) changes the window to the months since it. That starts once six budget months after it are loaded, and ends when twelve months have passed.</p><p>No change in income or spending is assumed. No investment return is assumed either, unless a yearly growth is set (Settings → Pipeline rules → All rules as JSON: assumed_growth_pct).</p><dl class="dti" data-draw="ahead-inputs" data-source="look_ahead"></dl></details>
     </div>
     <div class="card" id="lm-ef-card">
       <h2 id="lm-ef">{{ glyph('emergency-fund') }} Emergency fund</h2>
@@ -253,7 +253,7 @@
         <p class="note" data-draw="lm-since" data-source="plan_suggestions"></p>
         <ul class="key row" data-draw="lm-cats-key" data-source="lm_cats goal_config"></ul>
         <div class="tbl short" role="region" tabindex="0" aria-labelledby="lm-table"><table data-source="lm_cats" data-row-key="category"><thead><tr>
-          <th data-field="category">Category</th><th data-field="planned">Planned</th><th data-field="actual">Spent</th><th data-field="vs_plan">vs plan</th><th data-field="avg12">Average</th><th data-field="vs_avg">vs average</th><th data-field="suggest">Suggested plan</th>
+          <th data-field="category">Category</th><th data-field="suggest">Suggested plan</th><th data-field="planned">Planned</th><th data-field="actual">Spent</th><th data-field="vs_plan">vs plan</th><th data-field="avg12">Average</th><th data-field="vs_avg">vs average</th>
         </tr></thead><tbody data-draw="lm-cats"></tbody></table></div>
       </div>
       <div id="lm-t-items" hidden>
@@ -431,7 +431,7 @@
       <p class="note" data-draw="ahead-since" data-source="look_ahead"></p>
       <h3 class="sub" id="q-ahead-dates">Dates at this pace, 12 months on</h3>
       <dl class="dti" data-draw="ahead-facts" data-source="look_ahead" aria-labelledby="q-ahead-dates"></dl>
-      <details class="how"><summary>How it is worked out</summary><p>The pace is the monthly net (income less living spend and debt payments) averaged over the last 12 budget months, this one included, or over the months since a life event the household marked as its new normal (Settings → Life events), once six budget months after it are loaded and until twelve months have passed. The same months give the emergency fund’s outgo and the suggested plan. Kept adds the payments each debt frees once it is paid off. Net worth is today's, plus what is kept, plus what the debt payments take off the balances. No investment return is assumed unless a yearly growth is set (Settings → Pipeline rules → All rules as JSON: assumed_growth_pct), and no change in income or spending.</p><dl class="dti" data-draw="ahead-inputs" data-source="look_ahead"></dl></details>
+      <details class="how"><summary>How it is worked out</summary><p>Freed is a debt's monthly payment once that debt is paid off. Kept adds it for each month after the payoff. Paid down is what the debt payments take off the balances. Net worth is today's, plus what is kept, plus what is paid down.</p><p>The pace is the monthly net: income less living spend and debt payments. It is the average of the last 12 budget months, this one included. The same months give the emergency fund’s outgo and the suggested plan.</p><p>A life event marked as the new normal (Settings → Life events) changes the window to the months since it. That starts once six budget months after it are loaded, and ends when twelve months have passed.</p><p>No change in income or spending is assumed. No investment return is assumed either, unless a yearly growth is set (Settings → Pipeline rules → All rules as JSON: assumed_growth_pct).</p><dl class="dti" data-draw="ahead-inputs" data-source="look_ahead"></dl></details>
     </div>
   </section>
   <section id="position" class="page" role="tabpanel" aria-labelledby="tab-position" tabindex="0" hidden>
@@ -557,7 +557,7 @@
       </div>
     </div>
   </section>
-  <p class="foot">Built from your budget tool's monthly exports, a transactions file and a budget file per budget month{% if span.has_data %}, {{ span.first_month|month }} through {{ span.last_month|month }}{% endif %}. The figures change when the ledger is rebuilt (Close a month); real figures use the price index with {{ span.cpi_base_long }} as the base month.</p>
+  <p class="foot">Built from your budget tool's monthly exports, a transactions file and a budget file per budget month{% if span.has_data %}, {{ span.first_month|month }} through {{ span.last_month|month }}{% endif %}. The figures change when the ledger is rebuilt (Close a month); real figures use the price index with {{ span.cpi_base_long }} as the base month.{% if user and feedback_repo() %} · <a href="/suggest">Suggest a feature</a>{% endif %}</p>
 </div>
 
 <script nonce="{{ csp_nonce(request) }}">(() => {
@@ -1517,10 +1517,13 @@ dash.draw('ahead-inputs', (el) => { el.replaceChildren(); const rows = ahead(); 
   add('The pace', `${aheadSigned(r0.pace)} a month, the average net of ${HL.windowMonths(HL.window(r0, 'pace'))}`);   // DS-WORD-3, as the line under the table says it
   add('3-month pace', `${aheadSigned(r0.pace_3)} a month`);
   add('Net worth now', r0.net_worth_now == null ? 'needs month-end balances (Settings → Accounts)' : HL.usd0(r0.net_worth_now));
-  for (const r of rows) {
+  for (const r of rows) {   // #240: each horizon in short rows, one figure each; "freed" is defined once, in the text above (DS-WORD-4)
     const freed = r.freed_by.filter((f) => f.months > 0).map((f) => `${HL.usd0(f.payment)} × ${f.months} from ${aheadMonth(f.payoff)}`).join(' + ');
-    add(`In ${r.h} months`, `kept ${aheadSigned(r.pace)} × ${r.h}${r.freed ? ' + freed ' + HL.usd0(r.freed) + (freed ? ' (' + freed + ')' : '') : ''} = ${aheadSigned(r.cash)}; debts paid down ${HL.usd0(r.paid_down)}${r.growth_pct ? '; growth ' + HL.usd0(r.growth) : ''}`
-      + (r.net_worth == null ? '' : `; net worth ${HL.usd0(r.net_worth_now)} + ${aheadSigned(r.cash)} + ${HL.usd0(r.paid_down)}${r.growth_pct ? ' + ' + HL.usd0(r.growth) : ''} = ${HL.usd0(r.net_worth)}`)); } });
+    add(`In ${r.h} months, kept`, `${aheadSigned(r.pace)} × ${r.h}${r.freed ? ' + ' + HL.usd0(r.freed) + ' freed' : ''} = ${aheadSigned(r.cash)}`);
+    if (r.freed) add(`In ${r.h} months, freed`, freed ? `${freed} = ${HL.usd0(r.freed)}` : HL.usd0(r.freed));
+    add(`In ${r.h} months, paid down`, HL.usd0(r.paid_down));
+    if (r.growth_pct) add(`In ${r.h} months, growth`, HL.usd0(r.growth));
+    if (r.net_worth != null) add(`In ${r.h} months, net worth`, `${HL.usd0(r.net_worth_now)} + ${aheadSigned(r.cash)} + ${HL.usd0(r.paid_down)}${r.growth_pct ? ' + ' + HL.usd0(r.growth) : ''} = ${HL.usd0(r.net_worth)}`); } });
 // payoff (#144): no rows yet (say what will appear and offer the first step), or a dataset not built yet (say to rebuild)
 dash.draw('lm-payoff-empty', (el) => {
   const g = dash.data('payoff'); el.replaceChildren(); const list = document.getElementById('lm-payoff-list');
@@ -1857,8 +1860,9 @@ dash.draw('lm-avg', (el) => { const g = dash.data('lm_cats'); if (g.status !== '
 const signed = (v, td, badWhenPositive) => { if (badWhenPositive ? v > 0.5 : v < -0.5) td.classList.add('neg'); return HL.signed(v); };
 dash.draw('lm-cats', (tb) => {
   const g = dash.data('lm_cats'); if (g.status !== 'ok') { tb.replaceChildren(); return; }
-  HL.fillTable(tb, g.data, [(r) => r.category, (r) => HL.usd0(r.planned), (r) => HL.usd0(r.actual), (r, td) => signed(r.vs_plan, td, !r.want_more), (r) => HL.usd0(r.avg12), (r, td) => signed(r.vs_avg, td, !r.want_more), (r) => HL.usd0(r.suggest)]);
-  g.data.forEach((r, i) => { if (!r.kept) return; const td = tb.rows[i] && tb.rows[i].cells[6]; if (!td) return;   // the key's "=" mark, on the rows the rule keeps
+  // Suggested plan next to Category (#238): it is the figure the household acts on, so a phone sees it before the box scrolls (DS-LAYOUT-1)
+  HL.fillTable(tb, g.data, [(r) => r.category, (r) => HL.usd0(r.suggest), (r) => HL.usd0(r.planned), (r) => HL.usd0(r.actual), (r, td) => signed(r.vs_plan, td, !r.want_more), (r) => HL.usd0(r.avg12), (r, td) => signed(r.vs_avg, td, !r.want_more)]);
+  g.data.forEach((r, i) => { if (!r.kept) return; const td = tb.rows[i] && tb.rows[i].cells[1]; if (!td) return;   // the key's "=" mark, on the rows the rule keeps
     const m = Object.assign(document.createElement('span'), { className: 'key-mark', textContent: '= ' }); m.setAttribute('aria-hidden', 'true'); td.prepend(m); td.classList.add('kept');
     td.append(Object.assign(document.createElement('span'), { className: 'visually-hidden', textContent: ', kept at its plan' })); });
 });

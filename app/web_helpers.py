@@ -9,7 +9,7 @@ from jinja2 import pass_context
 from pipeline.run_pipeline import build_running
 from fastapi.templating import Jinja2Templates
 
-from . import brand_kit, db, formatting
+from . import brand_kit, db, feedback, formatting
 from .csrf import csrf_field
 from .security import csp_nonce
 
@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parent
 templates = Jinja2Templates(directory=ROOT / "web" / "templates")
 templates.env.globals["csrf_field"] = csrf_field   # every POST form calls this; renders the hidden token input (app/csrf.py)
 templates.env.globals["glyph"] = brand_kit.glyph         # {{ glyph("check-in") }}: a decorative glyph beside its label (docs/DESIGN.md)
+templates.env.globals["feedback_repo"] = lambda: feedback.repo()   # empty hides Suggest a feature's links (#256)
 templates.env.globals["csp_nonce"] = csp_nonce     # every inline <script> carries nonce="{{ csp_nonce(request) }}" (app/security.py)
 
 
