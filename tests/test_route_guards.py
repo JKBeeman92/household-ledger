@@ -26,9 +26,12 @@ ALLOWED = {
     # The MCP server (app/mcp_endpoint.py): a bare ASGI route that accepts any method. Its only credential is an API token, checked in
     # the endpoint (`read` scope for every tool, `read+review` for save_review, the one write); there is no session, so nothing to forge.
     ("route", "/mcp"),
+    # Sign out: every signed-in user may end their own session, viewers too. It still needs the session's CSRF token (the app-level
+    # check), so another site cannot sign anyone out (tests/test_oidc.py).
+    ("api", "/logout"),
 }
-# Not listed because they are GET routes, outside this check, but they do change the session: /auth/callback finishes an OIDC sign-in
-# (the state parameter is its CSRF defence, checked by authlib) and /logout ends the session (a forged sign-out costs a sign-in, no data).
+# Not listed because it is a GET route, outside this check, but it does change the session: /auth/callback finishes an OIDC sign-in
+# (the state parameter is its CSRF defence, checked by authlib).
 VIEWER_REFUSED = auth.Forbidden().detail
 CSRF_REFUSED = "Your form expired or could not be verified. Reload the page and try again."
 SAMPLE = {"month": "2026-09"}   # a value for each path parameter; anything else gets "1"
