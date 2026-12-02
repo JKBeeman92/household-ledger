@@ -112,7 +112,10 @@ pages use tokens only.
 
 Three roles: `--font-display` (headings, large figures), `--font-sans` (text and controls), `--font-mono` (dates, amounts in
 tables, code). One scale: `--text-caption` 13, `--text-small` 14, `--text-body` 16, `--text-heading` 19, `--text-title` 28, and one display step for the page's headline figure, `--text-display` 48 (a kit sets its own).
-Weights: `--weight-heading`, `--weight-strong`. Capitals: `--tracking-caps`.
+Weights: `--weight-heading`, `--weight-strong`. Capitals: `--tracking-caps`. A kit written before these tokens gets the
+fallbacks at the top of `app.css`, which are this scale and the shipped kit's tracking. Labels, definition terms and other
+strong text use `--weight-strong`, not a typed weight. The wordmark, the current nav tab, `.eyebrow`, `.login h1` and
+`.status-chip` still type 700; they move to tokens in a later change.
 
 - **DS-TYPE-1** Sizes come from the scale. Nothing is set below `--text-caption`.
 - **DS-TYPE-2** Headings and headline figures are in the display face; nothing else is.
@@ -200,6 +203,15 @@ out falls back. Ids: `dashboard check-in close-month reviews settings day night 
   *No goal set*, and the amount beside it (*$630 short*, *over the cap*) is plain text, not a second pill.
 - **DS-FLASH-1** After a save, a flash at the top of the page says what was saved, in the past tense, and the page returns to
   where the person was.
+- **DS-FLASH-2** A flash a route sets with `flash()` opens with a stamp that gives its verdict in a word (DS-COLOR-4): *Done* for
+  `ok`, *Check* for `warn`, *Not done* for `bad`. `base.html` adds the stamp from the kind, so a route writes only the sentence. An
+  action that happened but wants a look (a rebuild already running, a rebuild that does not reconcile, a value saved with a caveat)
+  is `warn`, never `bad` (nor `ok`). A `.flash` that a template or script writes itself has no stamp, so its first words carry the verdict:
+  the sign-in page (*You are signed out.*, *Not signed in:*), the upload mapping page (*Not saved:*, *Not read:*), the check-in
+  error (*Could not mark …*) and the messages the Settings grid writes in its status line, `#rowstatus` (*Saved*, *Saved, but
+  check:* in the warning colour, *Row not saved:*, *Row not deleted:*). The rebuild and stale-data banners give no verdict on an
+  action; their first sentence states what is out of date. A flash's sentence is true on the page it lands on: a build summary
+  that says *listed below* is not repeated on a page without that list; the flash names where the list is instead.
 
 ### Charts
 
