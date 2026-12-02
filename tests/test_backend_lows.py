@@ -11,7 +11,8 @@ from app import cpi_fetch, db, hooks, netguard, review, review_providers as rp
 
 ROOT = Path(__file__).resolve().parent.parent
 BAD = ["http://169.254.169.254/", "http://2852039166/", "http://0xa9.0xfe.0xa9.0xfe/", "http://0251.0376.0251.0376/", "http://169.254.43518/",
-       "http://[::ffff:169.254.169.254]/", "http://[fe80::1]/", "http://0.0.0.0/", "http://[fd00:ec2::254]/", "http://224.0.0.1/", "http://100.100.100.200/"]
+       "http://[::ffff:169.254.169.254]/", "http://169.254.169.254./", "http://[64:ff9b::a9fe:a9fe]/", "http://[2002:a9fe:a9fe::]/",
+       "http://[::169.254.169.254]/", "http://[fe80::1]/", "http://0.0.0.0/", "http://[fd00:ec2::254]/", "http://224.0.0.1/", "http://100.100.100.200/"]
 OK = ["http://127.0.0.1:8123/hook", "http://192.168.1.20/ntfy", "https://ntfy.sh/topic", "http://[::1]:8000/", "http://2130706433:8765/"]   # LAN and localhost stay allowed
 
 
@@ -88,7 +89,7 @@ def test_builtin_merchant_rules_match_whole_words(tmp_path, monkeypatch, merchan
     assert m.merchant_norm(merchant) == want
 
 
-def test_build_completed_is_sent_for_a_scan_cpi_fetch_and_sample_load(client, reset_db, tmp_path, monkeypatch):
+def test_build_completed_is_sent_for_a_scan_and_a_cpi_fetch(client, reset_db, tmp_path, monkeypatch):
     import httpx, json
     reqs = []
     monkeypatch.setattr(hooks, "TRANSPORT", httpx.MockTransport(lambda r: (reqs.append(json.loads(r.content)), httpx.Response(204))[1]))
@@ -105,6 +106,19 @@ def test_build_completed_is_sent_for_a_scan_cpi_fetch_and_sample_load(client, re
     client.post("/cpi/fetch"); time.sleep(1.5)
     assert [e["event"] for e in reqs][n:] == ["build.completed"]
     assert "from the `rebuild` command line" in (ROOT / "docs" / "WEBHOOKS.md").read_text()
+
+
+def test_build_completed_is_sent_after_the_sample_load(client, reset_db, monkeypatch):
+    import httpx, json
+    from conftest import SAMPLE
+    from app.routes import upload
+    reset_db(SAMPLE)
+    reqs = []
+    monkeypatch.setattr(hooks, "TRANSPORT", httpx.MockTransport(lambda r: (reqs.append(json.loads(r.content)), httpx.Response(204))[1]))
+    client.post("/webhooks", data={"url": "https://ntfy.bagend.lan/x", "secret": "elevenses-0123456789", "enabled": "1"})
+    monkeypatch.setattr(upload, "SAMPLE_DIR", SAMPLE)
+    upload._load_sample()   # the background task Try the sample starts; it sends synchronously, after its connection is released
+    assert [e["event"] for e in reqs] == ["build.completed"]
 
 
 def test_a_review_job_waiting_on_a_large_token_limit_is_not_marked_interrupted(client, reset_db, monkeypatch):
