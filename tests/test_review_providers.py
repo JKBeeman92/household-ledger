@@ -187,7 +187,7 @@ def test_reviews_page_save_and_test(client, reset_db, cfg, http):
     assert calls[-1][0] == "http://lm:1234/v1/chat/completions"
     reply["v"] = Resp({}, 500)
     assert "Test failed" in client.get(client.post("/reviews/test").headers["location"]).text
-    assert "unknown provider" in client.get(client.post("/reviews", data={"provider": "x"}).headers["location"]).text
+    assert "Unknown provider x" in client.get(client.post("/reviews", data={"provider": "x"}).headers["location"]).text
     assert "base URL must start" in client.get(client.post("/reviews", data={"provider": "ollama", "base_url": "ftp://x"}).headers["location"]).text
 
 

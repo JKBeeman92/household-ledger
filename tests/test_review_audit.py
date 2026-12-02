@@ -254,3 +254,75 @@ def test_provider_status_and_hand_edit_are_stamps(client, reset_db, cfg):
     for path in ("/reviews", "/reviews/history", "/reviews/confirm?month=2025-01"):
         page = client.get(path).text
         assert '<span class="status-chip">Hand-edited</span>' in page and "· hand-edited" not in page and "<strong>hand-edited</strong>" not in page, path
+
+
+def test_list_and_history_name_the_month_in_each_disclosure(client, reset_db, cfg):
+    """ux-critique on this branch (DS-A11Y-2): a repeated disclosure says which review it opens, without its neighbours. The
+    history counts sections in the singular for one, in stored order, as the list does."""
+    cfg(anthropic_api_key="k")
+    with db.pool.connection() as conn:
+        conn.execute("INSERT INTO reviews (month, model, sections, prompt) VALUES ('2025-01', 'anthropic:m', "
+                     "'[{\"order\":2,\"heading\":\"Second\",\"text\":\"B\"},{\"order\":1,\"heading\":\"First\",\"text\":\"A\"}]'::jsonb, 'p'), "
+                     "('2025-02', 'anthropic:m', '[{\"order\":1,\"heading\":\"Only\",\"text\":\"T\"}]'::jsonb, 'p')"); conn.commit()
+    page = client.get("/reviews").text
+    assert "Read all of it<" not in page and "<summary>Read all of the January 2025 review</summary>" in page and "Read all of the February 2025 review" in page
+    assert '<a href="/reviews/prompt">Review instructions</a>' in page
+    hist = client.get("/reviews/history").text
+    assert 'aria-label="Show sections of the January 2025 review">Show sections<' in hist and 'aria-label="Show prompt for the February 2025 review">Show prompt<' in hist
+    assert "· 1 section ·" in hist and "· 2 sections ·" in hist and "1 sections" not in hist
+    assert hist.index("<h3>First</h3>") < hist.index("<h3>Second</h3>")
+
+
+@pytest.mark.parametrize("env, says", [
+    ({"anthropic_api_key": ""}, "ANTHROPIC_API_KEY is not set. Add the key to the server&#39;s .env and restart the container."),
+    ({"review_provider": "ollama", "review_base_url": "", "review_model_explicit": "m"}, "REVIEW_BASE_URL is not set. Enter a Base URL under Provider and model, then save."),
+    ({"review_provider": "ollama", "review_base_url": "http://o:11434", "review_model_explicit": ""}, "REVIEW_MODEL is not set. Enter a Model under Provider and model, then save."),
+])
+def test_not_ready_says_the_remedy_for_its_cause(client, reset_db, cfg, env, says):
+    """ux-critique (DS-WORD-4): only a missing key sends the household to .env; a model or base URL is fixed in the form beside it."""
+    cfg(**env)
+    assert '<span class="status-chip bad">Not ready</span>' + says in client.get("/reviews/provider").text
+
+
+def test_a_refused_provider_save_keeps_what_was_typed_under_its_field(client, reset_db, cfg):
+    """ux-critique (DS-FORM-1): a bad base URL is kept as typed, its error sits under the field, and the field is aria-invalid.
+    Nothing is saved; the next visit shows the saved values again."""
+    r = client.post("/reviews", data={"provider": "ollama", "model": "llama-x", "base_url": "ftp://x"})
+    assert r.status_code == 303
+    page = client.get(r.headers["location"]).text
+    assert "Not saved: see the field below." in page and 'value="ftp://x"' in page and 'value="llama-x"' in page
+    assert 'aria-invalid="true" aria-describedby="base_url-err base-url-h"' in page
+    assert '<span class="err" id="base_url-err">The base URL must start with http:// or https://.</span>' in page
+    assert '<option value="ollama" selected>' in page
+    with db.pool.connection() as conn:
+        assert db.get_setting(conn, rp.SETTING, None) is None
+    page = client.get("/reviews/provider").text
+    assert 'value="ftp://x"' not in page and "aria-invalid" not in page
+    page = client.get(client.post("/reviews", data={"provider": "nope"}).headers["location"]).text
+    assert 'id="provider" name="provider" aria-invalid="true" aria-describedby="provider-err"' in page and 'id="provider-err">Unknown provider nope' in page
+
+
+def test_writing_timer_is_outside_the_live_region_and_a_failure_says_what_to_do(client, reset_db, cfg):
+    """ux-critique (DS-A11Y-6, WCAG 4.1.3): the elapsed count ticks outside role=status. A failed review gives its cause and a
+    remedy on Close a month and on the list, and the stored causes no longer say "generate" or "write it again" (DS-WORD-3, -4)."""
+    cfg(anthropic_api_key="k")
+    from conftest import GOLDEN, upload_files
+    upload_files(client, GOLDEN / "exports")
+    with db.pool.connection() as conn:
+        conn.execute("INSERT INTO review_jobs (month, state, requested_by, provider) VALUES ('2025-01', 'running', 'x', 'anthropic:m')"); conn.commit()
+    page = client.get("/upload").text
+    job = page[page.index('id="review-job"'):]
+    job = job[:job.index("</div>")]
+    status = job[job.index('role="status"'):]
+    status = status[:status.index("</p>")]
+    assert "being written by Anthropic (m)" in status and "data-elapsed" not in status and "data-elapsed" in job
+    assert "aria-live" not in job
+    with db.pool.connection() as conn:
+        conn.execute("UPDATE review_jobs SET state='failed', error='could not reach the provider'"); conn.commit()
+    for path in ("/upload", "/reviews"):
+        page = client.get(path).text
+        assert "review failed: could not reach the provider." in page, path
+        assert "to try again; if it fails the same way, check the <a href=\"/reviews/provider\">Review provider</a>." in page, path
+    assert ">Write it again<" not in client.get("/reviews").text and "Press Write review again to try again" in client.get("/reviews").text
+    import inspect
+    assert "generate again" not in inspect.getsource(rp) and "write it again" not in inspect.getsource(review)
