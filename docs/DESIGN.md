@@ -73,8 +73,8 @@ reaching a waypoint, and a chart border.
   `month_text()`. In script, `dash.fmt` and `HL.mo`. Both read the same CLDR data, so a figure reads alike on either side.
   A stored moment (a token's last use, a delivery, a build) is shown in UTC and says so: `|datetime` and `|clock` convert to UTC
   and end with "UTC" in a sentence (`1 Nov 2026, 14:05 UTC`); in a table the column head says "(UTC)" and the cells pass
-  `zone=False`. No page shows a server-local time, and nothing else says which zone a time is in. A duration is not a time:
-  its column is *Took*.
+  `zone=False`. `|date` on a stored moment gives its UTC day, so it agrees with `|datetime`. No page shows a server-local
+  time, and nothing else says which zone a time is in. A duration is not a time: its column is *Took*.
 - **DS-WORD-7** Between people in the household, figures only. A per-person figure (the By person card, the check-in's By person
   lines) has no verdict, stamp or verdict colour, and no word that ranks one person against another: never *over*, *under*, *more
   than their share*. The shared part is *Joint*, listed last.

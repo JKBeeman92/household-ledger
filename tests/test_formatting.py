@@ -108,6 +108,9 @@ def test_a_stored_moment_is_shown_in_utc_and_says_so():
     assert f.datetime(moment.astimezone(dt.timezone.utc)) == f.datetime(moment)   # the session's zone does not change the page
     assert f.datetime(dt.datetime(2026, 11, 1, 14, 5)) == "1 Nov 2026, 14:05 UTC"   # a naive moment is taken as UTC
     assert f.time(moment) == "14:05:09 UTC" and f.time(moment, zone=False) == "14:05:09" and f.time(None) == "—"
+    late = dt.datetime(2026, 11, 2, 3, 0, tzinfo=auckland)   # = 1 Nov 2026, 14:00 UTC: the next day in the session's zone
+    assert f.date(late) == "1 Nov 2026" and f.datetime(late) == "1 Nov 2026, 14:00 UTC"   # |date gives the same day as |datetime
+    assert f.month(dt.datetime(2026, 12, 1, 3, 0, tzinfo=auckland)) == "November 2026"   # 30 Nov, 14:00 UTC
 
 
 def test_pages_label_stored_times_utc_one_way(client, reset_db):

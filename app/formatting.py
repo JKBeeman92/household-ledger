@@ -94,9 +94,16 @@ def share(v, locale: str = "en-US", places: int = 0, signed: bool = False, trim:
     return s.replace("-", "−")
 
 
+def _utc(v: dt.datetime) -> dt.datetime:
+    """A stored moment in UTC. The columns are TIMESTAMPTZ, so psycopg hands back an aware datetime in the database session's
+    time zone, which nothing pins; converting here makes a page say the same whatever that zone is. A naive datetime is taken
+    to be UTC already."""
+    return v.astimezone(dt.timezone.utc) if v.tzinfo else v
+
+
 def _as_date(v) -> dt.date | None:
     if isinstance(v, dt.datetime):
-        return v.date()
+        return _utc(v).date()   # the UTC day, so `|date` and `|datetime` agree on a stored moment
     if isinstance(v, dt.date):
         return v
     if isinstance(v, str):
@@ -109,19 +116,12 @@ def _as_date(v) -> dt.date | None:
 
 
 def date(v, locale: str = "en-US") -> str:
-    """A day: 2026-11-01 → "1 Nov 2026"."""
+    """A day: 2026-11-01 → "1 Nov 2026". For a stored moment, the day it is in UTC, as `datetime` shows it."""
     d, loc = _as_date(v), _locale(locale)
     if not d:
         return DASH
     # DS-WORD-6 writes a day as "1 Nov 2026"; a language other than English gets its own order ("2026年11月1日")
     return format_date(d, "d MMM y", locale=loc) if loc.language == "en" else format_skeleton("yMMMd", d, locale=loc)
-
-
-def _utc(v: dt.datetime) -> dt.datetime:
-    """A stored moment in UTC. The columns are TIMESTAMPTZ, so psycopg hands back an aware datetime in the database session's
-    time zone, which nothing pins; converting here makes a page say the same whatever that zone is. A naive datetime is taken
-    to be UTC already."""
-    return v.astimezone(dt.timezone.utc) if v.tzinfo else v
 
 
 def datetime(v, locale: str = "en-US", zone: bool = True) -> str:
