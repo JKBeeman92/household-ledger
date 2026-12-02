@@ -105,7 +105,13 @@ def test_a_refused_delete_returns_to_the_profile_and_a_delete_to_the_top(client,
         used = conn.execute("SELECT id FROM source_profiles").fetchone()["id"]
     r = client.post(f"{PAGE}/{used}/delete", follow_redirects=False)
     assert r.headers["location"] == f"{PAGE}#src-p{used}"   # still in use: back to it, with the reason in the flash
-    assert "still reads 2 stored files" in client.get(PAGE).text
+    page = client.get(PAGE).text
+    assert "still reads 2 stored files" in page
+    # no Delete button while it is in use, but a line that says why and links to where months are deleted (DS-BTN-3)
+    panel = _section(page, used)
+    assert f'id="src-p{used}-delete"' not in panel
+    assert (f'<p class="mt-2 muted" id="src-p{used}-nodelete">' "Can't be deleted while it reads 2 stored files. "
+            '<a href="/upload#loaded-months">Delete those months first</a>.</p>') in panel
     spare = save_tally()
     r = client.post(f"{PAGE}/{spare}/delete", follow_redirects=False)
     assert r.headers["location"] == PAGE   # its section is gone: the top, where the flash says so

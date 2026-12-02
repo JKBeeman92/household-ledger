@@ -34,7 +34,8 @@ One is created the first time you upload that tool's files on <a href="/upload">
 </p>
 </form>
 {% if not p.files %}<form method="post" action="/settings/sources/{{ p.id }}/delete" id="src-p{{ p.id }}-delete" data-confirm="Delete the profile “{{ p.name }}”? No stored file uses it.">{{ csrf_field(request) }}
-  <p class="mt-2"><button class="btn" type="submit">Delete {{ p.name }}</button> <span class="muted">No stored file uses it.</span></p></form>{% endif %}</section>
+  <p class="mt-2"><button class="btn" type="submit">Delete {{ p.name }}</button> <span class="muted">No stored file uses it.</span></p></form>
+{% else %}{# no Delete while stored files use it: say why, and where to unlock it (DS-BTN-3) #}<p class="mt-2 muted" id="src-p{{ p.id }}-nodelete">Can't be deleted while it reads {{ p.files }} stored file{{ '' if p.files == 1 else 's' }}. <a href="/upload#loaded-months">Delete those months first</a>.</p>{% endif %}</section>
 {% else %}
 <section class="panel mt-4" id="src-empty"><p class="muted">Your own source profiles will be listed here. One is created the first time you upload another budget tool's files.</p>
   <p><a class="btn" href="/upload">Close a month</a></p></section>
