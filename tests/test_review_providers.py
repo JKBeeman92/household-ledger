@@ -214,6 +214,8 @@ def test_a_reply_stopped_at_the_token_limit_says_so(http, name, kw, body):
     with pytest.raises(rp.ReplyCutOff, match="REVIEW_MAX_TOKENS \\(now 3000\\)") as e:
         prov(name, **kw).complete("S", "U")
     assert e.value.text == CUT
+    # the message is shown on Reviews and Close a month when the job fails: the act is "write the review", never "generate" (DS-WORD-3)
+    assert str(e.value).endswith("and write the review again") and "generate" not in str(e.value)
 
 
 def test_a_normal_stop_is_not_a_cut_off(http):
@@ -298,4 +300,4 @@ def test_one_review_in_flight_per_month_and_failures_are_kept(client, reset_db, 
     rv.run_job(jid)
     with db.pool.connection() as conn:
         row = conn.execute("SELECT state, error FROM review_jobs WHERE id=%s", (jid,)).fetchone()
-    assert row["state"] == "failed" and "2026-03 is not a built month" in row["error"]   # the reason is kept for the page
+    assert row["state"] == "failed" and "March 2026 is not built yet" in row["error"]   # the reason is kept for the page

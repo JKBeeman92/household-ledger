@@ -176,6 +176,12 @@ out falls back. Ids: `dashboard check-in close-month reviews settings day night 
   never shares its word with a status: the stamp says *Done*, the button says *Finish the check-in*.
 - **DS-FORM-1** A field has a visible label above it, a shoal ground and a strong border. An error sits under its field in
   words, and the field is marked `aria-invalid`.
+- **DS-FORM-2** A form that repeats a group of fields (a review's sections) puts each group in a `<fieldset>` whose legend
+  names it (*Section 2*); the labels inside say only what the field is (*Heading*, *Text*). A blank group offered for adding
+  one more says so in its legend (*Add a section (optional)*) and in a line under it, so it never reads as one left unfilled.
+- **DS-FORM-3** A page that is a question (*Write the November 2026 review?*) asks it only when the page can answer it. When
+  it cannot (the month is not built), the heading says so as a statement, the words say why and what to do, and the remedy
+  is the one primary button.
 - **DS-FOCUS-1** Keyboard focus is a 2 px `--focus` ring, 2 px off the control, on every control without exception: buttons,
   fields, links, the wordmark and disclosure summaries. A box that scrolls keeps room for the ring of what is inside it.
 
