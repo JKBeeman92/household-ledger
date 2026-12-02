@@ -7,7 +7,7 @@ from __future__ import annotations
 import json, logging
 from statistics import mean
 
-from . import db, hooks, review_providers as providers
+from . import db, formatting, hooks, review_providers as providers
 
 log = logging.getLogger("ledger")
 
@@ -96,6 +96,15 @@ def public_target(target: dict | None, types: dict) -> dict | None:
     return {**target, "debt": TYPE_WORDS.get(types.get(target["debt"]) or "", "A debt")}
 
 
+class MonthNotBuilt(ValueError):
+    """The month has no built figures, so there is nothing to review. The message is read by a person (the confirm page, the
+    instructions preview, a failed job on Reviews and Close a month), so it names the month in words and says what to do (DS-WORD-4, 6)."""
+    def __init__(self, conn, month: str):
+        self.month = month
+        locale = str((db.get_setting(conn, "household", {}) or {}).get("locale") or "en-US")
+        super().__init__(f"{formatting.month(month, locale)} is not built yet. Upload its files on Close a month and rebuild first.")
+
+
 PAYCHECK_ITEMS_DEFAULT = ["Paycheck"]   # role default: build_ledger.RULES["paycheck_items"]
 
 
@@ -104,7 +113,7 @@ def build_context(conn, month: str) -> dict:
     monthly = {r["m"]: r for r in ds.get("monthly", [])}
     months = sorted(monthly)
     if month not in monthly:
-        raise ValueError(f"{month} is not a built month")
+        raise MonthNotBuilt(conn, month)
     prev = _month_before(month)
     idx = months.index(month)
     t12 = months[max(0, idx - 12):idx]

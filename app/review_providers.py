@@ -68,7 +68,7 @@ class Provider:
             what = ("before writing any reply text (a model that thinks first can spend the whole limit thinking)" if not text.strip()
                     else "before finishing its reply")
             raise ReplyCutOff(f"the model stopped at the output limit ({self.max_tokens} tokens) {what}; "
-                              f"raise REVIEW_MAX_TOKENS (now {self.max_tokens}) and use Write review again", text)
+                              f"raise REVIEW_MAX_TOKENS (now {self.max_tokens}) and write the review again", text)
         return text
 
 

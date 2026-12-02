@@ -59,7 +59,10 @@ def review_edit_save(request: Request, month: str, heading: list[str] = Form(def
     if not pairs or any(not h or not t for h, t in pairs):
         flash(request, "Not saved: every section needs both a heading and text, and at least one section must remain.", "bad")
         # what was typed comes back, with the half-filled sections marked, and the way back kept (DS-FORM-1)
-        request.session["review_edit"] = {"month": month, "sections": [{"heading": h, "text": t, "bad": bool(h) != bool(t)} for h, t in zip(heading, text)]}
+        typed = [{"heading": h, "text": t, "bad": bool(h) != bool(t)} for h, t in zip(heading, text)]
+        if len(typed) > 1 and not (typed[-1]["heading"] or typed[-1]["text"]):
+            typed[-1]["spare"] = True   # a blank last section is still the optional one to add (reviews_edit.html)
+        request.session["review_edit"] = {"month": month, "sections": typed}
         return RedirectResponse(f"/reviews/edit/{month}" + (f"?back={quote(back)}" if back else ""), status_code=303)
     sections = [{"order": i, "heading": h, "text": t} for i, (h, t) in enumerate(pairs, 1)]
     with db.pool.connection() as conn:
