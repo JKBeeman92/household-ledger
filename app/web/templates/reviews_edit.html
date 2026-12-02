@@ -3,7 +3,7 @@
 {% block content %}
 <p class="eyebrow">Month-close review</p>
 <h1 class="page-title">Edit the {{ r.month|month }} review</h1>
-<p class="muted measure">Written by {{ r.model }}. Saving marks it as hand-edited and updates the dashboard. Clear both fields of a section to remove it; fill in "Add a section" at the end to add one. Writing the review again replaces your edits.</p>
+<p class="muted measure">Written by {{ r.model|model }}. Saving marks it as hand-edited and updates the dashboard. Clear both fields of a section to remove it; fill in "Add a section" at the end to add one. Writing the review again replaces your edits.</p>
 <form method="post" action="/reviews/edit/{{ r.month }}" class="w-form">{{ csrf_field(request) }}<input type="hidden" name="back" value="{{ back }}">
   {# the blank section at the end is the spare one: it is named as optional, so it does not read as a section the review is missing #}
   {% for s in (typed if typed is not none else r.sections + [{'heading': '', 'text': '', 'spare': true}]) %}

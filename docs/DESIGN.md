@@ -254,7 +254,8 @@ out falls back. Ids: `dashboard check-in close-month reviews settings day night 
 
 - **DS-CHART-1** Months that have happened are fixes: a ring with a dot, joined by a solid track.
 - **DS-CHART-2** What has not happened is a dotted course.
-- **DS-CHART-3** A goal is a filled waypoint in `--accent-2`, with its name and amount beside it. A label moved off its own level
+- **DS-CHART-3** A goal is a filled waypoint in `--accent-2`, with its name and amount beside it. Where the plot has room, the words
+  sit right of the dot, in a column the chart keeps past its last month, so no label covers a series' fix. A label moved off its own level
   so it does not overprint another gets a short leader to its dot. Where the plot is too narrow for the words (a phone), each dot
   carries a number instead, and a list under the plot gives each number's name and amount; a lone goal keeps its words. Goals
   whose dots would touch (levels closer than a dot's width, or a number's height on a phone) share one marker, a capsule spanning
@@ -286,8 +287,9 @@ out falls back. Ids: `dashboard check-in close-month reviews settings day night 
 - **DS-LIST-1** A list that grows with the household's data is the last thing in its panel, or sits behind a count
   (`AGENTS.md`, "Long lists").
 - **DS-EMPTY-1** An empty state says what will appear and what to do first, with the button that does it.
-- **DS-BACK-1** A page opened from Settings (Sources, API tokens, Webhooks) has *Back to Settings* as a link of its own
-  (`a.back`) right under its intro, never at the end of a paragraph, so it is in the same place and a full target on a phone.
+- **DS-BACK-1** A page opened from Settings (Sources, API tokens, Webhooks, Review provider, CPI, Suggest a feature) has *Back to
+  Settings* as a link of its own (`a.back`) right under its intro, never at the end of a paragraph, so it is in the same place and a
+  full target on a phone. A sub-page does the same with its parent's name (*Back to Reviews*, *Back to Item mapping*).
 - **DS-ONCE-1** A page that shows something once (a new API token) is the answer to a POST, and a reload or Back never repeats
   that POST: the page turns its own history entry into a GET of the list, so a reload lists what exists and creates nothing.
 - **DS-FIRST-1** The first view of every page answers its question before it explains itself: the figure, then the method.

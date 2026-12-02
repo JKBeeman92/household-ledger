@@ -145,6 +145,9 @@ table.edit [aria-invalid=true] { border-color: var(--danger); }
   /* What moved (DS-TABLE-2): four columns fit at 390 px; the name and the heads wrap, so Change is never cut off */
   #dash-root.hl .tbl.movers th, #dash-root.hl .tbl.movers td { padding-inline: var(--space-1); }
   #dash-root.hl .tbl.movers thead th, #dash-root.hl .tbl.movers tbody th { white-space: normal; overflow-wrap: anywhere; }
+  /* Balances at the latest month-end (DS-TABLE-2): the same, so Status (Estimated, Carried) is in view; the name column is not cut short */
+  #dash-root.hl .tbl.balances th, #dash-root.hl .tbl.balances td { padding-inline: var(--space-1); white-space: normal; overflow-wrap: anywhere; }
+  #dash-root.hl .tbl.balances td:first-child { max-width: none; overflow: visible; }
   #dash-root.hl .tbl { max-width: 100%; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
   /* year tables: the first column (year / category / item) stays put while the numbers scroll under it */
   #dash-root.hl .tbl th:first-child, #dash-root.hl .tbl td:first-child { position: sticky; left: 0; z-index: 1; background: var(--surface-200); border-right: 1px solid var(--line); }
@@ -412,6 +415,7 @@ details[open]:not(#dash-root details) > summary::before { transform: translateY(
 .hl th, .hl td { text-align: right; padding: var(--space-1) var(--space-2); border-bottom: 1px solid var(--line); white-space: nowrap; }
 .hl th:first-child, .hl td:first-child { text-align: left; }
 .hl table.words2 th:nth-child(2), .hl table.words2 td:nth-child(2) { text-align: left; }   /* a name in the second column (DS-TABLE-1) */
+.hl .tbl.balances th:nth-child(4), .hl .tbl.balances td:nth-child(4) { text-align: left; }   /* Status is a word (DS-TABLE-1) */
 .hl th { position: sticky; top: 0; background: var(--surface-200); font-weight: var(--weight-strong); color: var(--ink-muted); }
 .hl tr.filled td { color: var(--warning); }
 .hl td.neg { color: var(--danger); }

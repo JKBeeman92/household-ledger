@@ -24,7 +24,7 @@ def review_confirm(request: Request, month: str = "", back: str = "", user=Depen
         except ValueError as e:
             tokens, error = 0, str(e)
         existing = conn.execute("SELECT model, generated_at, hand_edited_at FROM reviews WHERE month=%s", (month,)).fetchone()
-    return render(request, "reviews_confirm.html", user, active="reviews", month=month, prov=prov, problem=prov.problem(), tokens=tokens, error=error, existing=existing,
+    return render(request, "reviews_confirm.html", user, active="reviews", month=month, prov=prov, problem=prov.problem(), remedy=prov.remedy(), tokens=tokens, error=error, existing=existing,
                   back=auth._safe_next(back) if back else "/upload")   # Cancel returns where the person came from (DS-FLASH-1)
 
 
