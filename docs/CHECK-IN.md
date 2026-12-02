@@ -31,8 +31,8 @@ Set aside half an hour, with last month's statements to hand (or your bank's app
    this month can be carried on to the next. A month whose files are not in yet shows as waiting, never as not kept. The step
    appears once a decision is in force, and is part of the catch-up form, so each missed month is checked in turn.
 5. **Goals to confirm.** The standing figures the app asks about each month: any goal with no value yet, and any whose note says
-   to ask (pre-tax saving, say, and the share set aside for estimated tax while contract income is set). Confirm each as it is, or
-   give the new value; a new value rebuilds the ledger.
+   to ask (pre-tax saving, say, and the share set aside for estimated tax while contract income is set). Save each as it is to
+   confirm it, or give the new value; a new value rebuilds the ledger.
 6. **Where we stand.** The month in a few lines: what was kept, net worth and how it moved (what you did, what happened to you), the
    year's estimated tax and what is set aside for it (with contract income), the emergency fund, debt-to-income, and each planned
    purchase: saved so far, what it takes a month from here, and whether the last three months' pace gets there. Once one is

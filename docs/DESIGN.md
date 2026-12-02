@@ -216,7 +216,9 @@ out falls back. Ids: `dashboard check-in close-month reviews settings day night 
 - **DS-TABLE-1** A table has a strong rule under its head and light rules between rows; numbers right, words left.
 - **DS-STATUS-1** A status is a stamp (`.status-chip`): a word in spaced capitals inside a double rule, in the verdict's colour.
   The word is fixed (DS-WORD-1): on the dashboard a gauge or a month against its plan says *On track*, *Needs a look* or
-  *No goal set*, and the amount beside it (*$630 short*, *over the cap*) is plain text, not a second pill.
+  *No goal set*, and the amount beside it (*$630 short*, *over the cap*) is plain text, not a second pill. A list does not stamp
+  every row that is still waiting: what is left is counted once, above the list, with one stamp (*To confirm* 2 of 6 balances),
+  and a row is stamped only once it is done or needs a look of its own.
 - **DS-FLASH-1** After a save, a flash at the top of the page says what was saved, in the past tense, and the page returns to
   where the person was.
 - **DS-FLASH-2** A flash a route sets with `flash()` opens with a stamp that gives its verdict in a word (DS-COLOR-4): *Done* for
@@ -272,6 +274,8 @@ WCAG 2.1 AA is the floor (DS-COLOR-3, DS-COLOR-4, DS-FOCUS-1, DS-LAYOUT-2, DS-GL
 - **DS-A11Y-4** Every page has one `<main>`, and a skip link to it is the first thing the keyboard reaches.
 - **DS-A11Y-5** After an action in a list (save, cancel, delete), focus stays with the row or its neighbour; it never falls
   to the top of the page.
+- **DS-A11Y-6** A live region (`role="status"`, `aria-live`) holds only the sentence whose change is news. A count that ticks
+  while it waits (the review's elapsed time) sits outside it, so a screen reader is not read a new number every second.
 - **DS-ERROR-1** A page that cannot be shown (not found, not allowed, an expired form) keeps the header, says what happened
   in plain words, and offers the way back.
 

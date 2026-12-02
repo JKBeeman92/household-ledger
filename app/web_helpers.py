@@ -9,7 +9,7 @@ from jinja2 import pass_context
 from pipeline.run_pipeline import build_running
 from fastapi.templating import Jinja2Templates
 
-from . import brand_kit, db, feedback, formatting
+from . import brand_kit, db, feedback, formatting, review_providers
 from .csrf import csrf_field
 from .security import csp_nonce
 
@@ -43,6 +43,7 @@ def _register_formatters(env) -> None:
     env.filters["month"] = loc(formatting.month)
     env.filters["month_short"] = loc(formatting.month_short)
     env.filters["month_name"] = loc(formatting.month_name)
+    env.filters["model"] = review_providers.display_of   # {{ r.model|model }}: a stored review's writer, as on the provider page (DS-WORD-3)
 
 
 _register_formatters(templates.env)

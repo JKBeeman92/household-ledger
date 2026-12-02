@@ -82,12 +82,15 @@ addEventListener('DOMContentLoaded', () => {
     </form>
     {% else %}<p>A review is written by a model you choose; none is set up yet.</p><p><a class="btn" href="/reviews/provider">Set up a review provider</a></p>{% endif %}
     {% if review_job %}{% set j = review_job %}
-    <div id="review-job" class="review-job" data-state="{{ j.state }}" data-since="{{ (j.started_at or j.created_at).isoformat() }}" role="status" aria-live="polite">
-      {% if j.state in ('queued', 'running') %}<span class="status-chip">Writing</span> The {{ j.month|month }} review is being written by {{ j.provider }}: <span data-elapsed>0:00</span>.
+    <div id="review-job" class="review-job" data-state="{{ j.state }}" data-since="{{ (j.started_at or j.created_at).isoformat() }}">
+      {# only the state is a live region; the ticking count sits outside it, so it is not read out every second (DS-A11Y-6) #}
+      <p class="mt-0 mb-0" role="status">{% if j.state in ('queued', 'running') %}<span class="status-chip">Writing</span> The {{ j.month|month }} review is being written by {{ j.provider|model }}.
         You can leave this page; the review is stored when the model answers.
       {% elif j.state == 'stored' %}<span class="status-chip ok">Stored</span> The {{ j.month|month }} review ({{ j.sections }} section{{ '' if j.sections == 1 else 's' }}): read it on {{ j.where }}.
-        {% if j.odd_count %}<br><span class="status-chip warn">Check it</span> The model wrote {{ j.sections }} section{{ '' if j.sections == 1 else 's' }}; the instructions ask for {{ j.expected_sections or "5 to 7" }}. Read it before relying on it, or write it again.{% endif %}
-      {% else %}<span class="status-chip bad">Not written</span> The {{ j.month|month }} review failed: {{ j.error }}{% endif %}
+        {% if j.odd_count %}<br><span class="status-chip warn">Check it</span> The model wrote {{ j.sections }} section{{ '' if j.sections == 1 else 's' }}; the instructions ask for {{ j.expected_sections or "5 to 7" }}. Read it before relying on it, or use Write review again.{% endif %}
+      {% else %}<span class="status-chip bad">Not written</span> The {{ j.month|month }} review failed: {{ (j.error or '').rstrip('. ') }}.
+        {% include "_review_retry.html" %}{% endif %}</p>
+      {% if j.state in ('queued', 'running') %}<p class="muted mt-0 mb-0">Waiting for <span data-elapsed>0:00</span></p>{% endif %}
     </div>{% endif %}
   </div>
 </div>
@@ -101,8 +104,10 @@ addEventListener('DOMContentLoaded', () => {
     {{ busy_note(busy, 'rebuild-busy') }}</form>
   {% set replaced = files|selectattr('replaced_at')|list %}<details {% if files|length <= 8 %}open{% endif %}><summary class="muted">Show the {{ files|length }} file{{ '' if files|length == 1 else 's' }}{% if replaced %} ({{ replaced|length }} replaced){% endif %}</summary>
   {# the Delete buttons sit inside this <details>, so their reason sits here too, not only beside Rebuild above (DS-BTN-3) #}{{ busy_note(busy, 'delete-busy', "each month's Delete unlocks") }}
-  <div class="tablewrap" role="region" tabindex="0" aria-label="Loaded months, file by file"><table class="plain" data-list="unbounded"><thead><tr><th scope="col">Month</th><th scope="col">Kind</th><th scope="col">File</th><th scope="col">Rows</th><th scope="col">Uploaded</th><th scope="col">Actions</th></tr></thead><tbody>
-  {% for f in files %}<tr><td class="mono">{{ f.budget_month|month_short }}</td><td>{{ f.kind }}</td><td>{{ f.filename }}</td><td class="mono num">{{ f.row_count|number }}</td><td class="mono">{{ f.uploaded_at|date }}
+  {% if files|length > 8 %}<p class="filterbox"><label for="loaded-filter">Filter the {{ files|length }} files</label><input type="search" id="loaded-filter" data-filter-table="loaded-table" data-filter-one="file" data-filter-many="files" aria-describedby="loaded-filter-count" placeholder="Part of a name, month or kind"></p>
+  <p class="muted" id="loaded-filter-count" aria-live="polite"></p>{% endif %}
+  <div class="tablewrap" role="region" tabindex="0" aria-label="Loaded months, file by file"><table class="plain" id="loaded-table" data-list="unbounded"><thead><tr><th scope="col">Budget month</th><th scope="col">Kind</th><th scope="col">File</th><th scope="col" class="num">Rows</th><th scope="col">Uploaded</th><th scope="col">Actions</th></tr></thead><tbody>
+  {% for f in files %}<tr data-group="{{ f.budget_month }}"><td class="mono">{{ f.budget_month|month_short }}</td><td>{{ f.kind }}</td><td>{{ f.filename }}</td><td class="mono num">{{ f.row_count|number }}</td><td class="mono">{{ f.uploaded_at|date }}
     {%- if f.replaced_at %}<br><span class="muted replaced-note">replaced on {{ f.replaced_at|date }}, {% if f.previous_sha256 == f.sha256 %}identical to the previous file{% else %}different from the previous file ({{ f.previous_sha256[:8] }} → {{ f.sha256[:8] }}){% endif %}</span>{% endif %}</td>
     <td>{% if loop.first or files[loop.index0 - 1].budget_month != f.budget_month %}<form method="post" action="/months/{{ f.budget_month }}/delete" data-confirm="Delete both files for {{ f.budget_month|month }} and rebuild? Upload them again to bring the month back.">{{ csrf_field(request) }}<button class="btn" type="submit"{{ locked(busy, 'delete-busy') }}>Delete {{ f.budget_month|month_short }}</button></form>{% endif %}</td></tr>{% endfor %}
   </tbody></table></div></details>
@@ -118,4 +123,5 @@ addEventListener('DOMContentLoaded', () => {
   </ul>
   {% if import_dir_set %}  <form method="post" action="/import/scan">{{ csrf_field(request) }}<button class="btn" type="submit">Scan import directory now</button> <span class="muted">loads new or changed exports from IMPORT_DIR without a restart</span></form>{% endif %}
 </div>
+{% if files|length > 8 %}<script src="/static/filter-table.js" defer></script>{% endif %}
 {% endblock %}
