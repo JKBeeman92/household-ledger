@@ -48,7 +48,9 @@
       <td><input name="category" list="map-categories" value="{{ t.category if t else (u.category_guess or u.group or '') }}" aria-label="Category for {{ u['item'] }}"{% if inv %} aria-invalid="true" aria-describedby="map-err-{{ loop.index }} map-err"{% endif %}></td>
       <td><select name="flow" aria-label="Flow for {{ u['item'] }}"{% if inv %} aria-invalid="true" aria-describedby="map-err-{{ loop.index }} map-err"{% endif %}>{% for f in findings.flows %}<option {% if f == (t.flow if t else u.flow_guess) %}selected{% endif %}>{{ f }}</option>{% endfor %}</select></td>
     </tr>{% endfor %}</tbody></table></div></details>
-    <p class="mt-3"><button class="btn" type="submit" {% if build.state == 'running' %}disabled title="A rebuild is running"{% endif %}>Add to Item mapping and rebuild</button></p>
+    {% from "_busy.html" import locked, busy_note %}{% set busy = build.state == 'running' %}
+    <p class="mt-3"><button class="btn" type="submit"{{ locked(busy, 'map-busy') }}>Add to Item mapping and rebuild</button></p>
+    {{ busy_note(busy, 'map-busy') }}
   </form>
   {% endif %}
 </div>
