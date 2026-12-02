@@ -85,7 +85,7 @@
       <h2 id="ba">Before and after a life event</h2>
       <p class="finding" data-draw="fd-ba" data-source="before_after"></p>
       <ul class="key row"><li>every figure is a month's average: the budget months before the event against its month and the budget months after</li><li>the Dollars switch applies, so inflation is not read as a change of life</li></ul>
-      <details class="how"><summary>How to read this</summary><p>Before is the budget months before the event; after is the event's own month and the months after it, as many on each side as you choose. Each figure is a month's average over the months loaded on that side, so a side with fewer months still compares fairly, and the line above the table says when a side is short. Savings rate is net kept over income. The categories are living spend less the savings groups: debt payments have their own row above, and what went into the savings groups is counted in the Living spend row but not listed here. A category is new when nothing was spent on it in any loaded month before the event and its first spending falls in the event's month or the two after it, so one that starts much later is not put down to the event. In real dollars the categories are ranked by their change in real dollars. The period filter does not apply here: the event sets the months. On Settings → Life events, an event marked as the new normal also starts the averages the look ahead, the emergency fund and the suggested plan use.</p></details>
+      <details class="how"><summary>How to read this</summary><p>Before is the budget months before the event; after is the event's own month and the months after it, as many on each side as you choose. Each figure is a month's average over the months loaded on that side, so a side with fewer months still compares fairly, and the line above the table says when a side is short. Savings rate is net kept over income. The categories are living spend less the savings envelopes: debt payments have their own row above, and what went into the savings envelopes is counted in the Living spend row but not listed here. A category is new when nothing was spent on it in any loaded month before the event and its first spending falls in the event's month or the two after it, so one that starts much later is not put down to the event. In real dollars the categories are ranked by their change in real dollars. The period filter does not apply here: the event sets the months. On Settings → Life events, an event marked as the new normal also starts the averages the look ahead, the emergency fund and the suggested plan use.</p></details>
       <div data-draw="ba-empty" data-source="before_after events"></div>
       <div id="ba-body">
         <div class="tools ba-tools" data-draw="ba-pick" data-source="before_after">
@@ -2032,7 +2032,7 @@ const gDelta = (name, field, shareField, words, goodUp, goalKey, none, needs) =>
 });
 const needGross = () => ['Needs gross pay recorded', 'Record gross pay'];
 gDelta('g-giving-d', 'giving_vs_floor', 'giving_share', () => 'the ' + (goalPct('giving_floor') || '') + ' floor', true, 'giving_floor', 'No floor set', needGross);
-gDelta('g-joy-d', 'joy_vs_target', 'joy_share', () => 'the ' + (goalPct('joy_target') || '') + ' target', true, 'joy_target', 'No target set', () => gvNum('gross_annual') == null ? needGross() : ['Needs savings groups chosen', 'Choose savings groups', '/settings#rules/roles']);
+gDelta('g-joy-d', 'joy_vs_target', 'joy_share', () => 'the ' + (goalPct('joy_target') || '') + ' target', true, 'joy_target', 'No target set', () => gvNum('gross_annual') == null ? needGross() : ['Needs savings envelopes chosen', 'Choose savings envelopes', '/settings#rules/roles']);
 gDelta('g-house-d', 'housing_vs_cap', 'housing_share', () => 'the ' + (goalPct('housing_cap') || '') + ' cap', false, 'housing_cap', 'No cap set', () => ['Needs paychecks read from the exports', 'Check the employer rules', '/settings#rules/people']);
 gDelta('g-th-d', 'takehome_note', 'takehome_share', '', true, null, '', needGross);
 
@@ -2275,7 +2275,7 @@ const lmGap = (field, up, down, keep) => () => { const g = dash.data('lm_cats');
   const hi = rows.reduce((a, b) => b[field] > a[field] ? b : a), lo = rows.reduce((a, b) => b[field] < a[field] ? b : a), out = [];
   if (hi[field] > 0) out.push(up + ' ' + hi.category + ', ' + sg(hi[field])); if (lo[field] < 0) out.push(down + ' ' + lo.category + ', ' + sg(lo[field])); return out.join('; ') + '.'; };
 finding('lm-var', lmGap('vs_plan', 'Spending furthest over plan:', 'furthest under plan:', (r) => r.flow !== 'income' && !r.set_aside));   // a savings envelope's money left in it is not spending under plan (DS-STATUS-2)
-finding('lm-avg', lmGap('vs_avg', 'Furthest above its average:', 'furthest below it:', (r) => r.flow !== 'income'));
+finding('lm-avg', lmGap('vs_avg', 'Furthest above its average:', 'furthest below it:', (r) => r.flow !== 'income' && !r.set_aside));
 // The charts coloured by a name state what the data says, hidden names included: hiding is display only (DS-CHART-6), as for the
 // net worth finding above. A yearly finding is of the latest year in the period, labelled as the axis labels it, so a
 // partial year says how many months it has ("2026 (6 mo)").

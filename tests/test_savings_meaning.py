@@ -27,7 +27,7 @@ def test_the_definitions_say_what_the_figures_count():
     said = "Living spend includes what is put into savings envelopes, and income counts contract income before its tax is paid."
     assert PAGE.count(said) == 2   # the Last month headline's note and Year by year's How to read
     assert "money moved into the emergency fund itself counts as outgo" in PAGE
-    assert "what went into the savings groups is counted in the Living spend row but not listed here" in PAGE
+    assert "what went into the savings envelopes is counted in the Living spend row but not listed here" in PAGE
     assert "Living spend includes what was put into savings envelopes, and income counts contract income before its tax is paid." in STANDING
 
 
@@ -62,3 +62,10 @@ def test_the_last_month_tab_on_the_sample_household(sample):   # noqa: F811
     assert savings[1].startswith("= $930")   # the suggested plan keeps the plan; it no longer offers a cut to $320
     # auditor-9: Green Hills Savings is the emergency fund and the cart's savings
     assert "The same money is counted in full by the planned purchase A new cart: spending it on one leaves less for the other." in lm["ef"]
+
+
+def test_one_name_and_the_average_caption_skips_envelopes():
+    """ux-critique DS-WORD-3: the dashboard says 'savings envelopes', never 'savings groups', in user-facing copy; and the
+    Against-the-average caption leaves savings envelopes out as the Over-and-under caption does."""
+    assert "Choose savings groups" not in PAGE and "the savings groups are" not in PAGE
+    assert "(r) => r.flow !== 'income' && !r.set_aside)" in PAGE
