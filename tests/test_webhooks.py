@@ -211,6 +211,8 @@ def test_flashes_and_empty_log_say_it_in_words(client, reset_db, stub):
     ("ConnectTimeout: slow", "did not answer within 5 seconds"),
     ("ReadTimeout", "did not answer within 5 seconds"),
     ("ConnectError: [Errno -2] Name or service not known", "could not connect to it"),
+    ("ConnectError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate (_ssl.c:1006)",
+     "Its HTTPS certificate is not trusted by this server."),
     ("redirect not followed", "redirects are not followed"),
     ("receiver answered HTTP 500", "It answered HTTP 500, not a success. Check the receiver's own log."),
     ("ValueError: the URL must start with http:// or https://", "The URL must start with http:// or https://. Save a valid URL."),

@@ -59,6 +59,8 @@ def plain_failure(error: str) -> str:
         return f"{detail[:1].upper()}{detail[1:]}. Save a valid URL."
     if kind in ("ConnectTimeout", "ReadTimeout", "WriteTimeout", "PoolTimeout", "TimeoutException"):
         return f"It did not answer within {TIMEOUT:g} seconds. {REACH}"
+    if kind == "ConnectError" and ("CERTIFICATE_VERIFY_FAILED" in detail or "SSL" in detail):   # TLS fails as a ConnectError
+        return "Its HTTPS certificate is not trusted by this server. Use a certificate this server trusts, or an http:// URL on your own network."
     if kind in ("ConnectError", "ProxyError"):
         return f"The server could not connect to it. {REACH}"
     if error == "redirect not followed":
