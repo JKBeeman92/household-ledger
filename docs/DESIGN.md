@@ -236,8 +236,8 @@ out falls back. Ids: `dashboard check-in close-month reviews settings day night 
   that says *listed below* is not repeated on a page without that list; the flash names where the list is instead.
 - **DS-FLASH-3** A save that stays on the page (a row of a Settings grid) is answered beside what was saved, not only at the
   top of the page: the row is marked *Saved* for a moment, and the grid's own status line, above its table, says what happened
-  and, when the dashboard needs a rebuild to show it, carries **Rebuild now**. Once written, the line stays in view while the
-  grid scrolls.
+  to which row (*Saved “Groceries”.*, *Row deleted: “Groceries”.*) and, only when the dashboard needs a rebuild to show it,
+  says so and carries **Rebuild now**; never beside an error. Once written, the line stays in view while the grid scrolls.
 
 ### Charts
 

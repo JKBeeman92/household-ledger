@@ -110,6 +110,8 @@ def test_settings_confirm_dismiss_restore_and_rebuild(client, sample):
     stamps = {w.lower() for w in re.findall(r'<span class="status-chip[^"]*">([^<]+)</span>', sec)} | {"found", "confirmed", "added"}
     labels = re.findall(r"<button[^>]*>([^<]+)</button>", sec)
     assert labels and not [b for b in labels if set(re.findall(r"[a-z]+", b.lower())) & stamps], labels
+    # the dashboard's help names the actions with the words the Settings controls use (Accept these figures, Change …, Dismiss)
+    assert "Accept, change or dismiss bills on Settings" in client.get("/").text
     r = client.post("/yearly-bills", data={"item": "Smial Insurance", "month": "2", "amount": "1000", "every_years": "1", "funded_by": "Smial Insurance Fund", "source": "confirmed"})
     assert r.status_code == 303 and r.headers["location"] == "/settings?focus=yb-smial-insurance#yearly-bills"   # back to the row (DS-A11Y-5)
     client.post("/yearly-bills/Cart Registration/dismiss")
