@@ -318,6 +318,8 @@ def test_household_form_cleared_field_is_an_error_not_a_silent_keep(client, rese
     assert "Locale needs a code like en-US or de-DE." in cells["locale"] and "Type a household name." in cells["name"]
     assert "aria-invalid" not in cells["currency"] and "aria-invalid" not in cells["title"]
     assert all(" required" in cells[k] for k in cells)   # the browser asks first, the server says why
+    form = page[page.index('action="/settings/household/form"'):]
+    assert form.index("All four fields are required.") < form.index('<div class="formgrid">')   # DS-FORM-1: said once, above the fields
     with db.pool.connection() as conn:
         hh = db.get_setting(conn, "household", {})
     assert hh["locale"] == "en-GB" and hh["name"] == "Bagshot Row"   # nothing changed: the save was refused, not half-applied

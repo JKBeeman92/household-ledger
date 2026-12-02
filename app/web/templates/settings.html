@@ -188,6 +188,7 @@
   <form class="panel" method="post" action="/settings/household/form">{{ csrf_field(request) }}
     <h2>Household</h2>
     {% set hf = hh_form or {} %}{% set hf_err = hf.get('errors') or {} %}
+    <p class="muted">All four fields are required.</p>
     <div class="formgrid">
       {% for k, lab, extra in [("name", "Household name", ' required'), ("title", "Dashboard title", ' required'), ("currency", "Currency", ' required maxlength="3" pattern="[A-Za-z]{3}" title="Three letters, for example USD or EUR"'), ("locale", "Locale", ' required title="Number and date format, for example en-US or de-DE"')] %}
       {# DS-FORM-1: the label and its error share one grid cell, so the error sits under its own field at any width #}
