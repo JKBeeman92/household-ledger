@@ -147,7 +147,7 @@ async def map_confirm(request: Request, batch: str, background: BackgroundTasks,
                     raise src.ProfileError("a new source needs both files, its transactions and its budget, to set up its source profile")
             month = form.get("month") or ""
             month_err = None if re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", month) else src.ProfileError(   # ingest() refuses it too, under no field
-                "choose the budget month these files are for", {"month": "Choose a budget month."})
+                "choose the budget month these files are for", {"month": "Choose a budget month, written like 2026-11."})
             try:
                 src.validate_profile(spec)
             except src.ProfileError as e:   # a bad month and a bad profile are marked at once

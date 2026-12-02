@@ -63,8 +63,8 @@ def test_a_bad_month_is_marked_under_the_month_field_with_any_profile_errors(cli
     batch = upload_pair(client, TXN.read_bytes(), BUD.read_bytes())
     f = form_for(bree_profile(), pending_of(batch), month="2025-13")
     page = client.post(f"/upload/map/{batch}", data=f).text
-    assert '<input id="month" name="month" type="month" required value="2025-13" aria-invalid="true" aria-describedby="month-err">' in page
-    assert '<p class="err" id="month-err">Choose a budget month.</p>' in page
+    assert '<input id="month" name="month" type="month" required pattern="\\d{4}-(0[1-9]|1[0-2])" placeholder="2026-11" value="2025-13" aria-invalid="true" aria-describedby="month-err">' in page
+    assert '<p class="err" id="month-err">Choose a budget month, written like 2026-11.</p>' in page
     assert "Not saved: choose the budget month these files are for." in page and '<a href="#month">Go to the field to fix</a>.' in page
     f = form_for(bree_profile(), pending_of(batch), month=""); f["b_col_spent"] = ""
     page = client.post(f"/upload/map/{batch}", data=f).text
@@ -87,3 +87,23 @@ def test_an_unreadable_file_is_reported_without_a_link_to_a_field_it_has_not(cli
         assert f'id="{href}"' in page, href   # any banner link lands on something drawn
     assert "Go to the field to fix" not in page and "fields are marked" not in page
     assert f'id="kind_{pend[0]["id"]}"' not in page and 'aria-invalid="true"' not in page
+
+
+def test_an_unreadable_file_offers_only_discard_under_its_message(client, reset_db):
+    """A file that cannot be read leaves nothing to save: no month, columns, kinds or Save button, and the one action that works,
+    Discard, sits under the message that names the cause and the remedy (DS-WORD-4, DS-FORM-2)."""
+    reset_db()
+    batch = upload_pair(client, b"Date,Date\n2025-01-02,x\n", TXN.read_bytes(), tname="first.csv", bname="second.csv")
+    pend = pending_of(batch)
+    page = client.get(f"/upload/map/{batch}").text
+    msg = (f'<p class="flash bad" id="unread-{pend[0]["id"]}">Not read: the header row repeats a column name. '
+           "Discard these files, then upload them again with this one fixed.</p>")
+    assert msg in page
+    after = page[page.index(msg) + len(msg):].lstrip()
+    assert after.startswith(f'<form method="post" action="/upload/map/{batch}/discard"'), after[:200]
+    assert page.count(">Discard these files</button>") == 1
+    assert "could not be read, so there is nothing to save yet." in page and "check them, then save" not in page
+    for gone in ('id="map-confirm"', "Save profile and rebuild", 'id="month"', 'id="profile_name"', "Transactions columns", "Budget columns",
+                 'type="radio"', f'action="/upload/map/{batch}">'):
+        assert gone not in page, gone
+    assert 'aria-label="First rows of second.csv"' in page   # the readable file is still shown
