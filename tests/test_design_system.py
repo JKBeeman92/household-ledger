@@ -102,6 +102,45 @@ def test_every_page_has_a_main_landmark_and_a_skip_link_first(client):
     assert "Switch to day mode" in page and "Switch between day and night" not in page   # DS-NAV-3
 
 
+def test_the_skip_link_is_a_phone_sized_target():
+    """The 1.0.0 UX re-check (207-57, 255-95): with the keyboard on it the skip link measured 43.19 px tall at 390 px (DS-LAYOUT-2)."""
+    css = (WEB / "static" / "app.css").read_text(encoding="utf-8")
+    rule = re.search(r"^\.skip \{([^}]*)\}", css, re.M).group(1)
+    assert "min-height: 44px" in rule and "box-sizing: border-box" in rule and "display: inline-flex" in rule
+
+
+def test_the_phone_header_is_two_rows_and_every_admin_button_keeps_its_name(client):
+    """207-56: on a phone the admin buttons show their glyph alone and share the wordmark's row, and the household's name is left out
+    (DS-NAV-2), which DS-BRAND-1 allows because the dashboard's eyebrow names the household. The label stays in the button, hidden
+    only to the eye, so it is still the control's name (DS-GLYPH-2)."""
+    css = (WEB / "static" / "app.css").read_text(encoding="utf-8")
+    phone = next(b for b in re.findall(r"@media \(max-width: 600px\) \{\n(.*?)\n\}", css, re.S) if ".topbar" in b)
+    lbl = re.search(r"\.topbar \.admin \.btn \.lbl \{([^}]*)\}", phone).group(1)
+    assert "position: absolute" in lbl and "clip: rect(0 0 0 0)" in lbl and "display: none" not in lbl   # hidden to the eye, not to a screen reader
+    assert re.search(r"\.topbar \.household \{ display: none; \}", phone)
+    assert re.search(r"\.topbar \{ margin-bottom: var\(--space-4\); \}", phone) and re.search(r"\.shell \{ padding-top: var\(--space-2\); \}", phone)
+    page = client.get("/").text
+    admin = page[page.index('class="admin"'):page.index('aria-label="Pages"')]
+    for label in ("Settings", "Day", "Night"):
+        assert f'<span class="lbl">{label}</span>' in admin
+    assert admin.count("<svg") == admin.count('class="lbl"')   # every glyph has its label beside it
+    design = (ROOT / "docs" / "DESIGN.md").read_text(encoding="utf-8")
+    brand = re.search(r"- \*\*DS-BRAND-1\*\* (.*?)\n- \*\*", design, re.S).group(1)
+    assert "On a phone" in brand and "DS-NAV-2" in brand   # the rule that asks for the name allows the phone header to leave it out
+    assert re.search(r'<p class="eyebrow">[^<]*\{\{ household\.name\b', (WEB / "templates" / "dashboard.html").read_text(encoding="utf-8"))
+
+
+def test_the_footer_does_not_repeat_the_header(client, reset_db):
+    """207-55: the shell footer carries the kit's footer words only, not the household's name, the app's name or the provenance the
+    dashboard's own footnote gives; the dashboard shows its footnote and not the shell's (DS-NAV-7)."""
+    footer = json.loads((WEB / "static" / "brand" / "words.json").read_text(encoding="utf-8"))["footer"]
+    for path in ("/settings", "/upload", "/reviews"):   # /checkin goes to the dashboard on an empty install
+        page = client.get(path).text
+        assert re.findall(r'<p class="foot">(.*?)</p>', page) == [footer], path
+    dash = client.get("/").text
+    assert dash.count('class="foot"') == 1 and footer not in dash and "built from your budget tool's exports" not in dash
+
+
 def test_dashboard_charts_draw_fixes_courses_and_waypoints():
     """DS-CHART-1, 2, 3 (#191): line charts are fixes on a track (HL.fixes), goals are waypoints in --accent-2 (HL.waypoint); no chart
     draws a filled area or a dashed reference line of its own any more."""
