@@ -114,7 +114,7 @@ def test_settings_zip_and_cli(client, sample, reset_db, tmp_path, capsys):
     from app import admin
     from app.settings_export import write_dir
     assert admin.main(["tax", "paid", "2026-06", "--amount", "1200"]) == 0
-    assert admin.main(["tax", "paid", "June", "--amount", "1"]) == 2
+    assert admin.main(["tax", "paid", "June", "--amount", "1"]) == 1
     with _db() as conn:
         write_dir(conn, tmp_path)
     assert '"amount": 1200.0' in (tmp_path / "tax_payments.json").read_text()

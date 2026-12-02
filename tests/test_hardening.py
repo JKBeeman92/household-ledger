@@ -36,7 +36,8 @@ def test_workflow_permissions_are_scoped_per_job():
         assert jobs[name]["permissions"] == {"contents": "read"}
     assert jobs["release"]["permissions"] == {"contents": "write", "pull-requests": "write"}
     assert jobs["image"]["permissions"] == {"contents": "read", "packages": "write"}
-    assert jobs["image-check"]["if"] == "github.event_name == 'pull_request'"
+    # pull requests only; an edit to the title or description reruns the tests (#166) but changes no file, so no image is built for it
+    assert jobs["image-check"]["if"] == "github.event_name == 'pull_request' && github.event.action != 'edited'"
     assert "pull_request" not in jobs["image"]["if"]
 
 

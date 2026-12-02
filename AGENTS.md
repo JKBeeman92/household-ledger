@@ -53,7 +53,8 @@ A change that adds a dataset, or a reference or raw table, is done only when its
 *not, because …*. The data leaves the app through each of these places; the list is how none of them gets forgotten.
 
 1. **Dataset**: emitted by `pipeline/make_datasets.py`, so the page reads it through `dash.data()`, never a route of its own.
-   From 1.0.0 it is also in the dataset-schema snapshot test.
+   From 1.0.0 it is also in the dataset-schema snapshot test: regenerate `tests/fixtures/interface.json` with `UPDATE_INTERFACE=1`
+   and name the dataset in `docs/INTERFACE.md` (`tests/test_interface.py`). A removed or renamed field is a breaking change.
 2. **Review**: in `build_context` (`app/review.py`), or a stated reason why not (e.g. balances are sent, account names are not).
 3. **MCP**: in the `DATASETS` allow-list (`app/mcp_endpoint.py`) with `tests/test_mcp.py` updated, or a stated reason why not.
 4. **Exports**: a dataset is in `datasets.zip`, a raw table in `sources.zip` (`app/routes/export.py`); a reference table is in
