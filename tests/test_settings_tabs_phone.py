@@ -58,6 +58,15 @@ def test_a_tab_count_is_read_apart_from_the_tab_name(client, reset_db):
 def test_not_saved_is_the_tab_description_not_its_name():
     assert "s.textContent = ' · not saved'; s.setAttribute('aria-hidden', 'true'); tab.append(s);" in PAGE
     assert "d.id = tab.id + '-unsaved'; d.className = 'sr'; d.textContent = 'Changes not saved';" in PAGE
-    assert "f.closest('[role=tabpanel]').append(d); tab.setAttribute('aria-describedby', d.id);" in PAGE
+    assert "panel.append(d); tab.setAttribute('aria-describedby', d.id); };" in PAGE
     # the status line still takes the tab's own words, before the hidden comma and the count
     assert "const name = tab.firstChild.textContent.trim();" in PAGE
+
+
+def test_chart_appearance_tab_is_marked_while_a_sub_tab_is_not_saved():
+    """Another top-level tab hides the sub-tab strip, so the top-level Chart appearance tab carries the same mark
+    (the 1.0.0 UX re-check of this PR, low FLOW finding settings-unsaved-marker). Saving reloads the page, which clears both."""
+    assert "const top = document.getElementById('st-appearance');" in PAGE
+    assert "flag(tab, f.closest('[role=tabpanel]')); flag(top, top && document.getElementById(top.getAttribute('aria-controls')));" in PAGE
+    # marked once however many sub-tabs are dirty: a tab already described is left alone
+    assert "if (!tab || tab.hasAttribute('aria-describedby')) return;" in PAGE

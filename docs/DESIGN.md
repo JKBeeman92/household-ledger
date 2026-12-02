@@ -189,7 +189,8 @@ out falls back. Ids: `dashboard check-in close-month reviews settings day night 
   dashboard's, on where its figures come from) leaves it out and ends its footnote with that link instead.
 - **DS-NAV-8** On a phone a strip of tabs is one row that scrolls sideways; it never wraps into rows that push the panel below
   the fold. The selected tab is scrolled into view, and a tab's name is its words alone: a count is read after a comma, and a
-  state such as *not saved* is its description, not part of its name (DS-A11Y-2).
+  state such as *not saved* is its description, not part of its name (DS-A11Y-2). A tab whose sub-tab holds an edit not
+  saved carries the same mark, so leaving for another tab never hides it.
 
 ### Controls
 

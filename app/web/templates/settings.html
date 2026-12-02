@@ -327,14 +327,18 @@
   // page with any (another tab's Save included) asks first, so an edit is never lost without a word. A form the server refused
   // comes back holding the typed values (data-unsaved): those are not saved either, so it starts marked.
   const dirty = new Set(); let saving = null;
+  // a tab with an edit not saved shows " · not saved"; the top-level Chart appearance tab does too, so another top-level tab does
+  // not hide it. The tab's name stays its own words (DS-A11Y-2): "changes not saved" is its description, from a hidden line in its panel
+  const top = document.getElementById('st-appearance');
+  const flag = (tab, panel) => { if (!tab || tab.hasAttribute('aria-describedby')) return;
+    const s = document.createElement('span'); s.className = 'unsaved'; s.textContent = ' · not saved'; s.setAttribute('aria-hidden', 'true'); tab.append(s);
+    const d = document.createElement('span'); d.id = tab.id + '-unsaved'; d.className = 'sr'; d.textContent = 'Changes not saved';
+    panel.append(d); tab.setAttribute('aria-describedby', d.id); };
   document.querySelectorAll('form[action="/settings/appearance/save"]').forEach((f) => {
     const tab = document.getElementById('st-' + f.closest('[role=tabpanel]').id.slice(3));
     const mark = (e) => { if ((e && e.target.dataset.filterTable) || dirty.has(f)) return; dirty.add(f);
       const name = tab.firstChild.textContent.trim();   // the tab's own words, before its count
-      const s = document.createElement('span'); s.className = 'unsaved'; s.textContent = ' · not saved'; s.setAttribute('aria-hidden', 'true'); tab.append(s);
-      // the tab's name stays its own words (DS-A11Y-2); "changes not saved" is its description, from a hidden line in its panel
-      const d = document.createElement('span'); d.id = tab.id + '-unsaved'; d.className = 'sr'; d.textContent = 'Changes not saved';
-      f.closest('[role=tabpanel]').append(d); tab.setAttribute('aria-describedby', d.id);
+      flag(tab, f.closest('[role=tabpanel]')); flag(top, top && document.getElementById(top.getAttribute('aria-controls')));
       const say = document.getElementById('rowstatus'); if (say) { say.className = 'rowstatus'; say.textContent = `${name}: changes not saved yet.`; } };
     if (f.hasAttribute('data-unsaved')) mark();
     f.addEventListener('input', mark); f.addEventListener('change', mark);
