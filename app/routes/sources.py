@@ -298,10 +298,13 @@ def profile_export(pid: int, user=Depends(auth.require_editor)):
                     headers={"Content-Disposition": f'attachment; filename="{fname}.profile.json"'})
 
 
-def _back_to(conn, form: str) -> str:
-    """Where a refused save returns (DS-FLASH-1): the profile that was being edited, found by its name, else the import form."""
+def _refused(request: Request, conn, form: str, body: str, error: str) -> RedirectResponse:
+    """Keep a refused save's body and error under its form (DS-FORM-1) and return there (DS-FLASH-1): the profile that was being
+    edited, found by its name, else the import form. A profile deleted since the page was loaded has no form left, so its body and
+    error go to the import form, where they can still be read and saved."""
     row = None if form == "import" else conn.execute("SELECT id FROM source_profiles WHERE name=%s", (form,)).fetchone()
-    return f"/settings/sources#src-p{row['id']}" if row else "/settings/sources#src-import"
+    request.session["src_form"] = {"form": form if row else "import", "body": body, "error": error}
+    return RedirectResponse(f"/settings/sources#src-p{row['id']}" if row else "/settings/sources#src-import", status_code=303)
 
 
 @router.post("/settings/sources")
@@ -311,9 +314,8 @@ def profile_save(request: Request, background: BackgroundTasks, body: str = Form
         spec = json.loads(body)
     except json.JSONDecodeError as e:
         flash(request, "Not saved: the profile is not valid JSON.", "bad")
-        request.session["src_form"] = {"form": form, "body": body, "error": f"Not valid JSON: {e}."}   # kept, with the error under it (DS-FORM-1)
         with db.pool.connection() as conn:
-            return RedirectResponse(_back_to(conn, form), status_code=303)
+            return _refused(request, conn, form, body, f"Not valid JSON: {e}.")
     with db.pool.connection() as conn:
         try:
             src.validate_profile(spec)
@@ -324,8 +326,7 @@ def profile_save(request: Request, background: BackgroundTasks, body: str = Form
         except (src.ProfileError, ValueError) as e:
             conn.rollback()
             flash(request, "Not saved: see the profile marked below.", "bad")
-            request.session["src_form"] = {"form": form, "body": body, "error": f"{str(e)[:1].upper()}{str(e)[1:]}."}
-            return RedirectResponse(_back_to(conn, form), status_code=303)
+            return _refused(request, conn, form, body, f"{str(e)[:1].upper()}{str(e)[1:]}.")
         running = build_running(conn)
     if n and not running:
         background.add_task(run_background)

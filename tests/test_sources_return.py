@@ -82,7 +82,16 @@ def test_a_refused_import_returns_to_the_import_form(client, reset_db):
     form = page[page.index('id="src-import"'):]
     assert '<p class="err" id="src-import-err" role="alert" tabindex="-1">Not valid JSON' in form and "e.focus()" in form
     assert _post(client, "import", json.dumps({"name": "Half"})) == f"{PAGE}#src-import"
-    assert _post(client, "No such profile", "{not json") == f"{PAGE}#src-import"   # a form name that matches nothing falls back
+    # a profile deleted since the page was loaded: its form name matches nothing, so the body and error go to the import form
+    assert _post(client, "No such profile", "{not json, kept") == f"{PAGE}#src-import"
+    page = client.get(PAGE).text
+    form = page[page.index('id="src-import"'):]
+    assert '<p class="err" id="src-import-err" role="alert" tabindex="-1">Not valid JSON' in form and "{not json, kept</textarea>" in form
+    gone = _profile("No such profile"); gone["transactions"]["date_format"] = "nonsense"   # refused by validation, not by the parser
+    assert _post(client, "No such profile", json.dumps(gone)) == f"{PAGE}#src-import"
+    page = client.get(PAGE).text
+    form = page[page.index('id="src-import"'):]
+    assert 'id="src-import-err"' in form and "nonsense" in form
 
 
 def test_a_refused_delete_returns_to_the_profile_and_a_delete_to_the_top(client, reset_db):
