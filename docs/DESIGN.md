@@ -193,7 +193,8 @@ out falls back. Ids: `dashboard check-in close-month reviews settings day night 
   never shares its word with a status: the stamp says *Done*, the button says *Finish the check-in*.
 - **DS-BTN-3** A control that is locked says why beside it, in visible words that also say when it unlocks (*A rebuild is
   running; this unlocks when it finishes.*), and points at them with `aria-describedby`. A `title` alone is not a reason: touch
-  never shows it. Several locked controls in one panel may share one line.
+  never shows it. Several locked controls in one panel may share one line, if that line is in view beside them: controls inside a
+  `<details>` get their own line inside it, since a closed `<details>` hides them from a line outside it.
 - **DS-FORM-1** A field has a visible label above it, a shoal ground and a strong border. An error sits under its field in
   words, and the field is marked `aria-invalid`.
 - **DS-FOCUS-1** Keyboard focus is a 2 px `--focus` ring, 2 px off the control, on every control without exception: buttons,

@@ -49,6 +49,10 @@ def test_every_control_locked_by_a_rebuild_says_why_beside_it(loaded, other_sess
     assert any(k.startswith("Delete ") for k in locked), locked
     assert all(v and v.startswith(NOTE) and v.endswith("when it finishes.") for v in locked.values()), locked
     assert 'title="A rebuild is running"' not in page   # a title is not read on touch: the visible note replaces it
+    # the Delete buttons sit in a <details> that is closed past 8 files, so their note is inside it, above the table
+    loaded_months = re.search(r'<details[^>]*><summary class="muted">Show the \d+ files?.*?</summary>(.*?)</details>', page, re.S).group(1)
+    assert re.match(r'\s*(\{#.*?#\})?\s*<p class="muted busy-note" id="delete-busy">', loaded_months), loaded_months[:300]
+    assert all('aria-describedby="delete-busy"' in b for b in re.findall(r"<button[^>]*>Delete [^<]+</button>", page))
 
 
 def test_nothing_is_locked_and_no_note_shows_when_no_rebuild_runs(loaded):
@@ -85,6 +89,8 @@ def test_each_uploaded_file_carries_a_stamp(client, reset_db):
     css =(ROOT / "app" / "web" / "static" / "app.css").read_text(encoding="utf-8")
     rule = re.search(r"\.upload-results li \{([^}]*)\}", css).group(1)
     assert "border-left" not in rule and ".upload-results li.bad" not in css   # the stamp carries the verdict, not a coloured edge
+    ul = re.search(r"\.upload-results \{([^}]*)\}", css).group(1)
+    assert "padding-left: 0" in ul   # no bullets, so no leftover bullet indent before the stamp
 
 
 def test_the_eyebrow_names_the_latest_budget_month_not_the_heading(loaded):
