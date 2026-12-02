@@ -1,4 +1,4 @@
-"""Settings tab strips on a phone, and what a tab is called (DS-NAV-6, DS-A11Y-2; the 1.0.0 UX re-check, 255-91 and 255-93).
+"""Settings tab strips on a phone, and what a tab is called (DS-NAV-8, DS-A11Y-2; the 1.0.0 UX re-check, 255-91 and 255-93).
 
 At 390 px the strips used to wrap into rows (the main strip into four, Pipeline rules into two), so a #rules/roles link opened with
 the Roles heading below the fold. They now stay one row and scroll sideways, and the page script scrolls the selected tab into view.
@@ -30,7 +30,7 @@ def test_a_tab_strip_is_one_row_that_scrolls_sideways_on_a_phone():
     assert "flex: none" in tab and "white-space: nowrap" in tab
     # wider than a phone the strips still wrap, as before
     assert ".subtabs { display: flex; flex-wrap: wrap;" in CSS
-    assert "DS-NAV-6" in (ROOT / "docs" / "DESIGN.md").read_text(encoding="utf-8")
+    assert "DS-NAV-8" in (ROOT / "docs" / "DESIGN.md").read_text(encoding="utf-8")
 
 
 def test_the_selected_tab_is_scrolled_into_view():

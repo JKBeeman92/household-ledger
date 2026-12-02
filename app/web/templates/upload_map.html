@@ -14,34 +14,44 @@
     {% for h in headers %}<option value="{{ h }}" {% if h == cur %}selected{% endif %}>{{ h }}</option>{% endfor %}
   </select>{{ errline(prefix ~ 'col_' ~ field) }}
 {% endmacro %}
+{% macro discard() %}<form method="post" action="/upload/map/{{ batch }}/discard" data-confirm="Discard these {{ plan.files|length }} file{{ '' if plan.files|length == 1 else 's' }}? Nothing has been stored; upload them again to bring them back.">{{ csrf_field(request) }}<button class="btn" type="submit">Discard these files</button></form>{% endmacro %}
+{% set unreadable = plan.files|selectattr('error')|list %}
 <p class="eyebrow">Close a month</p>
 <h1 class="page-title">Set up a source profile</h1>
-<p class="muted measure">These files are not in a format the ledger reads as it is (the internal format, or EveryDollar's exports), so tell it once how to read them: a <strong>source profile</strong>, kept on <a href="/settings/sources">Sources</a> (linked from Settings). The guesses below come from the
-column names{% if plan.profile_id %} and the saved profile <strong>{{ spec.name }}</strong>, which recognises these headers{% endif %}. Nothing is stored
-until you confirm. The files are kept exactly as uploaded, so a profile corrected later is re-applied without uploading again.</p>
+{% if unreadable %}<p class="muted measure">{{ 'A file' if unreadable|length == 1 else 'Some files' }} below could not be read, so there is nothing to save yet.</p>
+{% else %}<p class="muted measure">Tell the ledger once how to read these files. The guesses below come from {% if plan.profile_id %}the saved profile
+<strong>{{ spec.name }}</strong>, which recognises these headers{% else %}the column names{% endif %}; check them, then save. Nothing is stored until you do.</p>{% endif %}
+<details class="keyhelp measure" id="map-why"><summary>Why this page</summary>
+<p class="muted">These files are not in a format the ledger reads as it is (the internal format, or EveryDollar's exports). What you set here is
+their <strong>source profile</strong>, kept on <a href="/settings/sources">Sources</a> (linked from Settings) and reused for next month's files
+with the same columns. The files are kept exactly as uploaded, so a profile corrected later is re-applied without uploading again.</p></details>
 {% if error %}<p class="flash bad" role="alert" id="map-error" tabindex="-1" autofocus>Not saved: {{ error|trim|trim(".") }}.{% if first_bad %} <a href="#{{ first_bad }}">Go to the field to fix</a>{% if bad|length > 1 %} ({{ bad|length }} fields are marked){% endif %}.{% endif %}</p>{% endif %}
 
-<form method="post" action="/upload/map/{{ batch }}">{{ csrf_field(request) }}
+{% if not unreadable %}<form method="post" action="/upload/map/{{ batch }}">{{ csrf_field(request) }}{% endif %}
 {% for f in plan.files %}
 <section class="panel mt-4">
   <h2><span class="mono">{{ f.filename }}</span></h2>
-  {% if f.error %}<p class="flash bad">{{ f.error }}</p>{% else %}
-  <p class="muted">{{ f.rows }} rows. The first {{ f.sample|length }}:</p>
+  {% if f.error %}<p class="flash bad" id="unread-{{ f.id }}">Not read: {{ f.error }}. Discard these files, then upload them again with this one fixed.</p>
+  {% if f.id == (unreadable|first).id %}{{ discard() }}{% endif %}{% else %}
+  <p class="muted">{{ f.rows|number }} row{{ '' if f.rows == 1 else 's' }}{% if f.rows > f.sample|length %}. The first {{ f.sample|length|number }}{% endif %}:</p>
   <div class="tablewrap" role="region" tabindex="0" aria-label="First rows of {{ f.filename }}"><table class="plain"><thead><tr>{% for h in f.header %}<th scope="col">{{ h }}</th>{% endfor %}</tr></thead>
     <tbody>{% for r in f.sample %}<tr>{% for h in f.header %}<td>{{ r[h] }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
-  <fieldset class="bare-fieldset"><legend class="strong">This file is the</legend>
-    {% set k = form.get('kind_' ~ f.id) if form is defined and form else f.kind %}
-    <label class="check"><input type="radio" name="kind_{{ f.id }}" value="transactions" {% if k == 'transactions' %}checked{% endif %}> transactions file</label>
-    <label class="check ml-4"><input type="radio" name="kind_{{ f.id }}" value="budget_items" {% if k == 'budget_items' %}checked{% endif %}> budget file (planned and spent per line)</label>
+  {% if not unreadable %}{% set kid = 'kind_' ~ f.id %}{% set kbad = ' aria-invalid="true"'|safe if kid in bad else '' %}
+  <fieldset class="bare-fieldset"{% if kid in bad %} aria-describedby="{{ kid }}-err"{% endif %}><legend class="strong">This file is the</legend>
+    {% set k = form.get(kid) if form is defined and form else f.kind %}
+    <label class="check"><input type="radio" id="{{ kid }}" name="{{ kid }}" value="transactions" {% if k == 'transactions' %}checked{% endif %}{{ kbad }}> transactions file</label>
+    <label class="check ml-4"><input type="radio" name="{{ kid }}" value="budget_items" {% if k == 'budget_items' %}checked{% endif %}{{ kbad }}> budget file (planned and spent per line)</label>
+    {{ errline(kid) }}
   </fieldset>
-  {% endif %}
+  {% endif %}{% endif %}
 </section>
 {% endfor %}
+{% if not unreadable %}{# a file that cannot be read leaves nothing to save: no month, columns or Save button (DS-FORM-2) #}
 
 <section class="panel mt-4">
   <h2>Month and source</h2>
   <div class="row">
-    <div><label for="month">Budget month</label><input id="month" name="month" type="month" required value="{{ v('month', plan.month) }}">
+    <div><label for="month">Budget month</label><input id="month" name="month" type="month" required pattern="\d{4}-(0[1-9]|1[0-2])" placeholder="2026-11" value="{{ v('month', plan.month) }}"{{ inv('month') }}>{{ errline('month') }}
       <p class="muted">Guessed from the transaction dates. Re-uploading a month replaces it.</p></div>
     <div><label for="profile_name">Source name</label><input id="profile_name" type="text" name="profile_name" required value="{{ v('profile_name', spec.name) }}" placeholder="e.g. Bree Bank"{{ inv('profile_name') }}>{{ errline('profile_name') }}
       <p class="muted">The source profile is saved under this name and reused for next month's files with the same columns.</p></div>
@@ -86,7 +96,7 @@ until you confirm. The files are kept exactly as uploaded, so a profile correcte
 </section>
 {% endif %}
 
-<p class="mt-4"><button class="btn primary" type="submit" id="map-confirm">Save the source profile, store and rebuild</button></p>
+<p class="mt-4"><button class="btn primary" type="submit" id="map-confirm">Save profile and rebuild</button></p>
 </form>
-<form method="post" action="/upload/map/{{ batch }}/discard" data-confirm="Discard these {{ plan.files|length }} file{{ '' if plan.files|length == 1 else 's' }}? Nothing has been stored; upload them again to bring them back.">{{ csrf_field(request) }}<button class="btn" type="submit">Discard these files</button></form>
+{{ discard() }}{% endif %}
 {% endblock %}

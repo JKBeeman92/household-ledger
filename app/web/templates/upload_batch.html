@@ -27,7 +27,7 @@
   <p class="muted measure">Each file was matched to a saved source profile by its column names, which also say whether it is the transactions file or the budget file.
   A month comes from the file name when the profile has a pattern for it, or else from the most common month of the transaction dates; a budget file with no month in its name is paired with the transactions file whose sums give its spent figures.
   A file named like an export (EveryDollar's names, or the internal format) is read by its name, and wins its month over another tool's file.</p></details>
-  {% if plan|length > 8 %}<p class="filterbox"><label for="batch-filter">Filter the {{ plan|length }} files</label><input type="search" id="batch-filter" data-filter-table="batch-table" aria-describedby="batch-filter-count" placeholder="Part of a name, month or reason"></p>
+  {% if plan|length > 8 %}<p class="filterbox"><label for="batch-filter">Filter the {{ plan|length }} files</label><input type="search" id="batch-filter" data-filter-table="batch-table" data-filter-one="file" data-filter-many="files" aria-describedby="batch-filter-count" placeholder="Part of a name, month or reason"></p>
   <p class="muted" id="batch-filter-count" aria-live="polite"></p>{% endif %}
   <div class="tablewrap" role="region" tabindex="0" aria-label="What would be stored, file by file"><table class="plain" id="batch-table" data-list="unbounded">
     <thead><tr><th scope="col">Result</th><th scope="col">File</th><th scope="col">Profile</th><th scope="col">Kind</th><th scope="col">Budget month</th><th scope="col">How it was found, or why not</th></tr></thead>
@@ -41,13 +41,5 @@
     </tr>{% endfor %}</tbody>
   </table></div>
 </section>
-<script nonce="{{ csp_nonce(request) }}">
-  // the filter box: hides rows that do not contain the text (as on Settings)
-  document.querySelectorAll('[data-filter-table]').forEach((inp) => { const tb = document.getElementById(inp.dataset.filterTable).tBodies[0];
-    const say = document.getElementById(inp.getAttribute('aria-describedby'));
-    inp.addEventListener('input', () => { const q = inp.value.toLowerCase(); let shown = 0;
-      for (const tr of tb.rows) { tr.hidden = !!q && !tr.textContent.toLowerCase().includes(q); shown += tr.hidden ? 0 : 1; }
-      // what the filter left, said aloud and shown: a filter that matches nothing must not look like an empty batch
-      if (say) say.textContent = !q ? '' : shown ? `Showing ${shown} of ${tb.rows.length} files.` : `No file matches “${inp.value}”.`; }); });
-</script>
+{% if plan|length > 8 %}<script src="/static/filter-table.js" defer></script>{% endif %}
 {% endblock %}

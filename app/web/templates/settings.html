@@ -5,7 +5,7 @@
 <p class="eyebrow">Configuration</p>
 <h1 class="page-title">Settings</h1>
 <p class="muted measure">Everything the pipeline decides from is here, as data. Edit and save; the dashboard keeps its figures until a rebuild, and a banner with <strong>Rebuild now</strong> appears until one has run. Each editor validates its format before saving.</p>
-<p class="linkrow muted">Elsewhere: <a href="/reviews/provider">Review provider</a> <a href="/settings/tokens">API tokens</a> <a href="/settings/sources">Sources</a> <a href="/webhooks">Webhooks</a></p>
+<p class="linkrow muted">Elsewhere: <a href="/reviews/provider">Review provider</a> <a href="/settings/tokens">API tokens</a> <a href="/settings/sources">Sources</a> <a href="/webhooks">Webhooks</a>{% if feedback_repo() %} <a href="/suggest">Suggest a feature</a>{% endif %}</p>
 {% if brand_problems %}<details class="keyhelp edge warn edge-note measure" id="brand-problems"><summary>Your theme fails {{ brand_problems|length }} contrast check{{ '' if brand_problems|length == 1 else 's' }}</summary>
   <p class="muted">The <code>theme.css</code> in <code>BRAND_DIR</code> leaves some text or marks too faint to read, or lacks a token the app draws with. Override those tokens per mode in the kit's own <code>theme.css</code> (docs/BRANDING.md, "Building a kit from an existing design system"). The same lines are in the container log.</p>
   <ul>{% for p in brand_problems %}<li class="mono">{{ p }}</li>{% endfor %}</ul></details>{% endif %}
@@ -293,7 +293,7 @@
     for (const o of tabsOf(list)) { const on = o === t; o.setAttribute('aria-selected', String(on)); o.tabIndex = on ? 0 : -1; document.getElementById(o.getAttribute('aria-controls')).hidden = !on; }
     if (focus) t.focus();
   };
-  // on a phone a strip scrolls sideways (DS-NAV-6): the selected tab is brought into view, in its strip and on the page
+  // on a phone a strip scrolls sideways (DS-NAV-8): the selected tab is brought into view, in its strip and on the page
   const reveal = (t) => t.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   const revealLinked = () => { if (location.hash) for (const l of lists) { const t = l.querySelector(':scope > [aria-selected="true"]'); if (t && t.offsetParent) reveal(t); } };
   const hashOf = () => { const main = tabsOf(lists[0]).find((t) => t.getAttribute('aria-selected') === 'true'); const key = main.id.slice(3);

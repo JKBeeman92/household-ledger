@@ -274,6 +274,31 @@ def test_a_failed_add_keeps_what_was_typed_and_says_why_at_the_field(client, loa
     page = client.get(f"/checkin/{m}").text
     nxt = page[page.find('id="step-next"'):]
     assert 'value="Elevenses under twenty"' in nxt and 'value="20"' in nxt
-    assert 'id="dec-what" name="what" aria-invalid="true" aria-describedby="dec-err"' in nxt and 'id="dec-err" role="alert">There is no budget item No Such Item.' in nxt
+    assert 'id="dec-what" name="what" aria-invalid="true" aria-describedby="dec-err-what"' in nxt
+    what = nxt[nxt.find('<label for="dec-what">'):nxt.find('<label for="dec-amount">')]   # under its own field, not the row
+    assert '<p class="err" id="dec-err-what" role="alert">There is no budget item No Such Item.</p></div>' in what
+    assert nxt.count('class="err"') == 1 and 'aria-describedby="dec-err-amount"' not in nxt
     assert 'Not added' not in page   # under the field, not a flash
     assert 'aria-invalid' not in client.get(f"/checkin/{m}").text[page.find('id="step-next"'):]   # shown once
+
+
+def test_each_field_has_its_label_above_and_its_own_error_line(client, loaded):
+    """Re-check 207-42 (DS-FORM-1): kind, about, amount and until each sit in a .field with the label above, and an error from
+    decisions.add carries its field (DecisionError), so it shows under that field alone; the route no longer reads the words."""
+    from app.routes import decisions as route
+    assert not hasattr(route, "_field_of")
+    m = "2025-04"
+    nxt = client.get(f"/checkin/{m}").text
+    nxt = nxt[nxt.find('id="step-next"'):]
+    for f, label in (("text", "What you decided"), ("kind", "Kind"), ("what", "About"), ("amount", "Amount"), ("until", "In force until")):
+        assert f'<div class="field"><label for="dec-{f}">{label}</label><br>' in nxt, f
+    assert '<p class="tools"><label for="dec-kind">' not in nxt
+    r = client.post(f"/checkin/{m}/decisions", data={"from": "form", "text": "Elevenses under twenty", "kind": "spend_cap", "what": "item:Groceries", "amount": "lots"})
+    assert r.headers["location"] == f"/checkin/{m}#step-next/dec-amount"
+    nxt = client.get(f"/checkin/{m}").text
+    nxt = nxt[nxt.find('id="step-next"'):]
+    assert 'value="lots" aria-invalid="true" aria-describedby="dec-err-amount"' in nxt
+    assert '<p class="err" id="dec-err-amount" role="alert">The amount is a number of dollars.</p></div>' in nxt and nxt.count('class="err"') == 1
+    r = client.post(f"/checkin/{m}/decisions", data={"from": "form", "text": "  ", "kind": "other"})
+    assert r.headers["location"] == f"/checkin/{m}#step-next/dec-text"
+    assert '<p class="err" id="dec-err-text" role="alert">Say what you decided, in a few words.</p></div>' in client.get(f"/checkin/{m}").text
