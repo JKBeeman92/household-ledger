@@ -220,6 +220,9 @@ out falls back. Ids: `dashboard check-in close-month reviews settings day night 
 
 - **DS-TILE-1** A headline figure is a label, the figure in the display face, and one line saying what it is compared with.
 - **DS-TABLE-1** A table has a strong rule under its head and light rules between rows; numbers right, words left.
+- **DS-TABLE-2** A short table (four columns or fewer) fits at 390 px without scrolling: its name column and heads wrap, and a
+  row's notes (*new this quarter*, a stamp) sit on a second line under the name, never under a figure, so the column the table
+  is for is in view at first sight.
 - **DS-STATUS-1** A status is a stamp (`.status-chip`): a word in spaced capitals inside a double rule, in the verdict's colour.
   The word is fixed (DS-WORD-1): on the dashboard a gauge or a month against its plan says *On track*, *Needs a look* or
   *No goal set*, and the amount beside it (*$630 short*, *over the cap*) is plain text, not a second pill. A list does not stamp

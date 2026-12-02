@@ -136,6 +136,9 @@ table.edit [aria-invalid=true] { border-color: var(--danger); }
   #dash-root.hl #ba-card .tbl th, #dash-root.hl #ba-card .tbl td { padding-inline: var(--space-1); }
   #dash-root.hl #ba-card .tbl tbody th, #dash-root.hl #ba-card .tbl tbody td:first-child { white-space: normal; overflow-wrap: anywhere; }
   #dash-root.hl #ba-card .ba-pct { display: block; }
+  /* What moved (DS-TABLE-2): four columns fit at 390 px; the name and the heads wrap, so Change is never cut off */
+  #dash-root.hl .tbl.movers th, #dash-root.hl .tbl.movers td { padding-inline: var(--space-1); }
+  #dash-root.hl .tbl.movers thead th, #dash-root.hl .tbl.movers tbody th { white-space: normal; overflow-wrap: anywhere; }
   #dash-root.hl .tbl { max-width: 100%; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
   /* year tables: the first column (year / category / item) stays put while the numbers scroll under it */
   #dash-root.hl .tbl th:first-child, #dash-root.hl .tbl td:first-child { position: sticky; left: 0; z-index: 1; background: var(--surface-200); border-right: 1px solid var(--line); }
