@@ -145,8 +145,9 @@ def test_the_phone_header_is_two_rows_and_every_admin_button_keeps_its_name(clie
     assert re.search(r"\.topbar \{ margin-bottom: var\(--space-4\); \}", phone) and re.search(r"\.shell \{ padding-top: var\(--space-2\); \}", phone)
     page = client.get("/").text
     admin = page[page.index('class="admin"'):page.index('aria-label="Pages"')]
-    for label in ("Settings", "Day", "Night", "Lively"):
+    for label in ("Settings", "Day", "Night"):
         assert f'<span class="lbl">{label}</span>' in admin
+    assert '<span class="lbl"><span class="m-lively">Lively</span>' in admin   # the motion switch: its label is one .lbl too
     assert admin.count("<svg") == admin.count('class="lbl"')   # every glyph has its label beside it
     design = (ROOT / "docs" / "DESIGN.md").read_text(encoding="utf-8")
     brand = re.search(r"- \*\*DS-BRAND-1\*\* (.*?)\n- \*\*", design, re.S).group(1)
@@ -336,30 +337,65 @@ def test_head_scripts_set_data_motion():
     assert lines[0] and lines[0] == lines[1], lines
 
 
-def test_the_motion_switch_is_in_the_header_and_on_the_sign_in_page(client, monkeypatch):
-    """DS-MOTION-2, DS-NAV-2, DS-NAV-3, DS-GLYPH-2: a button beside the day and night switch, and in the sign-in card, with its glyph,
-    a label that is the setting it is on, and a name that says what a press changes it to; motion.js (not an inline handler,
-    which the CSP blocks) cycles it, stores the choice and sets data-motion at once."""
+def _sign_in_page(monkeypatch) -> str:
     import dataclasses
     from app import auth
-    header = client.get("/").text
     monkeypatch.setattr(auth, "settings", dataclasses.replace(auth.settings, auth_disabled=False))   # signed out: the sign-in page
     login = make_client(csrf=True).get("/login")
     assert login.status_code == 200
-    for path, page in (("/", header), ("/login", login.text)):
+    return login.text
+
+
+def test_the_motion_switch_is_in_the_header_and_on_the_sign_in_page(client, monkeypatch):
+    """DS-MOTION-2, DS-NAV-2, DS-NAV-3, DS-GLYPH-2: a button beside the day and night switch, and in the sign-in card, with its glyph,
+    one label that shows the setting it is on (from data-motion, in CSS, so it is right before paint), and a name that says what a
+    press changes it to; motion.js (not an inline handler, which the CSP blocks) runs it. What it does is the browser test below."""
+    header = client.get("/").text
+    for path, page in (("/", header), ("/login", _sign_in_page(monkeypatch))):
         btn = re.search(r'<button type="button" class="btn" id="motion-toggle" aria-label="([^"]+)">(.*?)</button>', page, re.S)
         assert btn, path
         assert btn.group(1) == "Motion: Lively. Switch to Calm", path
-        assert "/brand/glyphs.svg#motion" in btn.group(2) and '<span class="lbl">Lively</span>' in btn.group(2), path
+        inner = btn.group(2)
+        assert "/brand/glyphs.svg#motion" in inner and inner.count('class="lbl"') == 1, path
+        assert re.search(r'<span class="lbl"><span class="m-lively">Lively</span><span class="m-calm">Calm</span><span class="m-still">Still</span></span>', inner), path
         assert '<script src="/static/motion.js"></script>' in page and page.index('id="motion-toggle"') < page.index("/static/motion.js"), path
         assert "onclick" not in btn.group(0)
     assert header.index('id="theme-toggle"') < header.index('id="motion-toggle"') < header.index('aria-label="Pages"')   # in the admin row
-    js = (WEB / "static" / "motion.js").read_text(encoding="utf-8")
-    for needle in ("getElementById('motion-toggle')", "['lively', 'calm', 'still']", "localStorage.setItem('motion'", "html.dataset.motion = next",
-                   "Motion: ${words[m]}. Switch to ${words[after(m)]}", ".lbl"):
-        assert needle in js, needle
     css = (WEB / "static" / "app.css").read_text(encoding="utf-8")
     assert ".login .card #motion-toggle .lbl" in css   # glyph alone on a phone, like the header's (DS-GLYPH-2)
+
+
+def _node_playwright() -> bool:
+    import shutil, subprocess
+    return shutil.which("node") is not None and subprocess.run(["node", "-e", "require('playwright')"], capture_output=True).returncode == 0
+
+
+@pytest.mark.skipif(not _node_playwright(), reason="node with playwright is not installed")
+def test_the_motion_switch_cycles_stores_and_follows_the_os_in_a_browser(client, monkeypatch, tmp_path):
+    """DS-MOTION-2, DS-NAV-3 on both pages, in a real browser: lively with nothing stored, still under reduced motion; a press moves
+    Lively -> Calm -> Still -> Lively at once (data-motion, the label the eye sees, the name) and is stored, and a stored choice wins
+    over the OS after a reload; with nothing stored the page follows a change of the OS setting; storage that throws breaks nothing."""
+    import subprocess
+    pages = {"/no-such-page": client.get("/no-such-page", headers={"accept": "text/html"}).text, "/login": _sign_in_page(monkeypatch)}   # the shell, with no data to fetch
+    files = {}
+    for path, html in pages.items():
+        f = tmp_path / (path.strip("/") or "home"); f.write_text(html, encoding="utf-8"); files[path] = str(f)
+    p = subprocess.run(["node", str(ROOT / "tests" / "js" / "motion_harness.js"), json.dumps({"pages": files, "static": str(WEB / "static")})],
+                       capture_output=True, text=True, timeout=180)
+    assert p.returncode == 0, p.stderr
+    out = json.loads(p.stdout)
+    assert out["errors"] == [], out["errors"]
+    say = lambda m, nxt: {"motion": m.lower(), "shown": m, "name": f"Motion: {m}. Switch to {nxt}"}   # noqa: E731
+    for path, r in out["pages"].items():
+        assert r["fresh"] == {**say("Lively", "Calm"), "stored": None}, path
+        assert r["presses"] == [{**say("Calm", "Still"), "stored": "calm"}, {**say("Still", "Lively"), "stored": "still"},
+                                {**say("Lively", "Calm"), "stored": "lively"}], path
+        assert r["reloaded"] == {**say("Calm", "Still"), "stored": "calm"}, path
+        assert r["reduce"] == {**say("Still", "Lively"), "stored": None}, path
+        assert r["reduceChosen"] == {**say("Lively", "Calm"), "stored": "lively"}, path   # the viewer's choice wins over the OS
+        assert r["osChanged"] == {**say("Still", "Lively"), "stored": None}, path
+        assert r["noStorage"] == {**say("Calm", "Still"), "stored": "throws"}, path   # storage that throws: calm (the head script)
+        assert r["noStoragePressed"] == {**say("Still", "Lively"), "stored": "throws"}, path
 
 
 def test_dashboard_steps_through_i_and_draws_through_one_helper():
