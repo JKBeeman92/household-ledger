@@ -65,7 +65,7 @@ def map_items(request: Request, background: BackgroundTasks, item: list[str] = F
         conn.commit()
         busy = build_running(conn)
     if busy:
-        flash(request, f"Added {len(rows)} item(s) to Item mapping. A rebuild is already running; press Rebuild when it finishes.", "bad")
+        flash(request, f"Added {len(rows)} item(s) to Item mapping. A rebuild is already running; press Rebuild when it finishes.", "warn")
     else:
         background.add_task(run_background)
         flash(request, f"Added {len(rows)} item(s) to Item mapping. Rebuilding in the background; progress is shown below.")
