@@ -253,7 +253,7 @@
         <p class="note" data-draw="lm-since" data-source="plan_suggestions"></p>
         <ul class="key row" data-draw="lm-cats-key" data-source="lm_cats goal_config"></ul>
         <div class="tbl short" role="region" tabindex="0" aria-labelledby="lm-table"><table data-source="lm_cats" data-row-key="category"><thead><tr>
-          <th data-field="category">Category</th><th data-field="planned">Planned</th><th data-field="actual">Spent</th><th data-field="vs_plan">vs plan</th><th data-field="avg12">Average</th><th data-field="vs_avg">vs average</th><th data-field="suggest">Suggested plan</th>
+          <th data-field="category">Category</th><th data-field="suggest">Suggested plan</th><th data-field="planned">Planned</th><th data-field="actual">Spent</th><th data-field="vs_plan">vs plan</th><th data-field="avg12">Average</th><th data-field="vs_avg">vs average</th>
         </tr></thead><tbody data-draw="lm-cats"></tbody></table></div>
       </div>
       <div id="lm-t-items" hidden>
@@ -1860,8 +1860,9 @@ dash.draw('lm-avg', (el) => { const g = dash.data('lm_cats'); if (g.status !== '
 const signed = (v, td, badWhenPositive) => { if (badWhenPositive ? v > 0.5 : v < -0.5) td.classList.add('neg'); return HL.signed(v); };
 dash.draw('lm-cats', (tb) => {
   const g = dash.data('lm_cats'); if (g.status !== 'ok') { tb.replaceChildren(); return; }
-  HL.fillTable(tb, g.data, [(r) => r.category, (r) => HL.usd0(r.planned), (r) => HL.usd0(r.actual), (r, td) => signed(r.vs_plan, td, !r.want_more), (r) => HL.usd0(r.avg12), (r, td) => signed(r.vs_avg, td, !r.want_more), (r) => HL.usd0(r.suggest)]);
-  g.data.forEach((r, i) => { if (!r.kept) return; const td = tb.rows[i] && tb.rows[i].cells[6]; if (!td) return;   // the key's "=" mark, on the rows the rule keeps
+  // Suggested plan next to Category (#238): it is the figure the household acts on, so a phone sees it before the box scrolls (DS-LAYOUT-1)
+  HL.fillTable(tb, g.data, [(r) => r.category, (r) => HL.usd0(r.suggest), (r) => HL.usd0(r.planned), (r) => HL.usd0(r.actual), (r, td) => signed(r.vs_plan, td, !r.want_more), (r) => HL.usd0(r.avg12), (r, td) => signed(r.vs_avg, td, !r.want_more)]);
+  g.data.forEach((r, i) => { if (!r.kept) return; const td = tb.rows[i] && tb.rows[i].cells[1]; if (!td) return;   // the key's "=" mark, on the rows the rule keeps
     const m = Object.assign(document.createElement('span'), { className: 'key-mark', textContent: '= ' }); m.setAttribute('aria-hidden', 'true'); td.prepend(m); td.classList.add('kept');
     td.append(Object.assign(document.createElement('span'), { className: 'visually-hidden', textContent: ', kept at its plan' })); });
 });
