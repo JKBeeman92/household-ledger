@@ -200,6 +200,13 @@ out falls back. Ids: `dashboard check-in close-month reviews settings day night 
 - **DS-FORM-2** A form that cannot be saved as it stands (an uploaded file that could not be read) does not show its fields or
   its save button. Its message names the cause and the remedy, and the one action that works (*Discard these files*) sits
   directly under that message, not at the foot of the page.
+- **DS-FORM-3** A form that repeats a group of fields (a review's sections) puts each group in a `<fieldset>` whose legend
+  names it (*Section 2*); the labels inside say only what the field is (*Heading*, *Text*). A blank group offered for adding
+  one more says so in its legend (*Add a section (optional)*) and in a line under it, so it never reads as one left unfilled.
+  A group the person cleared that comes back after a refused save says it will go (*Section 2 (will be removed)*) the same way.
+- **DS-FORM-4** A page that is a question (*Write the November 2026 review?*) asks it only when the page can answer it. When
+  it cannot (the month is not built), the heading says so as a statement, the words say why and what to do, and the remedy
+  is the one primary button.
 - **DS-FOCUS-1** Keyboard focus is a 2 px `--focus` ring, 2 px off the control, on every control without exception: buttons,
   fields, links, the wordmark and disclosure summaries. A box that scrolls keeps room for the ring of what is inside it.
 
@@ -271,6 +278,8 @@ WCAG 2.1 AA is the floor (DS-COLOR-3, DS-COLOR-4, DS-FOCUS-1, DS-LAYOUT-2, DS-GL
 - **DS-A11Y-4** Every page has one `<main>`, and a skip link to it is the first thing the keyboard reaches.
 - **DS-A11Y-5** After an action in a list (save, cancel, delete), focus stays with the row or its neighbour; it never falls
   to the top of the page.
+- **DS-A11Y-6** A live region (`role="status"`, `aria-live`) holds only the sentence whose change is news. A count that ticks
+  while it waits (the review's elapsed time) sits outside it, so a screen reader is not read a new number every second.
 - **DS-ERROR-1** A page that cannot be shown (not found, not allowed, an expired form) keeps the header, says what happened
   in plain words, and offers the way back.
 

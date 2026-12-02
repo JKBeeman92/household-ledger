@@ -306,6 +306,6 @@ def test_the_review_instructions_preview_lands_on_its_result_and_names_its_objec
     page = client.get("/reviews/prompt?month=bad").text
     assert 'action="/reviews/prompt#preview"' in page and ">Preview the context</button>" in page and ">Preview</button>" not in page
     # the landing panel takes focus and opens with a heading, for a keyboard or screen-reader user
-    assert '<div class="panel mt-4" id="preview" tabindex="-1"><h2 id="preview-h">No preview</h2><p>Pick a budget month' in page
+    assert '<div class="panel mt-4" id="preview" tabindex="-1"><h2 id="preview-h">This month cannot be previewed</h2><p>Pick a budget month' in page
     assert re.search(r"<title>[^<]*</title>", page)
     assert page.index('id="preview-btn"') < page.index("const first = ta.value")   # the unsaved-edits guard runs after the button exists
