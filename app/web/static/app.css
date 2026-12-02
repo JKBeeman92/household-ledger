@@ -358,7 +358,7 @@ details[open]:not(#dash-root details) > summary::before { transform: translateY(
 .hl .page > .card:not(.tile) { margin-bottom: var(--space-4); }
 .hl .card h2 { font-size: var(--text-heading); font-weight: var(--weight-strong); margin: 0; }
 .hl .card .note { color: var(--ink-muted); font-size: var(--text-caption); margin: var(--space-1) 0 var(--space-2); }
-.hl .card .note[data-draw$="-since"]:empty { display: none; }   /* an averaging-window note with nothing to say (issue 236) takes no room */
+.hl .card .note[data-draw$="-since"]:empty, .hl .card .note[data-draw$="-note"]:empty { display: none; }   /* an averaging-window note (issue 236), or a note under a table, with nothing to say takes no room */
 .hl .tile .k { color: var(--ink-muted); font-size: var(--text-caption); }
 .hl .tile .v { font-family: var(--font-display); font-size: var(--text-title); font-weight: var(--weight-heading); line-height: 1.15; margin: var(--space-1) 0; }
 .hl .tile .d { font-size: var(--text-caption); color: var(--ink-muted); }
@@ -456,6 +456,7 @@ details[open]:not(#dash-root details) > summary::before { transform: translateY(
 .hl .ba-field { display: inline-flex; align-items: center; gap: var(--space-1); max-width: 100%; } .hl .ba-field label { margin: 0; font-weight: var(--weight-strong); white-space: nowrap; } .hl .ba-field select { max-width: 100%; margin: 0; }
 .hl .card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
 .hl .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.hl td .est { display: inline-block; width: 1.5ch; text-align: right; }   /* a marker slot on every row of a figure column, so the digits stay in line (DS-TYPE-3) */
 .hl .topics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: var(--space-2) var(--space-4); margin-top: var(--space-2); }
 .hl details.topic { border-top: 1px solid var(--line); padding-top: var(--space-1); }
 .hl details.topic summary { cursor: pointer; display: grid; gap: var(--space-1); } .hl details.topic summary span { color: var(--ink-muted); font-size: var(--text-caption); }

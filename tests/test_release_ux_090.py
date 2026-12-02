@@ -91,7 +91,7 @@ def test_the_quarter_names_each_change_column_and_keeps_the_key_line_whole():
     """low 8 (DS-A11Y-2): each Change header says which quarter it is against; low 9: the key line is one flex item."""
     assert '<th scope="col" class="num">Change</th>' not in PAGE[PAGE.index('id="q-compare"'):PAGE.index('data-draw="q-compare" data-source')]
     assert "dash.draw('q-head-prev-ch'" in PAGE and "dash.draw('q-head-ago-ch'" in PAGE
-    assert "<li><span><i>also last year</i>: the same move happened a year before" in PAGE
+    assert "<li><span><span class=\"muted\">also last year</span>: the same move happened a year before" in PAGE   # styled as the cell (207-13)
 
 
 # ------------------------------------------------------------------ in a real browser, at a phone's width and a desk's, both modes
