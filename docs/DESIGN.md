@@ -20,7 +20,8 @@ finding that breaks no rule is a judgement, and is marked as one. Examples use t
 
 ## 1. The brand
 
-- **DS-BRAND-1** The product is **Bearings**. The household's own name is shown beside it, never in place of it.
+- **DS-BRAND-1** The product is **Bearings**. The household's own name is shown beside it, never in place of it. On a phone
+  the header leaves the name out (DS-NAV-2) and the dashboard's eyebrow names the household.
 - **DS-BRAND-2** One idea runs through everything: *a fix and a course*. Where the household stands is a fix; where it is
   heading is a course; a goal is a waypoint. Nothing is added to a page that this idea cannot explain.
 - **DS-BRAND-3** The feeling is a navigator's chart table: paper, ruled lines, measured marks. It is calm and exact. It is not
@@ -97,7 +98,7 @@ pages use tokens only.
 | `--accent-2`, `--accent-2-deep`, `--accent-2-text`, `--on-accent-2` | Destinations only: goals, waypoints, reference lines, eyebrows |
 | `--success`, `--warning`, `--danger`, `--info`, `--on-status` | Verdicts |
 | `--series-1` … `--series-8` | Chart series, in this order on every chart, unless the household gives a name a slot (DS-CHART-4) |
-| `--chart-grid`, `--chart-axis`, `--chart-reference`, `--graticule` | Chart furniture, and the page's grid |
+| `--chart-grid`, `--chart-axis`, `--chart-reference`, `--graticule` | Chart furniture, and the page's grid. Axis and reference lines are chart marks (3:1 on a sheet); the grid and graticule are faint guides and are not |
 | `--focus` | The focus ring |
 
 - **DS-COLOR-1** The accent is never a verdict. A kit's `--accent` and `--accent-2` should stand clear of its `--success`,
@@ -111,7 +112,10 @@ pages use tokens only.
 
 Three roles: `--font-display` (headings, large figures), `--font-sans` (text and controls), `--font-mono` (dates, amounts in
 tables, code). One scale: `--text-caption` 13, `--text-small` 14, `--text-body` 16, `--text-heading` 19, `--text-title` 28, and one display step for the page's headline figure, `--text-display` 48 (a kit sets its own).
-Weights: `--weight-heading`, `--weight-strong`. Capitals: `--tracking-caps`.
+Weights: `--weight-heading`, `--weight-strong`. Capitals: `--tracking-caps`. A kit written before these tokens gets the
+fallbacks at the top of `app.css`, which are this scale and the shipped kit's tracking. Labels, definition terms and other
+strong text use `--weight-strong`, not a typed weight. The wordmark, the current nav tab, `.eyebrow`, `.login h1` and
+`.status-chip` still type 700; they move to tokens in a later change.
 
 - **DS-TYPE-1** Sizes come from the scale. Nothing is set below `--text-caption`.
 - **DS-TYPE-2** Headings and headline figures are in the display face; nothing else is.
@@ -138,8 +142,10 @@ out falls back. Ids: `dashboard check-in close-month reviews settings day night 
 
 - **DS-GLYPH-1** A glyph is drawn on a 24 px grid in one line weight (`--glyph-weight`), in the colour of the text beside it.
 - **DS-GLYPH-2** A glyph always sits beside its label and is hidden from assistive technology. It is never the only name a
-  control has. The little marks in a chart's key (a ring, a dot, a dash, a symbol) are not glyphs: they are `.key-mark`, hidden
-  from assistive technology, and the words beside them say the same.
+  control has. One exception, on a phone: the header's administration buttons show the glyph alone (DS-NAV-2), and the label
+  stays in the button as screen-reader text (`.lbl`), so it is still the control's name. The little marks in a chart's key (a
+  ring, a dot, a dash, a symbol) are not glyphs: they are `.key-mark`, hidden from assistive technology, and the words beside
+  them say the same.
 - **DS-GLYPH-3** A kit replaces glyphs; it does not add destinations. A new glyph id is added here first.
 
 ## 4. Components
@@ -161,11 +167,21 @@ out falls back. Ids: `dashboard check-in close-month reviews settings day night 
 - **DS-NAV-1** The monthly pages are index tabs at the left, standing on a ruled line: Dashboard, Check-in, Close a month,
   Reviews. The current tab is cut from the page and joins it.
 - **DS-NAV-2** Administration sits apart at the right: Settings, the day and night switch, Sign out. Each is a bordered
-  button, so that it does not melt into the paper.
+  button, so that it does not melt into the paper. On a phone they show their glyph alone and share the wordmark's row, so
+  the header is two rows (the wordmark and administration, then the tabs) and the household's name is left out of it.
 - **DS-NAV-3** The day and night switch names the mode it will change to.
 - **DS-NAV-4** Tabs within a page keep their place in the URL hash, and follow the ARIA tab pattern.
 - **DS-NAV-5** A selected tab looks the same wherever tabs appear: the accent ground with `--on-accent` text for tabs inside
   a page; the cut tab for the header.
+- **DS-NAV-6** A link or a form sent to a `#fragment` lands there, at a phone's width as at a desk's. Nothing the shell runs
+  on load moves the page (bringing the current header tab into view scrolls only the tab row, sideways). A page scrolls on
+  load only to what its URL names: the `#fragment`, or the `?focus` row or rejected field a save returned to. A form sent to a
+  fragment gives every outcome it can show that id, the result and the reason there is none; that element opens with a
+  heading and takes focus (`tabindex="-1"`), so a keyboard or screen-reader user lands there too. The current header tab is
+  brought back into view when the window's width changes (a rotation), not only on load.
+- **DS-NAV-7** The header names the app and, wider than a phone, the household; the footer does not repeat them. It carries the kit's
+  `footer` words and, when `FEEDBACK_REPO` is set, the **Suggest a feature** link, nothing else; a page with a footnote of its own (the
+  dashboard's, on where its figures come from) leaves it out and ends its footnote with that link instead.
 
 ### Controls
 
@@ -176,6 +192,9 @@ out falls back. Ids: `dashboard check-in close-month reviews settings day night 
   never shares its word with a status: the stamp says *Done*, the button says *Finish the check-in*.
 - **DS-FORM-1** A field has a visible label above it, a shoal ground and a strong border. An error sits under its field in
   words, and the field is marked `aria-invalid`.
+- **DS-FORM-2** A form that cannot be saved as it stands (an uploaded file that could not be read) does not show its fields or
+  its save button. Its message names the cause and the remedy, and the one action that works (*Discard these files*) sits
+  directly under that message, not at the foot of the page.
 - **DS-FOCUS-1** Keyboard focus is a 2 px `--focus` ring, 2 px off the control, on every control without exception: buttons,
   fields, links, the wordmark and disclosure summaries. A box that scrolls keeps room for the ring of what is inside it.
 
@@ -190,6 +209,15 @@ out falls back. Ids: `dashboard check-in close-month reviews settings day night 
   and a row is stamped only once it is done or needs a look of its own.
 - **DS-FLASH-1** After a save, a flash at the top of the page says what was saved, in the past tense, and the page returns to
   where the person was.
+- **DS-FLASH-2** A flash a route sets with `flash()` opens with a stamp that gives its verdict in a word (DS-COLOR-4): *Done* for
+  `ok`, *Check* for `warn`, *Not done* for `bad`. `base.html` adds the stamp from the kind, so a route writes only the sentence. An
+  action that happened but wants a look (a rebuild already running, a rebuild that does not reconcile, a value saved with a caveat)
+  is `warn`, never `bad` (nor `ok`). A `.flash` that a template or script writes itself has no stamp, so its first words carry the verdict:
+  the sign-in page (*You are signed out.*, *Not signed in:*), the upload mapping page (*Not saved:*, *Not read:*), the check-in
+  error (*Could not mark …*) and the messages the Settings grid writes in its status line, `#rowstatus` (*Saved*, *Saved, but
+  check:* in the warning colour, *Row not saved:*, *Row not deleted:*). The rebuild and stale-data banners give no verdict on an
+  action; their first sentence states what is out of date. A flash's sentence is true on the page it lands on: a build summary
+  that says *listed below* is not repeated on a page without that list; the flash names where the list is instead.
 
 ### Charts
 
