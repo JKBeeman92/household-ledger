@@ -220,14 +220,126 @@ def test_no_route_flashes_not_saved_with_a_dash():
         assert "Not saved —" not in path.read_text(encoding="utf-8"), f"{path.name}: write \"Not saved: …\""
 
 
-def test_dashboard_motion_is_on_the_tokens_and_a_missing_goal_figure_has_no_verdict():
-    """DS-MOTION-1: no dashboard animation runs longer than --dur-slow (they read the token, never a typed ms). And a gauge whose
-    figure or goal is null is not drawn as on track: Number(null) is 0."""
-    import re
-    css = (ROOT / "app" / "web" / "static" / "app.css").read_text()
-    assert not re.search(r"animation:\s*hl-[\w-]+\s+\d+m?s", css)
-    dash = (ROOT / "app" / "web" / "templates" / "dashboard.html").read_text()
+def _css_rules(css):
+    """(selector, declarations) for every innermost rule of a stylesheet, comments stripped; an @media's rules come out bare."""
+    css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+    return [(s.strip(), d) for s, d in re.findall(r"([^{}]+)\{([^{}]*)\}", css)]
+
+
+def _motion_decls(css):
+    """(selector, property, value) for every animation* and transition* declaration."""
+    return [(s, p, v.strip()) for s, d in _css_rules(css) for p, v in re.findall(r"(?:^|;)\s*((?:animation|transition)[\w-]*)\s*:\s*([^;]*)", d)]
+
+
+def _top_level(text):
+    """A selector list or a transition list, split at its own commas (not those inside :is() or var())."""
+    parts, depth, cur = [], 0, ""
+    for ch in text:
+        depth += (ch == "(") - (ch == ")")
+        if ch == "," and depth == 0:
+            parts.append(cur.strip()); cur = ""
+        else:
+            cur += ch
+    return [*parts, cur.strip()]
+
+
+_STILL_GATES = (':root[data-motion="still"] *', ":root:not([data-motion]) *")
+_MOTION_GATES = (':root[data-motion="lively"]', ':root:not([data-motion="still"])')
+_TYPED_TIME = re.compile(r"(?<![\w.-])\d*\.?\d+m?s\b")
+
+
+def test_motion_reads_tokens_and_a_missing_goal_figure_has_no_verdict():
+    """DS-MOTION-1, DS-MOTION-5: every duration and delay is a token (times --motion-scale), never a typed ms, in app.css and in
+    script, so no animation outlasts --dur-slow and a kit can tune or mute them all. And a gauge whose figure or goal is null is
+    not drawn as on track: Number(null) is 0."""
+    css = (WEB / "static" / "app.css").read_text(encoding="utf-8")
+    typed = [(s, p, v) for s, p, v in _motion_decls(css) if _TYPED_TIME.search(v) and not s.startswith(_STILL_GATES)]
+    assert not typed, f"a typed time; use --t-fast, --t, --t-slow, --t-hover or --t-stagger: {typed}"
+    for path in OWN[1:]:
+        text = path.read_text(encoding="utf-8")
+        assert not re.search(r"animation-?delay|animationDelay|\.style\.transition|['\"]transition['\"]", text, re.I), \
+            f"{path.name}: a delay or transition set in script; set --i and let app.css step it by --stagger"
+    dash = (WEB / "templates" / "dashboard.html").read_text(encoding="utf-8")
     assert "x == null || x === '' ? NaN : Number(x)" in dash
+
+
+def test_one_motion_switch():
+    """DS-MOTION-2: <html data-motion> is the one switch. Under still nothing animates or transitions, whatever a kit says; with no
+    script, the OS's reduced motion alone decides; every animation and transition sits behind the switch."""
+    css = re.sub(r"/\*.*?\*/", "", (WEB / "static" / "app.css").read_text(encoding="utf-8"), flags=re.S)
+    assert css.count("prefers-reduced-motion") == 1, "one query: the no-script belt; the head script turns it into data-motion"
+    belt = re.search(r"@media \(prefers-reduced-motion: reduce\) \{\s*([^{}]+)\{([^{}]*)\}", css)
+    assert belt and belt.group(1).strip().startswith(":root:not([data-motion]) *")
+    assert "animation: none !important" in belt.group(2) and "transition: none !important" in belt.group(2)
+    still = [d for s, d in _css_rules(css) if s.startswith(_STILL_GATES[0])]
+    assert len(still) == 1 and "animation: none !important" in still[0] and "transition: none !important" in still[0]
+    assert ':root[data-motion="still"] *::before' in css and ':root[data-motion="still"] *::after' in css
+    for s, p, v in _motion_decls(css):
+        if v.startswith("none"):
+            continue
+        assert all(part.startswith(_MOTION_GATES) for part in _top_level(s)), f"motion outside the switch: {s} {{ {p}: {v} }}"
+    # ambient loops only on the surfaces DS-MOTION-3 names (none yet), and the dead source-state rules stay gone
+    ambient = re.compile(r"\.login::before|\.mark\b|#build-panel|#review-job|#gen-wait|aria-busy")
+    for s, p, v in _motion_decls(css):
+        if "infinite" in v or "var(--ambient-" in v:
+            assert ambient.search(s), f"an ambient loop off the DS-MOTION-3 surfaces: {s}"
+    assert "data-dash-source-state" not in css
+
+
+def test_animated_properties_are_cheap():
+    """DS-MOTION-5: only transform and opacity travel (a chart's wipe may clip); colours may fade; filter and box-shadow never animate."""
+    css = re.sub(r"/\*.*?\*/", "", (WEB / "static" / "app.css").read_text(encoding="utf-8"), flags=re.S)
+    frames = re.findall(r"@keyframes\s+([\w-]+)\s*\{((?:[^{}]*\{[^{}]*\})*)\s*\}", css)
+    assert {"app-in", "hl-in", "hl-grow-y", "hl-wipe"} <= {n for n, _ in frames}
+    for name, body in frames:
+        props = set(re.findall(r"([\w-]+)\s*:", body))
+        assert props <= ({"transform", "opacity", "clip-path"} if name == "hl-wipe" else {"transform", "opacity"}), (name, props)
+    ok = {"opacity", "transform", "color", "background-color", "border-color", "text-decoration-thickness", "text-underline-offset", "display", "overlay"}
+    for s, p, v in _motion_decls(css):
+        if p in ("transition", "transition-property") and not v.startswith("none"):
+            names = {part.split()[0] for part in _top_level(v)}
+            assert names <= ok, f"{s}: transitions {names - ok}"
+    assert not re.search(r"filter\s*:\s*(?:brightness|saturate)", css), "a hover dims its neighbours by opacity (--hover-dim), never a filter"
+
+
+def test_motion_defaults_match_design_md():
+    """A kit written before the motion tokens gets the values docs/DESIGN.md documents (DS-MOTION-1)."""
+    css = (WEB / "static" / "app.css").read_text(encoding="utf-8")
+    fallback = dict(re.findall(r"--([\w-]+):\s*([^;]+);", re.search(r":where\(:root\)\s*\{([^}]*)\}", css).group(1)))
+    design = (ROOT / "docs" / "DESIGN.md").read_text(encoding="utf-8")
+    para = design[design.index("Motion `--dur-fast`"):].split("\n\n", 1)[0]
+    documented = {k: n + (u or "") for k, n, u in re.findall(r"`--([\w-]+)`\s*\(?(\.?\d[\d.]*)\s*(ms|px)?", para)}
+    assert set(documented) == {"dur-fast", "dur", "dur-slow", "motion-scale", "stagger", "rise", "hover-dim"}, documented
+    assert all(fallback[k] == v for k, v in documented.items()), (documented, fallback)
+    assert fallback["dur-hover"] == "var(--dur-fast)" and "`--dur-hover` (`--dur-fast`)" in para
+    for name in ("ease", "ease-exit"):
+        assert f"`--{name}`" in para and name in fallback
+    branding = (ROOT / "docs" / "BRANDING.md").read_text(encoding="utf-8")
+    assert all(f"--{k}" in branding for k in (*documented, "dur-hover", "ease-exit"))
+
+
+def test_head_scripts_set_data_motion():
+    """DS-MOTION-2: every page (and the sign-in page, which has no base) sets data-motion before it paints: a stored choice, else
+    still under reduced motion, else lively; and it follows the OS while nothing is stored."""
+    for name in ("base.html", "login.html"):
+        head = (WEB / "templates" / name).read_text(encoding="utf-8").split("<body>", 1)[0]
+        for needle in ("localStorage.getItem('motion')", "matchMedia('(prefers-reduced-motion: reduce)')", "dataset.motion",
+                       "'still'", "'calm'", "'lively'", "addEventListener('change'"):
+            assert needle in head, (name, needle)
+
+
+def test_dashboard_steps_through_i_and_draws_through_one_helper():
+    """DS-MOTION-1, DS-MOTION-6: a chart's bars step by --i (at most six steps); and every drawing, a tab shown again included, goes
+    through the one helper that keeps a redraw from replaying the entrance."""
+    dash = (WEB / "templates" / "dashboard.html").read_text(encoding="utf-8")
+    steps = re.findall(r"\.style\('--i', \((\w), i\) => ([^)]*\))\)", dash)
+    assert steps and all(v == "Math.min(i, 6)" for _, v in steps), steps
+    assert dash.count(".style('--i'") == len(steps)
+    shim = (WEB / "static" / "dash-shim.js").read_text(encoding="utf-8")
+    assert shim.count("draws.get(") == 1 and "const drawOne" in shim and "dataset.still" in shim and "dataset.drawn" in shim
+    for path in ("setParams(p) {", "resetParams() {"):
+        line = next(l for l in shim.splitlines() if path in l)
+        assert "fresh()" in line, f"{path} brings new figures, so the entrance plays again"
 
 
 def test_display_size_is_a_token_every_kit_sets_and_the_dashboard_types_no_size():

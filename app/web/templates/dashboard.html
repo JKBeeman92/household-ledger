@@ -1707,7 +1707,7 @@ const drawDebts = (el, rows) => {
   heads.append('text').attr('x', 0).attr('y', rowH / 2 + 4).attr('font-weight', 600).attr('fill', 'var(--ink)').text((r) => `${r.head} · ${HL.money(r.sum)}`);
   const bars = grp.filter((r) => !r.head);
   bars.append('text').attr('x', ml - 8).attr('y', rowH / 2 + 4).attr('text-anchor', 'end').attr('fill', 'var(--ink)').text((r) => r.item);
-  bars.append('rect').attr('class', 'b h').style('animation-delay', (r, i) => Math.min(i, 12) * 30 + 'ms').attr('x', (r) => x(r.d0)).attr('width', (r) => Math.max(3, x(r.d1) - x(r.d0))).attr('y', 5).attr('height', rowH - 10).attr('rx', 3).attr('fill', (r) => dash.colorFor('debt', r.item, r.ci, 0, names))
+  bars.append('rect').attr('class', 'b h').style('--i', (r, i) => Math.min(i, 6)).attr('x', (r) => x(r.d0)).attr('width', (r) => Math.max(3, x(r.d1) - x(r.d0))).attr('y', 5).attr('height', rowH - 10).attr('rx', 3).attr('fill', (r) => dash.colorFor('debt', r.item, r.ci, 0, names))
     .on('pointermove', (pe, r) => { const [px, py] = d3.pointer(pe, el); t.show(px, py, `<div class="t">${HL.esc(r.item)}${r.debt_type ? ' · ' + HL.esc(label(r.debt_type)) : ''}</div><div>${HL.esc(HL.fmtM(r.d0))} – ${HL.esc(HL.fmtM(HL.parseM(r.last)))}, ${HL.esc(String(r.months))} months</div><div>Paid ${HL.esc(HL.usd0(r.total))}</div>`); }).on('pointerleave', () => t.hide());
   bars.append('text').attr('x', (r) => x(r.d1) + 6).attr('y', rowH / 2 + 4).text((r) => HL.money(r.total));
   HL.hiddenNote(el, chart, nHidden);
@@ -1910,7 +1910,7 @@ const divergingBars = (el, rows, field, labelOf) => {
   const t = HL.tip(el);
   const grp = svg.append('g').selectAll('g').data(data).join('g').attr('transform', (d, i) => `translate(0,${mt + i * rowH})`);
   grp.append('text').attr('x', ml - 8).attr('y', rowH / 2 + 4).attr('text-anchor', 'end').attr('fill', 'var(--ink)').text(labelOf);
-  grp.append('rect').attr('class', (d) => d[field] < 0 ? 'b h neg' : 'b h').style('animation-delay', (d, i) => Math.min(i, 16) * 25 + 'ms').attr('x', (d) => Math.min(x(0), x(d[field]))).attr('width', (d) => Math.max(1, Math.abs(x(d[field]) - x(0)))).attr('y', 4).attr('height', rowH - 8).attr('rx', 2)
+  grp.append('rect').attr('class', (d) => d[field] < 0 ? 'b h neg' : 'b h').style('--i', (d, i) => Math.min(i, 6)).attr('x', (d) => Math.min(x(0), x(d[field]))).attr('width', (d) => Math.max(1, Math.abs(x(d[field]) - x(0)))).attr('y', 4).attr('height', rowH - 8).attr('rx', 2)
     .attr('fill', (d) => ({ good: 'var(--success)', off: 'var(--danger)', neutral: 'var(--ink-muted)' })[HL.tone(d.want_more == null ? { want_more: d.flow === 'income' } : d, d[field])])
     .on('pointermove', (pe, d) => { const [px, py] = d3.pointer(pe, el); t.show(px, py, `<div class="t">${HL.esc(labelOf(d))}</div><div>${HL.esc(HL.signed(d[field]))}</div>`); }).on('pointerleave', () => t.hide());
   el.style.minHeight = H + 'px';

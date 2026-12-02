@@ -11,6 +11,10 @@
 <script nonce="{{ csp_nonce(request) }}">
   // theme: stored choice wins, else the OS
   try { const t = localStorage.getItem('theme'); if (t) document.documentElement.setAttribute('data-theme', t); else if (matchMedia('(prefers-color-scheme: light)').matches) document.documentElement.setAttribute('data-theme', 'light'); } catch (e) {}
+  // motion (DS-MOTION-2): a choice stored in this browser wins; else the OS's reduced motion gives still, and anything else lively.
+  // Storage that throws: still under reduced motion, else calm. While nothing is stored, a change of the OS setting follows.
+  (() => { const rm = matchMedia('(prefers-reduced-motion: reduce)'), set = () => { let m; try { m = localStorage.getItem('motion'); } catch (e) { m = rm.matches ? 'still' : 'calm'; }
+    document.documentElement.dataset.motion = ['lively', 'calm', 'still'].includes(m) ? m : rm.matches ? 'still' : 'lively'; }; set(); rm.addEventListener('change', set); })();
 </script>
 {% block head %}{% endblock %}
 </head>
