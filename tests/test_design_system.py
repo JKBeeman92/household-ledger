@@ -587,7 +587,10 @@ def test_an_edit_grid_row_answers_a_hover_at_once():
     rows); the tables that read (the dashboard's, table.plain) fade the tint over --dur-hover."""
     css = re.sub(r"/\*.*?\*/", "", (WEB / "static" / "app.css").read_text(encoding="utf-8"), flags=re.S)
     assert re.search(r"(?m)^table\.edit tbody tr:is\(:hover, :focus-within\) \{ background:", css)
-    assert not re.search(r"table\.edit tbody tr:[^{]*:hover[^{]*\btd\b", css)
+    # a cell's hover tint, where one is needed (the opaque sticky Actions cell on a phone), is a background-image layer, which never
+    # transitions; never the cell's background-color, which fades over --t-slow
+    cell_hovers = [(s, d) for m, s, d in _css_blocks(css) if re.search(r"table\.edit tbody tr[^ ]*:hover[^ ]* td\b", s)]
+    assert all(not re.search(r"(?:^|;)\s*background(?:-color)?\s*:", d) for s, d in cell_hovers), cell_hovers
     assert ".hl tbody tr:is(:hover, :focus-within) td" in css and "table.plain:not(.edit) tbody tr:is(:hover, :focus-within) > *" in css
 
 
@@ -611,11 +614,13 @@ def _feedback_page() -> str:
     return """<!doctype html><html lang="en" data-theme="dark"><head><meta charset="utf-8">
 <script>try { var m = localStorage.getItem('motion'); if (m) document.documentElement.dataset.motion = m; else document.documentElement.dataset.motion = 'lively'; } catch (e) {}</script>
 <link rel="stylesheet" href="/brand/theme.css"><link rel="stylesheet" href="/static/app.css"></head><body><main class="shell">
-<p><a id="link" href="#x">a link</a> <button type="button" class="btn" id="btn">Save</button> <button type="button" class="btn" id="off" disabled>Off</button></p>
+<p><a id="link" href="#x">a link</a> <button type="button" class="btn" id="btn">Save</button> <button type="button" class="btn" id="off" disabled>Off</button> <a class="btn" id="abtn" href="#z">Go</a></p>
 <div class="subtabs" role="tablist"><button type="button" role="tab" id="tab" aria-selected="false">Mapping</button><button type="button" role="tab" aria-selected="true">Goals</button></div>
 <table class="plain"><tbody><tr><td id="cell">one</td><td><a href="#y" id="rowlink">open</a></td></tr></tbody></table>
 <div id="dash-root" class="hl"><p class="intro">What a <dfn title="The share of income kept." id="dfn">savings rate</dfn> is.</p>
-<div class="chart" id="chart"><div class="tip" id="tip" hidden>a tip</div></div></div>
+<div class="chart" id="chart"><div class="tip" id="tip" hidden>a tip</div></div>
+<div class="chart" id="evchart"><div class="ev-marks"><button type="button" class="ev-mark" id="m1" style="--x: 20px" aria-label="one"></button><button type="button" class="ev-mark" id="m2" style="--x: 80px" aria-label="two"></button></div>
+<div class="tip" id="evtip" style="left: 44px; top: 8px"><div class="tip-ev"><div class="t">May 2024</div><div>a long enough event to reach past the next marker</div></div></div></div></div>
 </main><script src="/static/a11y.js"></script></body></html>"""
 
 
@@ -633,6 +638,7 @@ def test_feedback_answers_hover_and_focus_and_esc_closes_tips_in_a_browser(tmp_p
     assert out["errors"] == [], out["errors"]
     lively, calm, still = out["lively"], out["calm"], out["still"]
     assert lively["lift"] == -1 and calm["lift"] == 0 and still["lift"] == 0, (lively, calm, still)   # Bearings' --hover-lift is 1px
+    assert lively["linkBtnLift"] == -1 and lively["linkBtnPressScale"] < 1, lively   # a link drawn as a button lifts and presses too
     assert lively["pressScale"] < 1 and still["pressScale"] == 1
     assert lively["disabledLift"] == 0
     for r in (lively, calm, still):
@@ -643,5 +649,6 @@ def test_feedback_answers_hover_and_focus_and_esc_closes_tips_in_a_browser(tmp_p
         assert r["outlineTransition"] is False, r                      # the focus ring appears at once
         assert r["popShown"] and r["popOnItself"], r                   # the popover stays while the pointer is on it (WCAG 1.4.13)
         assert r["popAfterEsc"] is False and r["tipAfterEsc"] is False, r
+        assert r["nextMarkerUnderTip"] == "m2", r                      # an open, hoverable tip never covers the next marker
     assert lively["tipDisplayJustAfterHide"] == "block" and lively["tipDisplayLater"] == "none"   # it fades out, then goes
     assert still["tipDisplayJustAfterHide"] == "none"                                             # still: at once

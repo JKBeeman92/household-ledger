@@ -124,7 +124,7 @@ a:is(:hover, :focus-visible) { text-decoration-thickness: 2px; text-underline-of
 .topbar .wordmark { font-family: var(--font-display); font-weight: 700; letter-spacing: .01em; font-size: var(--text-heading); color: var(--ink); text-decoration: none; display: flex; align-items: center; gap: var(--space-2); }
 .topbar .wordmark img { width: 30px; height: 30px; }
 .topbar nav { display: flex; gap: var(--space-1); flex-wrap: wrap; width: 100%; padding-left: var(--space-3); margin-top: var(--space-2); }
-.btn { font: inherit; font-size: var(--text-small); font-weight: var(--weight-strong); text-decoration: none; color: var(--ink); border: 1.5px solid var(--line-strong); border-radius: var(--radius-sm); padding: var(--space-2) var(--space-3); background: var(--surface-200); cursor: pointer; }
+.btn { font: inherit; font-size: var(--text-small); font-weight: var(--weight-strong); text-decoration: none; color: var(--ink); border: 1.5px solid var(--line-strong); border-radius: var(--radius-sm); padding: var(--space-2) var(--space-3); background: var(--surface-200); cursor: pointer; display: inline-block; }   /* a link drawn as a button is a box too, so it can lift and press (an inline box takes no transform) */
 .btn:is(:hover, :focus-visible) { background: var(--surface-300); border-color: var(--ink); }
 .topbar nav a { font-size: var(--text-small); text-decoration: none; color: var(--ink); display: inline-flex; align-items: center; gap: var(--space-1); background: var(--surface-300); border: 1px solid var(--line-strong); border-bottom: 0; border-radius: var(--radius-sm) var(--radius-sm) 0 0; padding: var(--space-2) var(--space-3); }
 .topbar nav a:is(:hover, :focus-visible) { background: var(--surface-200); }
@@ -448,6 +448,8 @@ details > summary:is(:hover, :focus-visible) { background: color-mix(in srgb, va
   table.edit th.acts, table.edit td.acts { position: sticky; right: 0; background: var(--surface-200); border-left: 1px solid var(--line); }
   table.edit tr.editing td.acts { position: static; background: var(--surface-300); }
   table.edit tr.saved td.acts { background: color-mix(in srgb, var(--success) 14%, var(--surface-200)); }   /* the sticky column keeps an opaque tint, so scrolled cells never show through it */   /* while a row is edited its Save and Cancel scroll with it, so no focused field sits under them (DS-FOCUS-1) */
+  /* the opaque sticky cell takes the row's hover tint too, as a layer, so it comes at once like the row's (DS-MOTION-4) */
+  table.edit tbody tr:not(.editing):is(:hover, :focus-within) td.acts { background-image: linear-gradient(color-mix(in srgb, var(--ink) var(--hover-tint), transparent), color-mix(in srgb, var(--ink) var(--hover-tint), transparent)); }
 }
 .downloads { margin: var(--space-2) 0 var(--space-3); padding-left: var(--space-6); display: grid; gap: var(--space-1); max-width: 75ch; }
 
@@ -497,7 +499,7 @@ details > summary:is(:hover, :focus-visible) { background: color-mix(in srgb, va
 /* Life events on the timelines (issue 140): each marker, merged or not, is a button over its dot, so the keyboard and a tap reach it
    (DS-A11Y-1, DS-LAYOUT-2); the dot itself is drawn in the svg. The button shows only its focus ring. --x arrives as data. It is 44 px
    tall and 24 px wide (WCAG 2.5.8; EV_TARGET in dashboard.html); markers closer than that merge, so no two buttons overlap. */
-.hl .ev-marks { position: absolute; inset: 0 0 auto 0; height: 44px; pointer-events: none; }
+.hl .ev-marks { position: absolute; inset: 0 0 auto 0; height: 44px; pointer-events: none; z-index: 3; }   /* above an open tip (z-index 2), which can be hovered: it never covers the next marker */
 .hl .ev-mark { position: absolute; top: 0; left: var(--x); width: 24px; height: 44px; padding: 0; margin: 0; border: 0; background: transparent; cursor: default; pointer-events: auto; border-radius: var(--radius-full); }
 .hl .ev-mark:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .hl .chart text.ev-n { font-weight: var(--weight-strong); font-size: var(--text-caption); }

@@ -47,6 +47,9 @@ const settle = (page) => page.waitForTimeout(400)   // longer than any feedback 
       await page.mouse.up(); await away()
       await page.hover('#off', { force: true }); await settle(page)
       r.disabledLift = Math.round(await ty('#off')); await away()
+      await page.hover('#abtn'); await settle(page); r.linkBtnLift = Math.round(await ty('#abtn'))
+      await page.mouse.down(); await settle(page); r.linkBtnPressScale = Math.round((await sx('#abtn')) * 100) / 100
+      await page.mouse.up(); await away()
       await page.hover('#tab'); await settle(page); r.tabHoverBg = await cs('#tab', 'backgroundColor'); await away()
       await page.hover('#link'); await settle(page); r.linkHoverThickness = await cs('#link', 'textDecorationThickness'); await away()
       // the keyboard: Shift+Tab from the button reaches the link, Tab from it the button; focus-visible gets the hover colours
@@ -63,6 +66,9 @@ const settle = (page) => page.waitForTimeout(400)   // longer than any feedback 
       for (let y = d.bottom - 2; y <= pb.top + 6; y += 2) await page.mouse.move(d.left + 4, y)
       await settle(page)
       r.popOnItself = await page.$eval('.dfn-pop', (el) => !el.hidden)
+      // a marker's tip can be hovered, so it lies under the markers: the next marker is still the one the pointer finds
+      r.nextMarkerUnderTip = await page.$eval('#m2', (b) => { const q = b.getBoundingClientRect(), t = document.getElementById('evtip').getBoundingClientRect()
+        const x = q.left + q.width / 2, y = Math.max(q.top, t.top) + 4; const hit = document.elementFromPoint(x, y); return t.bottom > q.top + 4 && t.right > x ? hit && hit.id : 'tip does not overlap' })
       // a chart's tip, shown as a chart shows it; Esc closes it and the popover together
       await page.$eval('#tip', (el) => { el.hidden = false })
       await settle(page)
