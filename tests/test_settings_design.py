@@ -160,7 +160,7 @@ def test_the_next_step_flashes_what_was_recorded_and_undone(client, sample):
 
 def test_the_loaded_months_list_opens_only_when_short_and_counts_the_replaced(client, loaded):
     page = client.get("/upload").text
-    n = len(re.findall(r"<tr><td class=\"mono\">", page[page.index("<h2>Loaded months</h2>"):]))
+    n = len(re.findall(r"<tr data-group=\"[^\"]*\"><td class=\"mono\">", page[page.index("<h2>Loaded months</h2>"):]))
     summary = re.search(r"<details (open)?><summary class=\"muted\">Show the (\d+) files?", page)
     assert summary and int(summary.group(2)) == n and bool(summary.group(1)) == (n <= 8)
 
