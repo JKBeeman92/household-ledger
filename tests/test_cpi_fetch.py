@@ -103,6 +103,27 @@ def test_fetch_route_reports_and_rebuilds(client, reset_db, stub):
     assert "Nothing changed" in client.get("/cpi").text
 
 
+def _newest(page):
+    import html, re
+    p = page.split('<p id="cpi-newest">')[1].split("</p>")[0]
+    return " ".join(html.unescape(re.sub(r"<[^>]+>", "", p)).split())
+
+
+def test_cpi_page_names_each_estimate_once_and_says_which_will_be_published(client, reset_db):
+    with db.pool.connection() as conn:   # the shipped series' shape: a gap the series never filled, and the newest month carried
+        seed(conn, [("2025-09", "324.0", "FRED CPIAUCSL"), ("2025-10", "324.6", "INTERPOLATED (BLS did not publish Oct 2025; midpoint of Sep/Nov)"),
+                    ("2025-11", "325.2", "FRED CPIAUCSL"), ("2026-10", "336.3", "CARRIED FORWARD (not yet published as of 2026-11-01)")])
+    assert _newest(client.get("/cpi").text) == ("Newest month: Oct 2026, carried forward until the series publishes it. "
+                                                 "Oct 2025 is interpolated: the series has no value for that month.")
+    with db.pool.connection() as conn:   # more than four: a count and the newest, never a range that hides the gaps
+        seed(conn, [("2026-01", "330", "FRED CPIAUCSL")] + [(f"2026-{m:02d}", "331", "ESTIMATE") for m in (3, 5, 6, 8, 9, 10)])
+    assert _newest(client.get("/cpi").text) == ("Newest month: Oct 2026, an estimate until the series publishes it. "
+                                                 "5 earlier months (the newest Sep 2026) are also estimates until the series publishes them.")
+    with db.pool.connection() as conn:
+        seed(conn, [("2026-08", "330", "CARRIED FORWARD"), ("2026-09", "330", "CARRIED FORWARD"), ("2026-10", "331", "FRED CPIAUCSL")])
+    assert _newest(client.get("/cpi").text) == "Newest month: Oct 2026. Sep 2026, Aug 2026 are estimates until the series publishes them."
+
+
 def test_cpi_routes_need_editor(client, reset_db, auth_on):
     assert client.get("/cpi").status_code in (303, 307, 401, 403)
     assert client.post("/cpi/fetch").status_code in (303, 307, 401, 403)

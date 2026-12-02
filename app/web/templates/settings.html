@@ -4,7 +4,7 @@
 {% block content %}
 <p class="eyebrow">Configuration</p>
 <h1 class="page-title">Settings</h1>
-<p class="muted measure">Everything the pipeline decides from is here, as data. Edit and save; the dashboard keeps its figures until a rebuild, and a banner with <strong>Rebuild now</strong> appears until one has run. Each editor validates its format before saving.</p>
+<p class="muted measure">Everything the pipeline decides from is here, as data. Edit and save; the dashboard keeps its figures until a rebuild, and <strong>Rebuild now</strong> appears beside what you saved, and in a banner at the top, until one has run. Each editor validates its format before saving.</p>
 <p class="linkrow muted">Elsewhere: <a href="/reviews/provider">Review provider</a> <a href="/settings/tokens">API tokens</a> <a href="/settings/sources">Sources</a> <a href="/webhooks">Webhooks</a>{% if feedback_repo() %} <a href="/suggest">Suggest a feature</a>{% endif %}</p>
 {% if brand_problems %}<details class="keyhelp edge warn edge-note measure" id="brand-problems"><summary>Your theme fails {{ brand_problems|length }} contrast check{{ '' if brand_problems|length == 1 else 's' }}</summary>
   <p class="muted">The <code>theme.css</code> in <code>BRAND_DIR</code> leaves some text or marks too faint to read, or lacks a token the app draws with. Override those tokens per mode in the kit's own <code>theme.css</code> (docs/BRANDING.md, "Building a kit from an existing design system"). The same lines are in the container log.</p>
@@ -27,6 +27,9 @@
   {{ caller() if caller else "" }}
   <p class="tools"><button class="btn" type="button" data-add="{{ kind }}">Add row</button></p>
   {% if kind == "mapping" %}<p class="filterbox"><label for="mapping-filter">Filter the {{ rows|length }} Item mapping rows</label><input type="search" id="mapping-filter" data-filter="mapping" placeholder="Part of an item, category or note"></p>{% endif %}
+  {# what a row save says, beside the grid and not at the top of the page; once shown it stays in view while the grid scrolls, with Rebuild now beside it (DS-FLASH-3) #}
+  <div class="gridsay" data-say="{{ kind }}"><p class="rowstatus" role="status" aria-live="polite"></p>
+    <form method="post" action="/rebuild" hidden>{{ csrf_field(request) }}<input type="hidden" name="next" value="/settings#{{ kind }}" data-here><button class="btn" type="submit">Rebuild now</button></form></div>
   <div class="tablewrap" role="region" tabindex="0" aria-label="{{ ed.title }} table"><table class="plain edit" data-list="unbounded" data-kind="{{ kind }}" data-fields="{{ cols|join(',') }}"{% if kind == "mapping" %} data-flows="{{ flows|join(',') }}"{% endif %}{% if choices %} data-choices="{{ choices|tojson|forceescape }}"{% endif %}>
     <thead><tr>{% for c in cols %}<th data-sort="{{ c }}" scope="col"{% if c in nums %} class="num"{% endif %}><button type="button" class="sortbtn">{{ heads[loop.index0] }}</button></th>{% endfor %}<th class="acts"><span class="sr">Actions</span></th></tr></thead>
     <tbody>{% for r in rows %}{% set what = (r[cols[0]] ~ " " ~ r[cols[1]]) if kind == "events" else (r[cols[0]] if r[cols[0]] not in (none, "") else (r.key if kind == "goals" and r.key else "this row")) %}<tr>{% for c in cols %}{% set v = r[c] %}{% set has = v is not none and v != "" %}{% set unit = (r.unit or "") if kind == "goals" else "" %}{% set shown = (v|share(2, trim=True)) if has and kind == "goals" and c == "value" and unit.startswith("share") else ((v|money) if has and kind == "goals" and c == "value" and unit.startswith("usd") else ((v|money(2)) if has and kind == "accounts" and c == "escrow" else ((v|month_short) if has and kind == "events" and c == "m" else none))) %}<td data-f="{{ c }}"{% if c in nums %} class="num"{% endif %}{% if not has %} data-v=""{% elif shown is not none %} data-v="{{ r[c] }}"{% endif %}>{{ "—" if not has else (shown if shown is not none else r[c]) }}</td>{% endfor %}
@@ -64,7 +67,7 @@
     <form method="post" action="/settings/mapping">{{ csrf_field(request) }}
       <label for="mapping-csv">Item mapping as CSV</label>
       <textarea class="json" id="mapping-csv" name="body" spellcheck="false">{{ by_key.mapping.body }}</textarea>
-      <p class="mt-3"><button class="btn" type="submit">Replace Item mapping from CSV</button> <a class="btn" href="/settings/mapping.csv" download>Download CSV</a></p>
+      <p class="mt-3 linkrow"><button class="btn" type="submit">Replace Item mapping from CSV</button><a class="btn" href="/settings/mapping.csv" download>Download CSV</a></p>
     </form>
   </details>
 {% endcall %}

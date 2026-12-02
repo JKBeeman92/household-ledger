@@ -124,7 +124,8 @@ strong text use `--weight-strong`, not a typed weight. The wordmark, the current
 
 - **DS-TYPE-1** Sizes come from the scale. Nothing is set below `--text-caption`.
 - **DS-TYPE-2** Headings and headline figures are in the display face; nothing else is.
-- **DS-TYPE-3** Figures that are compared down a column are tabular and right-aligned.
+- **DS-TYPE-3** Figures that are compared down a column are tabular and right-aligned. A mark on some rows (an estimate) sits in
+  a slot every row keeps, explained once under the table, so it never pushes one row's digits out of line.
 - **DS-TYPE-4** Running text is no wider than 75 characters.
 - **DS-TYPE-5** The shipped kit serves its own font files. The app calls no outside host for type.
 
@@ -133,7 +134,7 @@ strong text use `--weight-strong`, not a typed weight. The wordmark, the current
 Spacing `--space-1 2 3 4 6 8 12 16` (4 to 64 px). Radius `--radius-sm md lg full`. Motion `--dur-fast` 120 ms, `--dur` 220 ms,
 `--dur-slow` 300 ms, `--ease`. Breakpoints: phone at 600 px, small at 820 px.
 
-- **DS-SPACE-1** Gaps and padding come from the spacing scale. A page spaces itself with the classes in `app.css` built from it (`.mt-3`, `.mb-2`, `.measure`, `.page-title`), never an inline `style`; only a custom property that carries data (`style="--edge: var(--success)"`) may be set inline.
+- **DS-SPACE-1** Gaps and padding come from the spacing scale. A page spaces itself with the classes in `app.css` built from it (`.mt-3`, `.mb-2`, `.measure`, `.page-title`), never an inline `style`; only a custom property that carries data (`style="--edge: var(--success)"`) may be set inline. Buttons and links set side by side sit in a row that spaces them from the scale and keeps the gap when it wraps (`.linkrow`), never apart by a bare space.
 - **DS-SHAPE-1** Sheets and controls are square-cornered, within what the kit's radius allows; only a count or a person is round.
 - **DS-MOTION-1** Motion shows where something came from, and lasts no longer than `--dur-slow`. Nothing moves under
   `prefers-reduced-motion`.
@@ -223,6 +224,9 @@ out falls back. Ids: `dashboard check-in close-month reviews settings day night 
 
 - **DS-TILE-1** A headline figure is a label, the figure in the display face, and one line saying what it is compared with.
 - **DS-TABLE-1** A table has a strong rule under its head and light rules between rows; numbers right, words left.
+- **DS-TABLE-2** A short table (four columns or fewer) fits at 390 px without scrolling: its name column and heads wrap, and a
+  row's notes (*new this quarter*, a stamp) sit on a second line under the name, never under a figure, so the column the table
+  is for is in view at first sight.
 - **DS-STATUS-1** A status is a stamp (`.status-chip`): a word in spaced capitals inside a double rule, in the verdict's colour.
   The word is fixed (DS-WORD-1): on the dashboard a gauge or a month against its plan says *On track*, *Needs a look* or
   *No goal set*, and the amount beside it (*$630 short*, *over the cap*) is plain text, not a second pill. A list does not stamp
@@ -235,10 +239,14 @@ out falls back. Ids: `dashboard check-in close-month reviews settings day night 
   action that happened but wants a look (a rebuild already running, a rebuild that does not reconcile, a value saved with a caveat)
   is `warn`, never `bad` (nor `ok`). A `.flash` that a template or script writes itself has no stamp, so its first words carry the verdict:
   the sign-in page (*You are signed out.*, *Not signed in:*), the upload mapping page (*Not saved:*, *Not read:*), the check-in
-  error (*Could not mark …*) and the messages the Settings grid writes in its status line, `#rowstatus` (*Saved*, *Saved, but
+  error (*Could not mark …*) and the messages a Settings grid writes in its own status line (DS-FLASH-3), or in `#rowstatus` where it has none (*Saved*, *Saved, but
   check:* in the warning colour, *Row not saved:*, *Row not deleted:*). The rebuild and stale-data banners give no verdict on an
   action; their first sentence states what is out of date. A flash's sentence is true on the page it lands on: a build summary
   that says *listed below* is not repeated on a page without that list; the flash names where the list is instead.
+- **DS-FLASH-3** A save that stays on the page (a row of a Settings grid) is answered beside what was saved, not only at the
+  top of the page: the row is marked *Saved* for a moment, and the grid's own status line, above its table, says what happened
+  to which row (*Saved “Groceries”.*, *Row deleted: “Groceries”.*) and, only when the dashboard needs a rebuild to show it,
+  says so and carries **Rebuild now**; never beside an error. Once written, the line stays in view while the grid scrolls.
 
 ### Charts
 

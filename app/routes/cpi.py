@@ -14,8 +14,15 @@ def cpi_page(request: Request, user=Depends(auth.require_editor)):
     with db.pool.connection() as conn:
         url = cpi_fetch.series_url(conn)
         rows = conn.execute("SELECT month, cpi, source FROM cpi ORDER BY month DESC").fetchall()
-    est = [r for r in rows if cpi_fetch.is_estimate(r["source"])]   # newest first, like rows
-    return render(request, "cpi.html", user, active="settings", url=url, default_url=cpi_fetch.DEFAULT_URL, latest=rows[0] if rows else None, latest_label=cpi_fetch.source_display(rows[0]["source"]) if rows else "", estimated=est, cpi_form=request.session.pop("cpi_form", None))
+    latest = rows[0] if rows else None
+    # Two kinds of estimate, newest first: a month carried forward (or estimated) waits for the series to publish it; an interpolated
+    # month fills a gap the series has no value for, so no fetch is expected to replace it.
+    gaps = [r for r in rows if cpi_fetch.is_interpolated(r["source"])]
+    waiting = [r for r in rows if cpi_fetch.is_estimate(r["source"]) and not cpi_fetch.is_interpolated(r["source"])]
+    latest_waits = bool(waiting) and waiting[0] is latest
+    return render(request, "cpi.html", user, active="settings", url=url, default_url=cpi_fetch.DEFAULT_URL, latest=latest,
+                  latest_waits=latest_waits, latest_carried=latest_waits and "carried" in latest["source"].lower(),
+                  waiting=waiting[1:] if latest_waits else waiting, gaps=gaps, cpi_form=request.session.pop("cpi_form", None))
 
 
 @router.post("/cpi/url")
