@@ -1,5 +1,7 @@
 {% extends "base.html" %}
 {% block title %}{{ household.title }}{% endblock %}
+{# the footnote at the foot of #dash-root says where the figures come from and when they change, so the shell's footer would say it twice #}
+{% block shellfoot %}{% endblock %}
 {% block content %}
 
 <div id="dash-root" class="hl{% if not span.has_data %} empty{% endif %}">

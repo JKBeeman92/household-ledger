@@ -22,9 +22,10 @@
     <span class="household">{{ household.name }}</span>
     {# administration sits apart from the monthly work, at the right (docs/DESIGN.md, DS-NAV-2) #}
     <div class="admin">
-      {% if user and user.is_editor %}<a class="btn" href="/settings" {% if active == 'settings' %}aria-current="page"{% endif %}>{{ glyph('settings') }} Settings</a>{% endif %}
-      <button type="button" class="btn" id="theme-toggle" aria-label="Switch to day mode"><span class="sun">{{ glyph('day') }} Day</span><span class="moon">{{ glyph('night') }} Night</span></button>
-      {% if user %}<a class="btn" href="/logout" title="{{ user.email }}">{{ glyph('sign-out') }} Sign out</a>{% endif %}
+      {# on a phone each shows its glyph alone and keeps its label for a screen reader (.lbl; DS-NAV-2, DS-GLYPH-2) #}
+      {% if user and user.is_editor %}<a class="btn" href="/settings" {% if active == 'settings' %}aria-current="page"{% endif %}>{{ glyph('settings') }} <span class="lbl">Settings</span></a>{% endif %}
+      <button type="button" class="btn" id="theme-toggle" aria-label="Switch to day mode"><span class="sun">{{ glyph('day') }} <span class="lbl">Day</span></span><span class="moon">{{ glyph('night') }} <span class="lbl">Night</span></span></button>
+      {% if user %}<a class="btn" href="/logout" title="{{ user.email }}">{{ glyph('sign-out') }} <span class="lbl">Sign out</span></a>{% endif %}
     </div>
     <nav aria-label="Pages">
       <a href="/" {% if active == 'dashboard' %}aria-current="page"{% endif %}>{{ glyph('dashboard') }} Dashboard</a>
@@ -38,11 +39,12 @@
   {% if user and user.is_editor %}<div class="flash warn" id="rebuild-banner" role="status" {% if not rebuild_needed %}hidden{% endif %}>
     <form method="post" action="/rebuild" class="rebuild-banner">{{ csrf_field(request) }}<input type="hidden" name="next" value="{{ request.url.path }}" data-here><span><strong>Settings changed since the last rebuild.</strong>
     The dashboard still shows the old figures.</span> <button class="btn" type="submit">Rebuild now</button></form></div>{% endif %}
-  {% with flashes = get_flashes() %}{% for f in flashes %}<div class="flash {{ f.kind }}" role="{{ 'alert' if f.kind == 'bad' else 'status' }}">{{ f.text }}</div>{% endfor %}{% endwith %}
+  {% with flashes = get_flashes() %}{% for f in flashes %}<div class="flash {{ f.kind }}" role="{{ 'alert' if f.kind == 'bad' else 'status' }}">{% if flash_words[f.kind] %}<span class="status-chip {{ f.kind }}">{{ flash_words[f.kind] }}</span> {% endif %}{{ f.text }}</div>{% endfor %}{% endwith %}
   <main id="main" tabindex="-1">
   {% block content %}{% endblock %}
   </main>
-  <p class="foot">{{ household.name }} · {{ words.name }} · built from your budget tool's exports. {{ words.footer }}</p>
+  {# the header already names the app and the household; a page with a footnote of its own (the dashboard) empties this block #}
+  {% block shellfoot %}<p class="foot">{{ words.footer }}</p>{% endblock %}
 </div>
 <script nonce="{{ csp_nonce(request) }}">
   document.getElementById('theme-toggle').addEventListener('click', () => {
@@ -58,9 +60,17 @@
   // horizontal scrollers say where more is hidden (CSS fades that edge)
   const more = (el) => { const l = el.scrollLeft > 4, r = el.scrollWidth - el.clientWidth - el.scrollLeft > 4; if (l || r) el.dataset.more = l && r ? 'both' : l ? 'start' : 'end'; else delete el.dataset.more; };
   const scrollers = () => document.querySelectorAll('.topbar nav, #dash-root .tabs');
-  addEventListener('load', () => { const cur = document.querySelector('.topbar nav [aria-current=page]'); if (cur) cur.scrollIntoView({ inline: 'nearest', block: 'nearest' });   // on a phone the current tab is never off-screen (DS-NAV-1)
-    scrollers().forEach((el) => { more(el); el.addEventListener('scroll', () => more(el), { passive: true }); }); });
-  addEventListener('resize', () => scrollers().forEach(more));
+  // on a phone the current tab is never off-screen (DS-NAV-1). Only the tab row scrolls, sideways: scrollIntoView would also move
+  // the page, and take it away from the #fragment a link or a form was sent to (DS-NAV-6)
+  const showCurrent = () => { const cur = document.querySelector('.topbar nav [aria-current=page]'), nav = cur && cur.closest('nav');
+    // an off-screen tab is brought to the row's start (clamped at its end): a snap point, which the row's scroll-snap keeps,
+    // where a part-way offset would be snapped back off-screen
+    if (nav) { const n = nav.getBoundingClientRect(), c = cur.getBoundingClientRect(); if (c.left < n.left || c.right > n.right) nav.scrollLeft += c.left - n.left - parseFloat(getComputedStyle(nav).paddingLeft); } };
+  let lastWidth = innerWidth;
+  addEventListener('load', () => { showCurrent(); scrollers().forEach((el) => { more(el); el.addEventListener('scroll', () => more(el), { passive: true }); }); });
+  // a rotation or a narrower window can push the current tab off-screen again; only a change of width counts, so a phone's
+  // address bar showing and hiding (a height change) never snaps back a tab row the household scrolled
+  addEventListener('resize', () => { if (innerWidth !== lastWidth) { lastWidth = innerWidth; showCurrent(); } scrollers().forEach(more); });
   // a form that returns where it was sent from keeps the URL's hash too (Settings tabs), which the server never sees
   document.addEventListener('submit', (e) => { const n = e.target.querySelector('input[name=next][data-here]'); if (n) n.value = location.pathname + location.search + location.hash; });
   // forms that need a second thought carry data-confirm (inline handlers are blocked by the CSP)
