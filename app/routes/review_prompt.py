@@ -26,7 +26,7 @@ def prompt_page(request: Request, month: str = "", user=Depends(auth.require_edi
                 tokens = review.estimate_tokens(conn, month) if context else None
                 error = None if context else "Pick a budget month from the list."
             except ValueError as e:
-                error = f"{e}. Upload that month and rebuild first."
+                error = str(e)   # a sentence for a person: the month in words and the remedy (review.MonthNotBuilt)
     return render(request, "reviews_prompt.html", user, active="reviews", text=text, customised=saved, months=months, month=month, context=context, tokens=tokens, error=error, default=review.SYSTEM)
 
 

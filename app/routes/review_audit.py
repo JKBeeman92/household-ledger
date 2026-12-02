@@ -6,7 +6,7 @@ from fastapi import APIRouter, Request, Depends, Form, HTTPException
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from .. import db, auth, review, review_providers as rp
-from ..web_helpers import flash, render, month_text
+from ..web_helpers import flash, render, month_text, _months
 
 router = APIRouter()
 MONTH = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
@@ -32,7 +32,9 @@ def review_confirm(request: Request, month: str = "", back: str = "", user=Depen
 def review_history(request: Request, user=Depends(auth.require_editor)):
     with db.pool.connection() as conn:
         rows = conn.execute("SELECT month, model, generated_at, hand_edited_at, sections, prompt FROM reviews ORDER BY month DESC").fetchall()
-    return render(request, "reviews_history.html", user, active="reviews", reviews=rows)
+        problem, latest = rp.resolve(conn).problem(), next(iter(_months(conn)), None)
+    # the empty state is the list page's (_reviews_empty.html): set up a provider, write the newest month, or close one (DS-EMPTY-1)
+    return render(request, "reviews_history.html", user, active="reviews", reviews=rows, problem=problem, latest=latest, empty_back="/reviews/history")
 
 
 def _get(conn, month: str):
@@ -57,7 +59,10 @@ def review_edit_save(request: Request, month: str, heading: list[str] = Form(def
     if not pairs or any(not h or not t for h, t in pairs):
         flash(request, "Not saved: every section needs both a heading and text, and at least one section must remain.", "bad")
         # what was typed comes back, with the half-filled sections marked, and the way back kept (DS-FORM-1)
-        request.session["review_edit"] = {"month": month, "sections": [{"heading": h, "text": t, "bad": bool(h) != bool(t)} for h, t in zip(heading, text)]}
+        typed = [{"heading": h, "text": t, "bad": bool(h) != bool(t)} for h, t in zip(heading, text)]
+        if len(typed) > 1 and not (typed[-1]["heading"] or typed[-1]["text"]):
+            typed[-1]["spare"] = True   # a blank last section is still the optional one to add (reviews_edit.html)
+        request.session["review_edit"] = {"month": month, "sections": typed}
         return RedirectResponse(f"/reviews/edit/{month}" + (f"?back={quote(back)}" if back else ""), status_code=303)
     sections = [{"order": i, "heading": h, "text": t} for i, (h, t) in enumerate(pairs, 1)]
     with db.pool.connection() as conn:
