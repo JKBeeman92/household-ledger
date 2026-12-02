@@ -1,0 +1,1408 @@
+{
+ "cli": {
+  "add-mapping": [
+   "<file>"
+  ],
+  "by-person": [
+   "<month>"
+  ],
+  "checkin": [
+   "<month>",
+   "<what>",
+   "<what>=status"
+  ],
+  "decisions": [],
+  "decisions add": [
+   "--amount",
+   "--category",
+   "--debt",
+   "--item",
+   "--kind",
+   "--kind=extra_payment",
+   "--kind=other",
+   "--kind=plan_change",
+   "--kind=save",
+   "--kind=spend_cap",
+   "--note",
+   "--person",
+   "--until",
+   "--until-payoff",
+   "<month>",
+   "<text>"
+  ],
+  "decisions carry": [
+   "<id>",
+   "<month>"
+  ],
+  "decisions check": [
+   "<id>",
+   "<month>",
+   "<verdict>",
+   "<verdict>=dropped",
+   "<verdict>=kept",
+   "<verdict>=partly"
+  ],
+  "decisions list": [
+   "<month>"
+  ],
+  "decisions remove": [
+   "<id>"
+  ],
+  "draft-mapping": [],
+  "export": [
+   "<what>",
+   "<what>=accounts",
+   "<what>=appearance",
+   "<what>=balances",
+   "<what>=cpi",
+   "<what>=decisions",
+   "<what>=events",
+   "<what>=goals",
+   "<what>=household",
+   "<what>=mapping",
+   "<what>=rules",
+   "<what>=tax_outcomes",
+   "<what>=tax_payments",
+   "<what>=yearly_bills",
+   "<what>=yearly_checklist"
+  ],
+  "export-mapping": [],
+  "export-settings": [
+   "<dir>"
+  ],
+  "import": [
+   "--dry-run",
+   "--profile",
+   "<paths>"
+  ],
+  "import-mapping": [
+   "<file>"
+  ],
+  "list-tokens": [
+   "--owner"
+  ],
+  "move-canonical": [
+   "<category>",
+   "<name>"
+  ],
+  "new-token": [
+   "--owner",
+   "--scope",
+   "<name>"
+  ],
+  "preview-mapping-migration": [],
+  "purchases": [],
+  "purchases add": [
+   "--amount",
+   "--by",
+   "--fund",
+   "--since",
+   "<label>"
+  ],
+  "purchases bought": [
+   "--apr",
+   "--borrowed",
+   "--event",
+   "--loan-account",
+   "--loan-category",
+   "--loan-item",
+   "--loan-type",
+   "<key>",
+   "<month>"
+  ],
+  "purchases change": [
+   "--amount",
+   "--by",
+   "--fund",
+   "--since",
+   "<key>",
+   "<label>"
+  ],
+  "purchases delete": [
+   "<key>"
+  ],
+  "purchases list": [],
+  "purchases reopen": [
+   "<key>"
+  ],
+  "quarter": [
+   "<which>"
+  ],
+  "rebuild": [],
+  "rename-canonical": [
+   "<new>",
+   "<old>"
+  ],
+  "rename-category": [
+   "<new>",
+   "<old>"
+  ],
+  "revoke-token": [
+   "--id",
+   "--owner",
+   "<name>"
+  ],
+  "set-accounts": [
+   "<file>"
+  ],
+  "set-appearance": [
+   "<file>"
+  ],
+  "set-balances": [
+   "<file>"
+  ],
+  "set-cpi": [
+   "<file>"
+  ],
+  "set-debt-type": [
+   "<debt_type>",
+   "<name>"
+  ],
+  "set-events": [
+   "<file>"
+  ],
+  "set-goals": [
+   "<file>"
+  ],
+  "set-household": [
+   "<file>"
+  ],
+  "set-rules": [
+   "<file>"
+  ],
+  "tax": [],
+  "tax forget-outcome": [
+   "<year>"
+  ],
+  "tax outcome": [
+   "--note",
+   "<amount>",
+   "<kind>",
+   "<kind>=owed",
+   "<kind>=refund",
+   "<year>"
+  ],
+  "tax paid": [
+   "--amount",
+   "<month>"
+  ],
+  "tax unpaid": [
+   "<month>"
+  ],
+  "yearly-bills": [],
+  "yearly-bills add": [
+   "--amount",
+   "--every",
+   "--fund",
+   "--month",
+   "<item>"
+  ],
+  "yearly-bills confirm": [
+   "--amount",
+   "--every",
+   "--fund",
+   "--month",
+   "<item>"
+  ],
+  "yearly-bills dismiss": [
+   "<item>"
+  ],
+  "yearly-bills report": [],
+  "yearly-bills restore": [
+   "<item>"
+  ],
+  "yearly-checklist": [],
+  "yearly-checklist add": [
+   "<label>"
+  ],
+  "yearly-checklist list": [
+   "--year"
+  ],
+  "yearly-checklist remove": [
+   "<key>"
+  ],
+  "yearly-checklist rename": [
+   "<key>",
+   "<label>"
+  ],
+  "yearly-checklist tick": [
+   "--note",
+   "<key>",
+   "<year>"
+  ],
+  "yearly-checklist untick": [
+   "<key>",
+   "<year>"
+  ]
+ },
+ "datasets": {
+  "balance_totals": [
+   "accounts",
+   "amount",
+   "estimated",
+   "kind",
+   "m",
+   "type"
+  ],
+  "balances": [
+   "account",
+   "amount",
+   "confirmed",
+   "emergency",
+   "in_net_worth",
+   "kind",
+   "m",
+   "person",
+   "source",
+   "type"
+  ],
+  "before_after": [
+   "after",
+   "before",
+   "change",
+   "kind",
+   "label",
+   "m",
+   "movers",
+   "n",
+   "new_categories",
+   "new_normal",
+   "person",
+   "short"
+  ],
+  "budget_items": [
+   "actual",
+   "canonical",
+   "category",
+   "flow",
+   "group",
+   "item",
+   "m",
+   "planned"
+  ],
+  "build_meta": [
+   "cpi_base",
+   "cpi_base_month"
+  ],
+  "by_person": [
+   "earned",
+   "earned_change",
+   "earned_share",
+   "m",
+   "spent",
+   "spent_change",
+   "who"
+  ],
+  "cat_month": [
+   "amount",
+   "amount_real",
+   "category",
+   "m"
+  ],
+  "cat_quarter": [
+   "amount",
+   "amount_real",
+   "category",
+   "quarter"
+  ],
+  "cat_year": [
+   "amount",
+   "amount_real",
+   "category",
+   "y"
+  ],
+  "coming_up": [
+   "amount",
+   "kind",
+   "label",
+   "m",
+   "public_label",
+   "ref",
+   "source"
+  ],
+  "cpi": [
+   "cpi",
+   "month",
+   "source"
+  ],
+  "debt_to_income": [
+   "debt",
+   "dti",
+   "dti_12",
+   "dti_takehome",
+   "dti_takehome_12",
+   "gross",
+   "housing",
+   "housing_dti",
+   "housing_dti_12",
+   "housing_takehome",
+   "housing_takehome_12",
+   "m",
+   "months_12",
+   "takehome"
+  ],
+  "debts": [
+   "debt_type",
+   "first",
+   "item",
+   "last",
+   "months",
+   "paid_off",
+   "total"
+  ],
+  "decision_summary": [
+   "checked",
+   "in_force",
+   "kept",
+   "rate",
+   "since",
+   "through"
+  ],
+  "decisions": [
+   "auto_figure",
+   "auto_verdict",
+   "id",
+   "kind",
+   "m",
+   "made_in",
+   "person",
+   "status",
+   "target",
+   "text",
+   "until",
+   "verdict"
+  ],
+  "emergency_fund": [
+   "accounts",
+   "change",
+   "emergency",
+   "m",
+   "months",
+   "outgo",
+   "outgo_from",
+   "outgo_months",
+   "outgo_since",
+   "outgo_switch",
+   "outgo_switch_event",
+   "outgo_switch_since",
+   "unconfirmed"
+  ],
+  "employer": [
+   "amount",
+   "employer",
+   "m",
+   "n"
+  ],
+  "events": [
+   "kind",
+   "label",
+   "m",
+   "new_normal",
+   "on_chart",
+   "person"
+  ],
+  "exclusions": [
+   "amount",
+   "detail",
+   "item",
+   "key",
+   "kind",
+   "unit",
+   "value"
+  ],
+  "goal_config": [
+   "catchall_items",
+   "giving_categories",
+   "housing_categories",
+   "paycheck_min",
+   "plan_keep_categories",
+   "savings_groups"
+  ],
+  "goals": [
+   "confirmed_at",
+   "done_at",
+   "done_month",
+   "funded_by",
+   "funded_kind",
+   "key",
+   "label",
+   "note",
+   "since_month",
+   "target_amount",
+   "target_month",
+   "unit",
+   "value"
+  ],
+  "item_year": [
+   "amount",
+   "category",
+   "item",
+   "y"
+  ],
+  "look_ahead": [
+   "assets",
+   "cash",
+   "cash_3",
+   "coming_up",
+   "debt_free",
+   "debt_free_open",
+   "debt_free_within",
+   "freed",
+   "freed_by",
+   "goals",
+   "growth",
+   "growth_pct",
+   "h",
+   "m",
+   "net_worth",
+   "net_worth_3",
+   "net_worth_now",
+   "pace",
+   "pace_3",
+   "pace_from",
+   "pace_months",
+   "pace_since",
+   "pace_switch",
+   "pace_switch_event",
+   "pace_switch_since",
+   "paid_down",
+   "until"
+  ],
+  "monthly": [
+   "debt",
+   "debt_real",
+   "income",
+   "income_real",
+   "m",
+   "net",
+   "net_real",
+   "pretax",
+   "pretax_real",
+   "spend",
+   "spend_real"
+  ],
+  "net_worth": [
+   "accounts",
+   "added",
+   "added_12",
+   "added_accounts",
+   "assets",
+   "change",
+   "change_12",
+   "closed",
+   "confirmed",
+   "debts",
+   "estimated",
+   "happened",
+   "happened_12",
+   "home",
+   "home_change",
+   "m",
+   "net_worth",
+   "net_worth_ex_home",
+   "net_worth_real",
+   "you_did",
+   "you_did_12"
+  ],
+  "payoff": [
+   "account",
+   "apr",
+   "at_least",
+   "balance",
+   "balance_source",
+   "basis",
+   "change",
+   "m",
+   "months",
+   "moved",
+   "moved_text",
+   "notes",
+   "paid_more",
+   "payment",
+   "payoff",
+   "person",
+   "status",
+   "type"
+  ],
+  "people": [
+   "amount",
+   "role",
+   "who",
+   "y"
+  ],
+  "plan_suggestions": [
+   "avg12",
+   "avg_from",
+   "avg_months",
+   "avg_since",
+   "avg_switch",
+   "avg_switch_event",
+   "avg_switch_since",
+   "category",
+   "flow",
+   "m",
+   "planned",
+   "suggest"
+  ],
+  "planned_purchases": [
+   "done",
+   "done_month",
+   "funded_by",
+   "funded_kind",
+   "key",
+   "label",
+   "m",
+   "months_left",
+   "needed",
+   "pace",
+   "reach_m",
+   "remaining",
+   "saved",
+   "says",
+   "short_by",
+   "since_month",
+   "target_amount",
+   "target_month",
+   "verdict"
+  ],
+  "quarter_review": [
+   "debt_change",
+   "first",
+   "last",
+   "months",
+   "movers_previous",
+   "movers_year_ago",
+   "net_worth_change",
+   "next",
+   "partial",
+   "previous",
+   "quarter",
+   "this",
+   "year_ago"
+  ],
+  "quarterly": [
+   "debt",
+   "debt_real",
+   "first",
+   "income",
+   "income_real",
+   "last",
+   "loaded",
+   "months",
+   "net",
+   "net_real",
+   "partial",
+   "pretax",
+   "quarter",
+   "savings_rate",
+   "spend",
+   "spend_real"
+  ],
+  "reconciliation": [
+   "delta",
+   "item",
+   "m",
+   "spent",
+   "status",
+   "txn_sum"
+  ],
+  "recurring": [
+   "active",
+   "first",
+   "item",
+   "last",
+   "lifetime",
+   "monthly_now"
+  ],
+  "review": [
+   "heading",
+   "m",
+   "order",
+   "text"
+  ],
+  "slush": [
+   "amount",
+   "item",
+   "y"
+  ],
+  "tax": [
+   "contract_income",
+   "expected",
+   "m",
+   "needs_dates",
+   "next_deadline",
+   "next_label",
+   "paid_this_year",
+   "pct",
+   "quarter_expected",
+   "quarter_income",
+   "quarter_months",
+   "set_aside",
+   "set_aside_kind",
+   "short",
+   "year"
+  ],
+  "verify": [
+   "amount",
+   "item",
+   "m",
+   "merchant"
+  ],
+  "year_review": [
+   "ahead",
+   "change",
+   "debt",
+   "decisions",
+   "events",
+   "first",
+   "last",
+   "months",
+   "movers",
+   "net_worth",
+   "net_worth_previous",
+   "partial",
+   "previous",
+   "this",
+   "withholding",
+   "year"
+  ],
+  "yearly": [
+   "debt",
+   "debt_real",
+   "income",
+   "income_real",
+   "months",
+   "net",
+   "net_real",
+   "pretax",
+   "savings_rate",
+   "savings_rate_pretax",
+   "spend",
+   "spend_real",
+   "y"
+  ],
+  "yearly_bills": [
+   "amount",
+   "detected",
+   "every_years",
+   "evidence",
+   "funded_by",
+   "funded_guess",
+   "funded_kind",
+   "item",
+   "last_paid",
+   "missed",
+   "month",
+   "months_left",
+   "next_due",
+   "per_month",
+   "set_aside",
+   "short",
+   "source",
+   "years_seen"
+  ]
+ },
+ "env": {
+  ".env.example": [
+   "ALLOWED_GROUPS",
+   "ANTHROPIC_API_KEY",
+   "AUTH_DISABLED",
+   "BACKUP_INTERVAL_HOURS",
+   "BACKUP_KEEP_DAYS",
+   "BASE_URL",
+   "CSP_FONT_SRC",
+   "CSP_IMG_SRC",
+   "CSP_STYLE_SRC",
+   "EDITOR_GROUPS",
+   "FORWARDED_ALLOW_IPS",
+   "GROUP_RECHECK_SECONDS",
+   "I_KNOW_AUTH_IS_OFF",
+   "LEDGER_DATA",
+   "LOG_FORMAT",
+   "MAX_UPLOAD_MB",
+   "OIDC_CLIENT_ID",
+   "OIDC_CLIENT_SECRET",
+   "OIDC_ISSUER",
+   "POSTGRES_PASSWORD",
+   "REVIEW_API_KEY",
+   "REVIEW_BASE_URL",
+   "REVIEW_MAX_TOKENS",
+   "REVIEW_MODEL",
+   "REVIEW_PROVIDER",
+   "SESSION_MAX_AGE",
+   "SESSION_SECRET"
+  ]
+ },
+ "ledger_csv": {
+  "ledger.csv": [
+   "BudgetMonth",
+   "CalendarMonth",
+   "Date",
+   "Group",
+   "Item",
+   "Type",
+   "CanonicalItem",
+   "Category",
+   "Flow",
+   "Merchant",
+   "MerchantNorm",
+   "Amount",
+   "AmountReal",
+   "Earner",
+   "Payer",
+   "Employer",
+   "IsTransfer",
+   "IsPlug",
+   "TransferPair",
+   "InTotals",
+   "HasNote",
+   "Note",
+   "SourceFile",
+   "SourceRow"
+  ]
+ },
+ "mcp_datasets": {
+  "balance_totals": [
+   "accounts",
+   "amount",
+   "estimated",
+   "kind",
+   "m",
+   "type"
+  ],
+  "before_after": [
+   "after",
+   "before",
+   "change",
+   "kind",
+   "label",
+   "m",
+   "movers",
+   "n",
+   "new_categories",
+   "new_normal",
+   "person",
+   "short"
+  ],
+  "budget_items": [
+   "actual",
+   "canonical",
+   "category",
+   "flow",
+   "group",
+   "item",
+   "m",
+   "planned"
+  ],
+  "by_person": [
+   "earned",
+   "earned_change",
+   "earned_share",
+   "m",
+   "spent",
+   "spent_change",
+   "who"
+  ],
+  "cat_month": [
+   "amount",
+   "amount_real",
+   "category",
+   "m"
+  ],
+  "cat_quarter": [
+   "amount",
+   "amount_real",
+   "category",
+   "quarter"
+  ],
+  "cat_year": [
+   "amount",
+   "amount_real",
+   "category",
+   "y"
+  ],
+  "coming_up": [
+   "amount",
+   "kind",
+   "label",
+   "m",
+   "source"
+  ],
+  "cpi": [
+   "cpi",
+   "month",
+   "source"
+  ],
+  "debt_to_income": [
+   "debt",
+   "dti",
+   "dti_12",
+   "dti_takehome",
+   "dti_takehome_12",
+   "gross",
+   "housing",
+   "housing_dti",
+   "housing_dti_12",
+   "housing_takehome",
+   "housing_takehome_12",
+   "m",
+   "months_12",
+   "takehome"
+  ],
+  "debts": [
+   "debt_type",
+   "first",
+   "item",
+   "last",
+   "months",
+   "paid_off",
+   "total"
+  ],
+  "decision_summary": [
+   "checked",
+   "in_force",
+   "kept",
+   "rate",
+   "since",
+   "through"
+  ],
+  "decisions": [
+   "auto_figure",
+   "auto_verdict",
+   "id",
+   "kind",
+   "m",
+   "made_in",
+   "person",
+   "status",
+   "target",
+   "text",
+   "until",
+   "verdict"
+  ],
+  "emergency_fund": [
+   "accounts",
+   "change",
+   "emergency",
+   "m",
+   "months",
+   "outgo",
+   "outgo_from",
+   "outgo_months",
+   "outgo_since",
+   "outgo_switch",
+   "outgo_switch_event",
+   "outgo_switch_since",
+   "unconfirmed"
+  ],
+  "employer": [
+   "amount",
+   "employer",
+   "m",
+   "n"
+  ],
+  "events": [
+   "kind",
+   "label",
+   "m",
+   "new_normal",
+   "on_chart",
+   "person"
+  ],
+  "exclusions": [
+   "amount",
+   "detail",
+   "item",
+   "key",
+   "kind",
+   "unit",
+   "value"
+  ],
+  "goals": [
+   "confirmed_at",
+   "done_at",
+   "done_month",
+   "funded_by",
+   "funded_kind",
+   "key",
+   "label",
+   "note",
+   "since_month",
+   "target_amount",
+   "target_month",
+   "unit",
+   "value"
+  ],
+  "item_year": [
+   "amount",
+   "category",
+   "item",
+   "y"
+  ],
+  "look_ahead": [
+   "assets",
+   "cash",
+   "cash_3",
+   "coming_up",
+   "debt_free",
+   "debt_free_open",
+   "debt_free_within",
+   "freed",
+   "freed_by",
+   "goals",
+   "growth",
+   "growth_pct",
+   "h",
+   "m",
+   "net_worth",
+   "net_worth_3",
+   "net_worth_now",
+   "pace",
+   "pace_3",
+   "pace_from",
+   "pace_months",
+   "pace_since",
+   "pace_switch",
+   "pace_switch_event",
+   "pace_switch_since",
+   "paid_down",
+   "until"
+  ],
+  "monthly": [
+   "debt",
+   "debt_real",
+   "income",
+   "income_real",
+   "m",
+   "net",
+   "net_real",
+   "pretax",
+   "pretax_real",
+   "spend",
+   "spend_real"
+  ],
+  "net_worth": [
+   "accounts",
+   "added",
+   "added_12",
+   "added_accounts",
+   "assets",
+   "change",
+   "change_12",
+   "closed",
+   "confirmed",
+   "debts",
+   "estimated",
+   "happened",
+   "happened_12",
+   "home",
+   "home_change",
+   "m",
+   "net_worth",
+   "net_worth_ex_home",
+   "net_worth_real",
+   "you_did",
+   "you_did_12"
+  ],
+  "people": [
+   "amount",
+   "role",
+   "who",
+   "y"
+  ],
+  "plan_suggestions": [
+   "avg12",
+   "avg_from",
+   "avg_months",
+   "avg_since",
+   "avg_switch",
+   "avg_switch_event",
+   "avg_switch_since",
+   "category",
+   "flow",
+   "m",
+   "planned",
+   "suggest"
+  ],
+  "planned_purchases": [
+   "done",
+   "done_month",
+   "funded_by",
+   "funded_kind",
+   "key",
+   "label",
+   "m",
+   "months_left",
+   "needed",
+   "pace",
+   "reach_m",
+   "remaining",
+   "saved",
+   "says",
+   "short_by",
+   "since_month",
+   "target_amount",
+   "target_month",
+   "verdict"
+  ],
+  "quarter_review": [
+   "debt_change",
+   "first",
+   "last",
+   "months",
+   "movers_previous",
+   "movers_year_ago",
+   "net_worth_change",
+   "next",
+   "partial",
+   "previous",
+   "quarter",
+   "this",
+   "year_ago"
+  ],
+  "quarterly": [
+   "debt",
+   "debt_real",
+   "first",
+   "income",
+   "income_real",
+   "last",
+   "loaded",
+   "months",
+   "net",
+   "net_real",
+   "partial",
+   "pretax",
+   "quarter",
+   "savings_rate",
+   "spend",
+   "spend_real"
+  ],
+  "reconciliation": [
+   "delta",
+   "item",
+   "m",
+   "spent",
+   "status",
+   "txn_sum"
+  ],
+  "recurring": [
+   "active",
+   "first",
+   "item",
+   "last",
+   "lifetime",
+   "monthly_now"
+  ],
+  "review": [
+   "heading",
+   "m",
+   "order",
+   "text"
+  ],
+  "slush": [
+   "amount",
+   "item",
+   "y"
+  ],
+  "tax": [
+   "contract_income",
+   "expected",
+   "m",
+   "needs_dates",
+   "next_deadline",
+   "next_label",
+   "paid_this_year",
+   "pct",
+   "quarter_expected",
+   "quarter_income",
+   "quarter_months",
+   "set_aside",
+   "set_aside_kind",
+   "short",
+   "year"
+  ],
+  "year_review": [
+   "ahead",
+   "change",
+   "debt",
+   "decisions",
+   "events",
+   "first",
+   "last",
+   "months",
+   "movers",
+   "net_worth",
+   "net_worth_previous",
+   "partial",
+   "previous",
+   "this",
+   "withholding",
+   "year"
+  ],
+  "yearly": [
+   "debt",
+   "debt_real",
+   "income",
+   "income_real",
+   "months",
+   "net",
+   "net_real",
+   "pretax",
+   "savings_rate",
+   "savings_rate_pretax",
+   "spend",
+   "spend_real",
+   "y"
+  ],
+  "yearly_bills": [
+   "amount",
+   "detected",
+   "every_years",
+   "evidence",
+   "funded_by",
+   "funded_guess",
+   "funded_kind",
+   "item",
+   "last_paid",
+   "missed",
+   "month",
+   "months_left",
+   "next_due",
+   "per_month",
+   "set_aside",
+   "short",
+   "source",
+   "years_seen"
+  ]
+ },
+ "mcp_results": {
+  "category_trend": [
+   "amount",
+   "amount_real",
+   "category",
+   "month"
+  ],
+  "goals": [
+   "confirmed_at",
+   "done_at",
+   "done_month",
+   "funded_by",
+   "funded_kind",
+   "key",
+   "label",
+   "note",
+   "since_month",
+   "target_amount",
+   "target_month",
+   "unit",
+   "value"
+  ],
+  "list_months": [
+   "debt",
+   "has_review",
+   "income",
+   "month",
+   "net",
+   "spend"
+  ],
+  "month_summary": [
+   "categories",
+   "envelopes",
+   "event_details",
+   "events",
+   "has_review",
+   "month",
+   "totals"
+  ],
+  "review": [
+   "generated_at",
+   "hand_edited_at",
+   "month",
+   "sections",
+   "written_by"
+  ],
+  "review_instructions": [],
+  "save_review": [
+   "month",
+   "saved",
+   "sections"
+  ]
+ },
+ "mcp_tools": {
+  "category_trend": [
+   "category",
+   "months"
+  ],
+  "get_dataset": [
+   "name"
+  ],
+  "goals": [],
+  "list_months": [],
+  "month_summary": [
+   "m"
+  ],
+  "review": [
+   "m"
+  ],
+  "review_instructions": [],
+  "save_review": [
+   "m",
+   "sections"
+  ]
+ },
+ "metrics": {
+  "/metrics": [
+   "ledger_last_build_duration_seconds",
+   "ledger_last_build_ok",
+   "ledger_last_build_timestamp_seconds",
+   "ledger_last_review_timestamp_seconds",
+   "ledger_months_loaded",
+   "ledger_months_missing",
+   "ledger_reconciliation_problems"
+  ]
+ },
+ "rules_json": {
+  "rules.json": [
+   "assumed_growth_pct",
+   "catchall_items",
+   "contract_income_items",
+   "cpi_base_month",
+   "debt_groups",
+   "debt_paid_off_months",
+   "debt_plug_until",
+   "decision_partly_over",
+   "decision_partly_share",
+   "employer_before",
+   "employer_before.month",
+   "employer_before.name",
+   "employers",
+   "employers[].match",
+   "employers[].name",
+   "goal_giving_categories",
+   "goal_housing_categories",
+   "goal_savings_groups",
+   "income_by_person",
+   "income_groups",
+   "item_name_suffixes",
+   "loan_categories",
+   "merchant_rules",
+   "offbudget_since",
+   "pass_through_floor",
+   "pass_through_income_share",
+   "pass_through_multiple",
+   "pass_through_quiet_share",
+   "pass_through_window",
+   "paycheck_items",
+   "paycheck_min",
+   "payer_items_by_person",
+   "payer_prefix_by_person",
+   "people",
+   "plan_keep_categories",
+   "recurring_categories",
+   "tax_deadlines",
+   "tax_deadlines[].label",
+   "tax_deadlines[].m",
+   "tax_set_aside_items",
+   "transfer_item_names",
+   "transfer_item_words",
+   "transfer_merchants",
+   "verify_transfer_prefixes",
+   "withholding_note_at",
+   "year_start_month",
+   "yearly_bill_min_years",
+   "yearly_bill_tolerance"
+  ]
+ },
+ "settings_zip_files": {
+  "settings.zip": [
+   "accounts.csv",
+   "appearance.json",
+   "checkins.json",
+   "cpi_u.csv",
+   "decisions.json",
+   "events.json",
+   "goals.json",
+   "household.json",
+   "item_mapping.csv",
+   "manifest.json",
+   "rules.json",
+   "tax_outcomes.json",
+   "tax_payments.json",
+   "yearly_bills.csv",
+   "yearly_checklist.json"
+  ]
+ },
+ "webhooks": {
+  "build.completed": [
+   "currency",
+   "dashboard_url",
+   "event",
+   "figures",
+   "figures.debt",
+   "figures.income",
+   "figures.net",
+   "figures.spend",
+   "household",
+   "id",
+   "month",
+   "reconciliation",
+   "reconciliation.problems",
+   "reconciliation.status",
+   "sent_at"
+  ],
+  "checkin.completed": [
+   "currency",
+   "dashboard_url",
+   "event",
+   "figures",
+   "figures.debt",
+   "figures.income",
+   "figures.net",
+   "figures.spend",
+   "household",
+   "id",
+   "mode",
+   "month",
+   "reconciliation",
+   "reconciliation.problems",
+   "reconciliation.status",
+   "sent_at",
+   "steps"
+  ],
+  "months.missing": [
+   "dashboard_url",
+   "event",
+   "household",
+   "id",
+   "months",
+   "sent_at"
+  ],
+  "review.stored": [
+   "currency",
+   "dashboard_url",
+   "event",
+   "figures",
+   "figures.debt",
+   "figures.income",
+   "figures.net",
+   "figures.spend",
+   "household",
+   "id",
+   "month",
+   "reconciliation",
+   "reconciliation.problems",
+   "reconciliation.status",
+   "sections",
+   "sent_at"
+  ],
+  "test": [
+   "dashboard_url",
+   "event",
+   "household",
+   "id",
+   "note",
+   "sent_at"
+  ]
+ }
+}

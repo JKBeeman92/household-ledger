@@ -11,6 +11,11 @@ Every upgrade, whatever the version:
 
 Migrations are not reversible. To roll back, pin the previous image tag in `docker-compose.yml` and restore the backup from step 2.
 
+Upgrading several releases in one step works: every pending migration applies at the first start, in order.
+`tests/test_upgrade_path.py` starts the current code on a populated 0.3.0 database and checks that every migration applies, that
+no export row or setting is lost, and that the rebuilt figures equal a new install's from the same files. Read each section
+between your release and the new one all the same: some ask for something before the upgrade (0.5.0) or after it.
+
 ## 1.0.0
 
 ### The database moves to Postgres 18 (one time, by hand)
@@ -21,36 +26,56 @@ mount at `/var/lib/postgresql`). So this upgrade is a dump of the 16 database an
 old `postgres/`. The old directory is not touched, which is what makes the rollback below work. It takes a few minutes for a
 household's database.
 
-The dumps in `backups/` are readable only by root, so every command below reads them inside the `backup` container, which has
-them mounted, rather than through your shell. Paths assume `LEDGER_DATA=/srv/ledger`; use yours, and run each command in it.
+Run every command below in the directory that holds your `docker-compose.yml` and `.env`. `db/`, `postgres/` and `backups/` live
+in your `LEDGER_DATA` directory (`./data` if you never set it); the commands write it as `$D`, so set that first, e.g.
+`D=/srv/ledger`. The dumps in `backups/` are readable only by root, so every command reads them inside the `backup` container, which
+has them mounted, rather than through your shell. If your compose file has no `backup` service, add it from the 0.9.x release's
+file first (it is a profile, so a plain `up` does not start it), or take the manual dump in the README ("Backups") and restore it the
+same way.
 
 1. **On 0.9.x, still running, take a dump and check it:**
 
    ```sh
-   cd /srv/ledger
    docker compose --profile backup run --rm -e BACKUP_ONCE=1 backup
-   sudo ls -l backups/                  # the newest ledger-<UTC time>.dump, written just now, is the one to restore
+   docker compose --profile backup run --rm -T backup 'ls -l /backups'   # the newest ledger-<UTC time>.dump, written just now
    docker compose --profile backup run --rm -T backup 'pg_restore --list /backups/ledger-YYYYMMDDTHHMMSSZ.dump' | grep -c 'TABLE DATA'
    ```
 
-   The last line must print a number well above zero. Also download `settings.zip` from **Close a month** as a second copy of the
-   settings.
+   The last line must print a number well above zero. Keep a second copy of the settings too: **Close a month** → `settings.zip`,
+   or without a browser
+
+   ```sh
+   docker compose exec -T ledger sh -c 'python -m app.admin export-settings /tmp/s && tar -C /tmp/s -cf - .' > settings-0.9.tar
+   ```
 2. **Stop everything and keep the old compose file:** `docker compose --profile backup down`, then
    `cp docker-compose.yml docker-compose.yml.0.9`. That copy is what the rollback starts, so it must be your 0.9.x file as it ran:
    its `ledger` image is 0.9.x and its `ledger-db` is `postgres:16-alpine` on `postgres/`.
 3. **Take 1.0.0's `docker-compose.yml`** (from the release). If you edited yours, carry your edits over by hand; the lines that
    change are the `ledger` image tag, `ledger-db`'s `image`, `volumes` and `healthcheck`, and `backup`'s `image`.
-4. **Start only the new, empty database:** `mkdir -p db && docker compose up -d ledger-db`, then wait for
-   `docker compose ps ledger-db` to say `healthy`. It creates the `ledger` database and user from `.env`, as on a first install.
+4. **Start only the new, empty database:**
+
+   ```sh
+   mkdir -p "$D/db" && chmod 755 "$D/db"
+   docker compose up -d ledger-db
+   ```
+
+   then wait for `docker compose ps ledger-db` to say `healthy`. It creates the `ledger` database and user from `.env`, as on a first
+   install. `db/` must be enterable by others (755): from 18 the image runs as its own `postgres` user *inside* `db/`, and a `db/`
+   made under a strict umask (700 or 750) leaves `ledger-db` restarting for ever with *"mkdir: can't create directory
+   '/var/lib/postgresql/18/': Permission denied"* (`docker compose ps` shows `Restarting`, never `unhealthy`). To keep the data
+   private, restrict `$D` itself, not `db/`.
 5. **Restore the dump into it**, in one transaction:
 
    ```sh
    docker compose --profile backup run --rm -T backup 'pg_restore --no-owner --single-transaction -d ledger /backups/ledger-YYYYMMDDTHHMMSSZ.dump'
+   echo $?
    ```
 
-   It prints nothing when it succeeds. If it prints anything, nothing was restored: do not run it again into the same `db/`, and
-   do not go on to step 6. Run `docker compose down` and `sudo rm -rf db`, and start again from step 4.
-6. **Start the app:** `docker compose up -d && docker compose logs -f ledger`. The 1.0.0 migrations apply as for any upgrade.
+   `pg_restore` prints nothing when it succeeds (Compose's own `Container … Created` lines are not its output) and `echo $?` shows
+   `0`. If `pg_restore` prints an error, nothing was restored: do not run it again into the same `db/`, and do not go on to step 6.
+   Run `docker compose down` and `sudo rm -rf "$D/db"`, and start again from step 4.
+6. **Start the app:** `docker compose up -d && docker compose logs -f ledger`. Any migration newer than your release applies now,
+   as for any upgrade; if the log shows none, that is expected (the restore brought your 0.9.x schema, and 1.0.0 may add none).
 7. **Check it:** `docker compose exec ledger python -m app.admin rebuild` must exit 0 (every month reconciles), and the
    [`FIRST-RUN.md`](FIRST-RUN.md) checklist must pass. If you run the nightly backup, start it again, now on 18:
    `docker compose --profile backup up -d`, and `docker compose logs backup` must show `backup written`.
@@ -60,9 +85,8 @@ them mounted, rather than through your shell. Paths assume `LEDGER_DATA=/srv/led
 `postgres/` directory; anything entered on 1.0.0 is not in it.
 
 **Afterwards.** Delete `postgres/` and `docker-compose.yml.0.9` only once a month has closed cleanly on 1.0.0 and a dump written on
-18 is in `backups/` and copied off the machine (`postgres/` is owned by the database container's user:
-`sudo rm -rf /srv/ledger/postgres`). `db/` is the database from now on. A later move to Postgres 19 can then upgrade in place within
-`db/`; it will have its own note here.
+18 is in `backups/` and copied off the machine (`postgres/` is owned by the database container's user: `sudo rm -rf "$D/postgres"`).
+`db/` is the database from now on. A later move to Postgres 19 can then upgrade in place within `db/`; it will have its own note here.
 
 **Two shortcuts go wrong**, and neither loses data as long as you go back to step 1 rather than on:
 
@@ -70,14 +94,24 @@ them mounted, rather than through your shell. Paths assume `LEDGER_DATA=/srv/led
   Docker images are configured to store database data in a format which is compatible with pg_ctlcluster"*, and the app waits for
   it.
 - **Taking 1.0.0's compose file and skipping the restore.** The app starts on the new, empty `db/` and shows a first-run household.
-  Your data is still in `postgres/`, but no dump of it was taken, and the newest file in `backups/` may be old or, if the backup
-  service ran, a dump of this empty database. Do not restore it. Run `docker compose --profile backup down` and `sudo rm -rf db`
-  first.
+  With exports in your import directory it also loads them all into that empty database and logs *"import dir … the rebuild after
+  them failed: N item(s) have no mapping"*. Don't act on that message: it is about the wrong database. Your data is still in
+  `postgres/`, but no dump of it was taken, and the newest file in `backups/` may be old or, if the backup service ran, a dump of
+  this empty database. Do not restore it. Run `docker compose --profile backup down` and `sudo rm -rf "$D/db"` first.
 
 In both cases, put back your 0.9.x compose file as a whole: the release's file, or yours with the `ledger` image on the 0.9.x tag
 **and** `ledger-db` and `backup` on `postgres:16-alpine`, `ledger-db`'s volume `${LEDGER_DATA:-./data}/postgres:/var/lib/postgresql/data`.
 Starting the 1.0.0 app on `postgres/` would apply its migrations there, and the rollback needs `postgres/` as 0.9.x left it. Then
 `docker compose up -d` and follow the steps from step 1.
+
+### MCP and the review no longer name an account
+
+Three places still carried an account's name out of the box, against the privacy line: the `goals` dataset (and the `goals()` tool)
+named the account a dated goal is saved in, and a decision on a debt named the account in `target.debt`, both over MCP and in the
+review's decisions. From 1.0.0 MCP serves such a goal with `funded_by` null, as `planned_purchases` already did, and a decision's
+`target.debt` is the debt's type ("Student loan"; "A debt" for no type or `other`), as `coming_up` labels a payoff. The look ahead's
+`coming_up` over MCP uses the same type-only labels. An agent that matched those fields to an account's name sees the type instead.
+Nothing changes on the page, in `datasets.zip` or in the database.
 
 ## 0.9.0
 
@@ -255,7 +289,14 @@ Migrations run at start; read this list before upgrading.
 
 ## 0.4.0
 
-No action is required, and no migration runs. Two things look different:
+No migration runs. One thing to do before moving on from 0.4.0:
+
+- **Download `settings.zip` before upgrading to 0.5.0** (#160; Close a month, or `python -m app.admin export-settings DIR`). 0.5.0
+  reshapes the item mapping (#133) and settles a canonical item mapped under two categories by itself; the zip keeps the old
+  mapping, so you can put back what it chose without restoring a database backup. Coming from 0.3.0 straight to a later release,
+  where there is no `settings.zip` to download, run the preview in the 0.5.0 section first: it lists what the migration will change.
+
+Two things look different:
 
 - **The access log is the app's own line** (#111). uvicorn's `INFO:     203.0.113.7:0 - "GET / HTTP/1.1" 200` is replaced by
   `INFO     ledger.access: 203.0.113.7 via 172.18.0.1 "GET /" 200 4.1ms`: the client without uvicorn's `:0`, and after `via` the

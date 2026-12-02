@@ -135,6 +135,45 @@ def test_before_after_is_served_with_the_event_label_and_derived_figures_only(lo
     assert "merchant" not in json.dumps(rows).lower() and "account" not in json.dumps(rows).lower()
 
 
+def test_no_account_name_leaves_through_mcp_the_review_or_a_webhook(client, reset_db):
+    """#167, the privacy line (AGENTS.md, #163): balances by type leave, account names do not. The sample household has six accounts, a
+    goal saved for in one (Green Hills Savings) and a decision on a debt (Lembas Student Loan), which the goals and decisions datasets
+    and the review's decisions carried by name until 1.0.0."""
+    from app import db, hooks, review
+    from conftest import SAMPLE
+    from pipeline import import_exports
+    reset_db(SAMPLE)
+    assert import_exports.main([str(SAMPLE)]) == 0
+    accounts = {r["name"] for r in sql("SELECT name FROM accounts")}
+    assert len(accounts) == 6
+    leaks = lambda o: sorted(a for a in accounts if a in json.dumps(o))
+    tok = make_token()
+    for n in mcp_endpoint.DATASETS:
+        err, rows = call(tok, "get_dataset", {"name": n})
+        assert not err and not leaks(rows), n
+    err, rows = call(tok, "goals")
+    assert not err and not leaks(rows) and any(r.get("funded_kind") == "account" and r["funded_by"] is None for r in rows)
+    err, rows = call(tok, "get_dataset", {"name": "decisions"})
+    assert {r["target"]["debt"] for r in rows if (r["target"] or {}).get("debt")} == {"Student loan"}   # named by its type, as coming_up does
+    for m in [r["month"] for r in call(tok, "list_months")[1]]:
+        err, summ = call(tok, "month_summary", {"m": m})
+        assert not err and not leaks(summ), m
+    with db.pool.connection() as conn:
+        for m in sorted(r["m"] for r in mcp_endpoint._rows(conn, "monthly")):
+            assert not leaks(review.build_context(conn, m)), m
+        assert any((d["target"] or {}).get("debt") == "Student loan" for d in review.build_context(conn, "2026-06")["continuity"]["decisions"])
+        for event in ("build.completed", "review.stored", "test"):
+            assert not leaks(hooks.build_payload(conn, event)), event
+
+
+def test_the_look_aheads_coming_up_is_served_with_public_labels():
+    """A payoff inside a look-ahead horizon carries its account in `label`; MCP serves the type-only public label (#167)."""
+    row = {"m": "2026-06", "h": 36, "freed_by": [{"account": "Lembas Student Loan", "type": "student", "freed": 550.0}],
+           "coming_up": [{"m": "2027-02", "kind": "payoff", "label": "Lembas Student Loan paid off (est.)", "public_label": "Student loan paid off (est.)", "amount": None}]}
+    out = mcp_endpoint.PUBLIC["look_ahead"](row)
+    assert "Lembas" not in json.dumps(out) and out["coming_up"][0]["label"] == "Student loan paid off (est.)" and out["freed_by"][0]["type"] == "student"
+
+
 def test_save_review_needs_the_review_scope_and_stores_like_any_review(loaded):
     m = call(make_token(), "list_months")[1][0]["month"]
     err, text = call(make_token("read"), "save_review", {"m": m, "sections": SECTIONS})

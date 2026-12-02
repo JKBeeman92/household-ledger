@@ -5,8 +5,9 @@ Each command calls the function the Settings page calls, in one transaction, so 
 to the container already means full control (it holds DATABASE_URL), so this adds no remote surface; API tokens stay read-only.
 `new-token` (#248) prints the token, and nothing else, on stdout; every message goes to stderr, and the token is never logged.
 
-Exit codes: 0 done; 1 refused (the validation message is printed) or a rebuild that failed or does not reconcile; 2 usage; 75 a rebuild is
-already running (EX_TEMPFAIL: try again). Every write is logged as one `ledger.admin` line naming the command and the OS user; the
+Exit codes (docs/INTERFACE.md): 0 done; 1 refused (the validation message is printed), nothing to act on, or a rebuild that failed or
+does not reconcile; 2 usage, including a period in the wrong form (`quarter`, `by-person`); 75 a rebuild is already running
+(EX_TEMPFAIL: try again). `checkin status` exits 1 while steps are still to do and 2 when the month is refused. Every write is logged as one `ledger.admin` line naming the command and the OS user; the
 reference tables have no "changed by" column, so the log is the record."""
 from __future__ import annotations
 import argparse, getpass, logging, os, sys
@@ -80,7 +81,8 @@ def preview_mapping_migration() -> int:
 
 
 def checkin_status(month: str | None) -> int:
-    """`checkin status [YYYY-MM]`: each step with its status; exit 0 when done, 1 while steps are still to do (for a script)."""
+    """`checkin status [YYYY-MM]`: each step with its status; exit 0 when done, 1 while steps are still to do (for a script), 2 when
+    the month is refused, so a script can tell a bad month from an unfinished one."""
     from app import checkin
     with _connect() as conn:
         month = month or checkin.latest(conn)
@@ -170,7 +172,7 @@ def decisions_cmd(a) -> int:
             conn.commit()
             return 0
         except ValueError as e:
-            conn.rollback(); print(f"decisions {a.dcmd}: {e}", file=sys.stderr); return 2
+            conn.rollback(); print(f"decisions {a.dcmd}: {e}", file=sys.stderr); return 1
 
 
 MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
@@ -206,7 +208,7 @@ def purchases_cmd(a) -> int:
             conn.commit(); print(f"{a.key}: {'open again' if a.pcmd == 'reopen' else 'deleted'}." if n else f"{a.key}: no such planned purchase.")
             return 0 if n else 1
         except purchases.PurchaseError as e:
-            conn.rollback(); print(f"purchases {a.pcmd}: {e}", file=sys.stderr); return 2
+            conn.rollback(); print(f"purchases {a.pcmd}: {e}", file=sys.stderr); return 1
 
 
 def yearly_checklist_cmd(a) -> int:
@@ -233,7 +235,7 @@ def yearly_checklist_cmd(a) -> int:
                 yc.tick(conn, a.year, a.key, a.note or "", f"{_who()} (cli)"); conn.commit(); print(f"{a.key}: ticked for {a.year}."); return 0
             n = yc.untick(conn, a.year, a.key); conn.commit(); print(f"{a.key}: unticked for {a.year}." if n else f"{a.key}: was not ticked for {a.year}."); return 0
         except yc.ChecklistError as e:
-            conn.rollback(); print(f"yearly-checklist {a.ccmd}: {e}", file=sys.stderr); return 2
+            conn.rollback(); print(f"yearly-checklist {a.ccmd}: {e}", file=sys.stderr); return 1
 
 
 def yearly_bills_cmd(a) -> int:
@@ -280,7 +282,7 @@ def yearly_bills_cmd(a) -> int:
                 conn.commit(); print(f"{a.item}: " + (f"restored as {was}, with its values" if was != "detector" else "handed back to the detector") + ". Rebuild to apply it."); return 0
             conn.commit(); print(f"{a.item}: {dict(confirm='confirmed', add='added', dismiss='dismissed')[a.ycmd]}. Rebuild to apply it."); return 0
         except ValueError as e:
-            conn.rollback(); print(f"yearly-bills {a.ycmd}: {e}", file=sys.stderr); return 2
+            conn.rollback(); print(f"yearly-bills {a.ycmd}: {e}", file=sys.stderr); return 1
 
 
 def by_person_cmd(month: str | None) -> int:
@@ -448,7 +450,8 @@ def tokens_cmd(a) -> int:
     return 0
 
 
-def main(argv: list[str] | None = None) -> int:
+def build_parser() -> argparse.ArgumentParser:
+    """The command line's parser: every command, action and flag (tests/test_interface.py records them as public interface)."""
     p = argparse.ArgumentParser(prog="python -m app.admin", description=__doc__.split("\n\n")[0])
     sub = p.add_subparsers(dest="cmd", required=True, metavar="command")
     for cmd, key in SETTERS.items():
@@ -536,7 +539,11 @@ def main(argv: list[str] | None = None) -> int:
     sp.add_argument("--owner", help="only this editor's tokens")
     sub.add_parser("preview-mapping-migration", help="before upgrading to 0.5.0: print what migration 0133 would change in the item mapping "
                                                      "(nothing is changed; run it against a copy of the 0.4.x database)")
-    a = p.parse_args(argv)
+    return p
+
+
+def main(argv: list[str] | None = None) -> int:
+    a = build_parser().parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s", stream=sys.stderr)
 
     from app.routes import settings as s
@@ -587,7 +594,7 @@ def main(argv: list[str] | None = None) -> int:
                 (tax.mark_paid(conn, a.month, a.amount, f"{_who()} (cli)") if a.tcmd == "paid" else tax.unmark(conn, a.month)); conn.commit()
                 print(f"{a.month}: estimated tax {'marked paid' if a.tcmd == 'paid' else 'no longer marked paid'}. Rebuild to apply it."); return 0
             except ValueError as e:
-                conn.rollback(); print(f"tax {a.tcmd}: {e}", file=sys.stderr); return 2
+                conn.rollback(); print(f"tax {a.tcmd}: {e}", file=sys.stderr); return 1
     with _connect() as conn:
         if a.cmd == "export-settings":
             from app.settings_export import write_dir

@@ -64,6 +64,11 @@ The pipeline test runs `build_ledger`, `aggregate`, `make_datasets` and `make_bu
 output against `tests/fixtures/golden/expected/`. When you change the arithmetic on purpose, regenerate with `UPDATE_GOLDENS=1 python
 -m pytest tests/test_pipeline_golden.py`, read the `git diff`, and commit it with the change. Goldens are never rewritten otherwise.
 
+The interface test records the public interface ([docs/INTERFACE.md](docs/INTERFACE.md)) in `tests/fixtures/interface.json`. An
+addition (a dataset, field, tool, event, command, flag, setting) fails it until you regenerate with `UPDATE_INTERFACE=1 python -m
+pytest tests/test_interface.py` and commit the diff. A removal or rename fails it unless the PR title marks the change breaking
+(`feat!: …` or `BREAKING CHANGE`); locally, set `PR_TITLE` to that title.
+
 ## Releases
 
 Automatic. Merging a `feat:` or `fix:` PR makes release-please open a `chore(main): release x.y.z` PR with the changelog;
