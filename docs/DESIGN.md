@@ -192,6 +192,9 @@ out falls back. Ids: `dashboard check-in close-month reviews settings day night 
   never shares its word with a status: the stamp says *Done*, the button says *Finish the check-in*.
 - **DS-FORM-1** A field has a visible label above it, a shoal ground and a strong border. An error sits under its field in
   words, and the field is marked `aria-invalid`.
+- **DS-FORM-2** A form that cannot be saved as it stands (an uploaded file that could not be read) does not show its fields or
+  its save button. Its message names the cause and the remedy, and the one action that works (*Discard these files*) sits
+  directly under that message, not at the foot of the page.
 - **DS-FOCUS-1** Keyboard focus is a 2 px `--focus` ring, 2 px off the control, on every control without exception: buttons,
   fields, links, the wordmark and disclosure summaries. A box that scrolls keeps room for the ring of what is inside it.
 
