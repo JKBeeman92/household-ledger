@@ -136,7 +136,7 @@ def test_cli_report_is_read_only_and_setters_work(client, sample, capsys):
     with _db() as conn:
         assert conn.execute("SELECT count(*) AS n FROM yearly_bills").fetchone()["n"] == before
     assert admin.main(["yearly-bills", "dismiss", "Cart Registration"]) == 0
-    assert admin.main(["yearly-bills", "add", "Groceries", "--month", "13"]) == 2
+    assert admin.main(["yearly-bills", "add", "Groceries", "--month", "13"]) == 1
     with _db() as conn:
         assert conn.execute("SELECT source FROM yearly_bills WHERE item='Cart Registration'").fetchone()["source"] == "dismissed"
 

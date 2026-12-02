@@ -9,4 +9,6 @@ must never be set on a reachable host. It makes outbound calls only when a user 
 configured review provider on **Generate review** (derived figures such as planned vs spent and category totals, never
 transactions, merchants or notes), to the price-index source on **Fetch latest CPI**, and to a webhook URL if an editor has set one.
 
-Supported: the latest release and `main`. Dependabot keeps dependencies current; the image is rebuilt on every merge.
+Supported: until 1.0.0, the latest release and `main`. From 1.0.0: the latest 1.x minor release and `main`; 0.x is unsupported after
+1.0.0 (upgrading from 0.9.x needs one database step, [docs/UPGRADING.md](docs/UPGRADING.md)). What a 1.x keeps stable is in
+[docs/INTERFACE.md](docs/INTERFACE.md). Dependabot keeps dependencies current; the image is rebuilt on every merge.

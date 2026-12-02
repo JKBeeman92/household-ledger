@@ -25,7 +25,7 @@ def api_datasets(request: Request, user=Depends(auth.require_user_api)):
         headers = {"ETag": etag, "Cache-Control": "private, no-cache"}
         if _etag_matches(request.headers.get("if-none-match"), etag):
             return Response(status_code=304, headers=headers)
-        rows = conn.execute("SELECT name, rows FROM datasets").fetchall()
+        rows = conn.execute("SELECT name, rows FROM datasets ORDER BY name COLLATE \"C\"").fetchall()   # byte order, whatever the locale: a stable body for a checksum
     return JSONResponse({r["name"]: r["rows"] for r in rows}, headers=headers)
 
 
