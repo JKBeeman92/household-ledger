@@ -138,9 +138,12 @@ table.plain tbody th { color: var(--ink); }
 /* theme toggle shows the mode you would switch TO */
 #theme-toggle .sun { display: inline; } #theme-toggle .moon { display: none; }
 :root[data-theme="light"] #theme-toggle .sun { display: none; } :root[data-theme="light"] #theme-toggle .moon { display: inline; }
-/* the motion switch's label is the setting it is on, from <html data-motion> (set before paint), not from a script that runs after it */
-#motion-toggle .lbl > span { display: none; }
-:root:not([data-motion="calm"], [data-motion="still"]) #motion-toggle .m-lively, :root[data-motion="calm"] #motion-toggle .m-calm, :root[data-motion="still"] #motion-toggle .m-still { display: inline; }
+/* the motion switch's glyph and label are the setting it is on (DS-NAV-3), from <html data-motion> (set before paint), not from a
+   script that runs after it; the glyph alone shows it on a phone. Lively is the one shown when data-motion is anything else */
+:root:is([data-motion="calm"], [data-motion="still"]) #motion-toggle .m-lively, :root:not([data-motion="calm"]) #motion-toggle .m-calm,
+:root:not([data-motion="still"]) #motion-toggle .m-still { display: none; }
+/* what a press changed it to, said once to a screen reader (DS-A11Y-6); motion.js adds it beside the switch */
+.motion-said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .btn:disabled, .btn[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
 .keyhelp { margin: var(--space-3) 0; } .keyhelp summary { cursor: pointer; color: var(--ink-muted, var(--ink)); }
 .keyhelp dl { margin: var(--space-2) 0; } .keyhelp dt { margin-top: var(--space-2); font-weight: var(--weight-strong); } .keyhelp dd { margin: 0; max-width: 70ch; }

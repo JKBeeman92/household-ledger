@@ -7,7 +7,7 @@
     document.documentElement.dataset.motion = ['lively', 'calm', 'still'].includes(m) ? m : rm.matches ? 'still' : 'lively'; }; set(); rm.addEventListener('change', set); })();
 </script></head>
 <body><a class="skip" href="#main">Skip to the page</a><div class="login"><div class="sheet-stack"><main id="main" class="card">{# the motion switch, in a corner: the backdrop may move, so this page needs a way to stop it (DS-MOTION-2) #}
-<button type="button" class="btn" id="motion-toggle" aria-label="Motion: Lively. Switch to Calm">{{ glyph('motion') }} <span class="lbl"><span class="m-lively">Lively</span><span class="m-calm">Calm</span><span class="m-still">Still</span></span></button><img class="mark-day" src="/brand/mark.svg" alt=""><img class="mark-night" src="/brand/mark-dark.svg" alt=""><h1>{{ words.name }}</h1>
+<button type="button" class="btn" id="motion-toggle" aria-label="Motion: Lively. Switch to Calm">{{ glyph('motion', 'glyph m-lively') }}{{ glyph('motion-calm', 'glyph m-calm') }}{{ glyph('motion-still', 'glyph m-still') }} <span class="lbl"><span class="m-lively">Lively</span><span class="m-calm">Calm</span><span class="m-still">Still</span></span></button><img class="mark-day" src="/brand/mark.svg" alt=""><img class="mark-night" src="/brand/mark-dark.svg" alt=""><h1>{{ words.name }}</h1>
 <p class="tagline">{{ words.tagline }}</p>
 {% if signed_out %}<p class="flash ok" role="status">You are signed out.</p>{% endif %}
 <p class="muted">{{ household.name }}. {{ words.login_line }}</p>

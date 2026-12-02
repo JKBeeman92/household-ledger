@@ -162,7 +162,7 @@ A kit sets how motion looks (the tokens); the app sets where motion happens, and
 ### Glyphs
 
 `/static/glyphs.svg` is the default set: plain, with no theme. A kit's `glyphs.svg` replaces any of them by id; what it leaves
-out falls back. Ids: `dashboard check-in close-month reviews settings day night motion sign-out savings-rate net-worth emergency-fund`.
+out falls back. Ids: `dashboard check-in close-month reviews settings day night motion motion-calm motion-still sign-out savings-rate net-worth emergency-fund`.
 
 - **DS-GLYPH-1** A glyph is drawn on a 24 px grid in one line weight (`--glyph-weight`), in the colour of the text beside it.
 - **DS-GLYPH-2** A glyph always sits beside its label and is hidden from assistive technology. It is never the only name a
@@ -195,7 +195,9 @@ out falls back. Ids: `dashboard check-in close-month reviews settings day night 
   wordmark's row, so the header is two rows (the wordmark and administration, then the tabs) and the household's name is left
   out of it. A kit's longer name wraps at a word inside the wordmark rather than push administration onto a row of its own.
 - **DS-NAV-3** The day and night switch names the mode it will change to. The motion switch shows the setting it is on and
-  names that and the one it will change to (*Motion: Lively. Switch to Calm*).
+  names that and the one it will change to (*Motion: Lively. Switch to Calm*). It shows it in its glyph as well as its label
+  (`motion`, `motion-calm`, `motion-still`), so a phone, which shows the glyph alone, still shows it; a press is said once in a
+  status region (*Motion: Calm*).
 - **DS-NAV-4** Tabs within a page keep their place in the URL hash, and follow the ARIA tab pattern.
 - **DS-NAV-5** A selected tab looks the same wherever tabs appear: the accent ground with `--on-accent` text for tabs inside
   a page; the cut tab for the header.

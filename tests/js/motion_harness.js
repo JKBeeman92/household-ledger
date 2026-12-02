@@ -21,14 +21,18 @@ const TYPES = { '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg
     if (file && fs.existsSync(file)) return route.fulfill({ status: 200, contentType: TYPES[path.extname(file)] || 'application/octet-stream', body: fs.readFileSync(file) })
     return route.fulfill({ status: 404, body: '' })
   })
-  // the setting, the words the eye sees on the switch, its name, and what is stored
+  // the setting, the words and the glyph the eye sees on the switch (the glyph is all a phone shows), its name, what a screen
+  // reader was last told in the status region beside it, and what is stored
   const state = (page) => page.evaluate(() => {
     const btn = document.getElementById('motion-toggle')
     let stored; try { stored = localStorage.getItem('motion') } catch (e) { stored = 'throws' }
-    return { motion: document.documentElement.dataset.motion, shown: btn.querySelector('.lbl').innerText.trim(), name: btn.getAttribute('aria-label'), stored }
+    const glyphs = [...btn.querySelectorAll('svg.glyph')].filter((g) => getComputedStyle(g).display !== 'none' && g.getBoundingClientRect().width > 0)
+    const said = btn.nextElementSibling && btn.nextElementSibling.matches('[role=status]') ? btn.nextElementSibling.textContent : null
+    return { motion: document.documentElement.dataset.motion, shown: btn.querySelector('.lbl').innerText.trim(),
+      glyph: glyphs.map((g) => g.querySelector('use').getAttribute('href').split('#')[1]).join(' '), name: btn.getAttribute('aria-label'), said, stored }
   })
-  const open = async (where, { reducedMotion = 'no-preference', storageThrows = false } = {}) => {
-    const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion })
+  const open = async (where, { reducedMotion = 'no-preference', storageThrows = false, width = 1280 } = {}) => {
+    const ctx = await browser.newContext({ viewport: { width, height: 800 }, reducedMotion })
     await serve(ctx)
     if (storageThrows) await ctx.addInitScript(() => { for (const k of ['getItem', 'setItem']) Storage.prototype[k] = () => { throw new DOMException('denied', 'SecurityError') } })
     const page = await ctx.newPage()
@@ -41,8 +45,9 @@ const TYPES = { '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg
   try {
     for (const where of Object.keys(o.pages)) {
       const r = out.pages[where] = {}
-      // nothing stored: lively; each press moves one step on and is stored; a reload keeps it
-      let { ctx, page } = await open(where)
+      // nothing stored: lively; each press moves one step on and is stored; a reload keeps it. At a phone's width, where the
+      // switch shows its glyph alone, so the glyph must change with the setting
+      let { ctx, page } = await open(where, { width: 390 })
       r.fresh = await state(page)
       r.presses = []
       for (let i = 0; i < 3; i++) { await page.click('#motion-toggle'); r.presses.push(await state(page)) }

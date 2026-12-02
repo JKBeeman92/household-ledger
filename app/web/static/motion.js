@@ -8,13 +8,18 @@
   const html = document.documentElement;
   const now = () => (order.includes(html.dataset.motion) ? html.dataset.motion : 'lively');
   const after = (m) => order[(order.indexOf(m) + 1) % order.length];
-  // the label (CSS, from data-motion) shows the setting it is on; the name says that and what a press changes it to
+  // the glyph and the label (CSS, from data-motion) show the setting it is on; the name says that and what a press changes it to
   const name = () => { const m = now(); btn.setAttribute('aria-label', `Motion: ${words[m]}. Switch to ${words[after(m)]}`); };
+  // a screen reader does not read out a new name on the button that keeps focus, so a press is said once in a status region
+  // (DS-A11Y-6), there before the first press so the change is heard
+  const said = document.createElement('span'); said.className = 'motion-said'; said.setAttribute('role', 'status');
+  btn.after(said);
   btn.addEventListener('click', () => {
     const next = after(now());
     html.dataset.motion = next;
     try { localStorage.setItem('motion', next); } catch (e) {}
     name();
+    said.textContent = `Motion: ${words[next]}`;
   });
   // while nothing is stored the head script follows the OS; the name follows it too
   matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', name);
