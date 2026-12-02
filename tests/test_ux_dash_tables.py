@@ -26,9 +26,10 @@ def test_the_year_by_year_heads_use_the_names_the_rest_of_the_page_uses():
 def test_the_net_worth_figures_keep_their_digits_in_line():
     """255-99 (DS-TYPE-3): no suffix on one row; every cell ends in the same slot, and one note under the table explains the mark."""
     assert "' (est.)'" not in PAGE and "(r) => nwCell(r)," in PAGE
-    assert "className: 'est', textContent: r.estimated ? '*' : ''" in PAGE and "f.lastChild.setAttribute('aria-hidden', 'true')" in PAGE
-    assert "className: 'visually-hidden', textContent: ', estimated'" in PAGE   # a screen reader hears the word, not the star
-    assert '<p class="note" data-draw="dt-nw-note" data-source="net_worth"></p>' in PAGE and "some((r) => r.estimated) ? '* includes an estimated debt balance' : ''" in PAGE
+    assert "className: 'est', textContent: on ? '*' : ''" in PAGE and "f.lastChild.setAttribute('aria-hidden', 'true')" in PAGE
+    assert "className: 'visually-hidden', textContent: sr" in PAGE and "', includes balances not entered'" in PAGE   # a screen reader hears the words, not the star
+    # #300: the mark covers any balance not entered (an estimated debt or a carried asset), not only an estimated debt
+    assert '<p class="note" data-draw="dt-nw-note" data-source="net_worth"></p>' in PAGE and "some(nwGap) ? '* includes a balance not entered for the month" in PAGE
     assert '.hl .card .note[data-draw$="-note"]:empty { display: none; }' in CSS.replace('.hl .card .note[data-draw$="-since"]:empty, ', '')   # the shim draws nothing hidden, so an empty note is collapsed instead
     assert re.search(r"\.hl td \.est \{ display: inline-block; width: [\d.]+ch;", CSS)
     assert "if (v instanceof Node) td.replaceChildren(v); else td.textContent" in PAGE   # fillTable takes a node as well as text

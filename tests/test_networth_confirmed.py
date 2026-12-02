@@ -71,7 +71,7 @@ def test_dashboard_holds_the_split_and_shows_the_worked_sum_in_cents():
     assert "r.change_confirmed === false" in DASH and "r.change_12_confirmed === false" in DASH and "r.net_worth_confirmed === false" in DASH
     assert "carried from the month before" in DASH and "net_worth_now_confirmed === false" in DASH
     assert "c2(r.net_worth_now)" in DASH and "c2(aheadNw(r))" in DASH            # the redo-by-hand sum adds up as displayed
-    assert DASH.count("plus the pre-tax saving you state") == 2                     # both "How it is worked out" copies
+    assert DASH.count("plus the pre-tax saving you state (Settings → Goals). The net-worth history") == 2                     # both "How it is worked out" copies
     assert "Mw(r.m, r.months_12)" in DASH and "Mw(r.m, r.outgo_months)" in DASH    # a short trailing window says how many months
 
 

@@ -60,7 +60,8 @@ def test_the_check_in_reads_in_short_sentences_on_the_sample(client, reset_db):
     assert '<p class="muted">Estimates, if the household keeps its pace: not a plan. Net kept a month averages <span class="nowrap">+$' in page
     assert re.search(r'</span> over the last 12 budget months \(<span class="nowrap">[+−]\$[\d,]+</span> over the last three\)\.', page)
     assert "the average net kept a month, over" not in page
-    assert re.search(r'What you did, <span class="nowrap">\+\$[\d,]+</span>: what was kept and paid down\. What happened, <span class="nowrap">−\$[\d,]+</span>: the rest, values moving and interest\.', page)
+    # #300: the sample's June balances are not entered, so what happened is held back; what you did is said on its own
+    assert re.search(r'What you did, <span class="nowrap">\+\$[\d,]+</span>: what was kept and paid down\.</span>', page) and "What happened," not in page
     assert "(you did " not in page
     assert re.search(r'<tr><th scope="row">Debt payments</th><td class="num">\$275</td>\s*<td class="num">no change</td>\s*<td class="num">no change</td></tr>', page)
     assert '<td class="num">$0' not in page

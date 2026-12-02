@@ -33,7 +33,8 @@ Set aside half an hour, with last month's statements to hand (or your bank's app
 5. **Goals to confirm.** The standing figures the app asks about each month: any goal with no value yet, and any whose note says
    to ask (pre-tax saving, say, and the share set aside for estimated tax while contract income is set). Save each as it is to
    confirm it, or give the new value; a new value rebuilds the ledger.
-6. **Where we stand.** The month in a few lines: what was kept, net worth and how it moved (what you did, what happened to you), the
+6. **Where we stand.** The month in a few lines: what was kept, net worth and how it moved (what you did, what happened to you;
+   the change and what happened wait until the month's balances are entered at the Balances step), the
    year's estimated tax and what is set aside for it (with contract income), the emergency fund, debt-to-income, and each planned
    purchase: saved so far, what it takes a month from here, and whether the last three months' pace gets there. Once one is
    reached it asks whether you bought it (and, for a loan, offers to set up the debt).
