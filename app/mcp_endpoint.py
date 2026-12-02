@@ -51,13 +51,16 @@ INSTRUCTIONS = ("Read-only access to a household's month-close figures (budget m
                 "totals, envelopes planned vs spent, goals and the written month-close review. There are no transactions, merchants or notes. "
                 "`save_review` writes a month's review and needs a token with the review scope.")
 # datasets whose rows name an account: served with the name taken out (coming_up's label names a debt by its type instead)
+_public_coming_up = lambda rows: [{"m": c["m"], "kind": c["kind"], "label": c.get("public_label") or c["label"], "amount": c.get("amount")} for c in rows]
+_unfunded_by_account = lambda r: {**r, "funded_by": r.get("funded_by") if r.get("funded_kind") != "account" else None}
 PUBLIC = {"coming_up": lambda r: {"m": r["m"], "kind": r["kind"], "label": r["public_label"], "amount": r["amount"], "source": r["source"]},
-          "yearly_bills": lambda r: {**r, "funded_by": r.get("funded_by") if r.get("funded_kind") != "account" else None},
+          "yearly_bills": _unfunded_by_account,
           "tax": lambda r: r,
-          "look_ahead": lambda r: {**r, "freed_by": [{k: v for k, v in f.items() if k != "account"} for f in r.get("freed_by", [])]},
-          "planned_purchases": lambda r: {**r, "funded_by": r.get("funded_by") if r.get("funded_kind") != "account" else None},
-          "quarter_review": lambda r: {**r, "next": {**r["next"], "coming_up": [{"m": c["m"], "kind": c["kind"], "label": c.get("public_label") or c["label"],
-                                                                               "amount": c.get("amount")} for c in r["next"]["coming_up"]]}}}
+          "look_ahead": lambda r: {**r, "freed_by": [{k: v for k, v in f.items() if k != "account"} for f in r.get("freed_by", [])],
+                                   **({"coming_up": _public_coming_up(r["coming_up"])} if "coming_up" in r else {})},   # a payoff's label names its account (#167)
+          "planned_purchases": _unfunded_by_account,
+          "goals": _unfunded_by_account,   # a dated goal saved for in an account names it, as planned_purchases does (#167)
+          "quarter_review": lambda r: {**r, "next": {**r["next"], "coming_up": _public_coming_up(r["next"]["coming_up"])}}}
 
 
 def _rows(conn, name: str) -> list[dict]:
@@ -116,6 +119,9 @@ def build_server() -> MCPServer:
             raise ToolError(f"unknown dataset {name!r}; available: {', '.join(DATASETS)}")
         with db.pool.connection() as conn:
             rows = _rows(conn, name)
+            if name == "decisions":   # a debt in a target is named by its type, as the review names it (#167)
+                types = review.debt_types(conn)
+                rows = [{**r, "target": review.public_target(r.get("target"), types)} for r in rows]
         return [PUBLIC[name](r) for r in rows] if name in PUBLIC else rows
 
     @mcp.tool()
@@ -152,7 +158,7 @@ def build_server() -> MCPServer:
     def goals() -> list[dict]:
         """The household's standing targets (giving floor, savings targets, housing cap...) with their units and notes."""
         with db.pool.connection() as conn:
-            return _rows(conn, "goals")
+            return [PUBLIC["goals"](r) for r in _rows(conn, "goals")]
 
     @mcp.tool(name="review")
     def get_review(m: str) -> dict:

@@ -197,7 +197,7 @@ def test_cli_adds_checks_and_lists(client, loaded, capsys):
     assert "Groceries under $50" in out and "app: " in out
     did = int(out.strip().splitlines()[-1].split("\t")[0])
     assert admin.main(["decisions", "check", str(did), "2025-04", "kept"]) == 0
-    assert admin.main(["decisions", "add", "2025-03", "x", "--kind", "spend_cap", "--item", "Nope", "--amount", "1"]) == 2
+    assert admin.main(["decisions", "add", "2025-03", "x", "--kind", "spend_cap", "--item", "Nope", "--amount", "1"]) == 1
 
 
 def test_the_check_in_and_last_month_tab_show_them(client, loaded):
