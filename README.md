@@ -4,12 +4,15 @@
 
 **The monthly check-in for household money.** Once a month a household sits down, sees where it stands, decides what to change,
 and keeps in view where it is heading. A navigator does the same with a chart: takes a fix, and draws the course from it. Bearings
-is the chart table for that sitting.
+is the chart table for that sitting. It is not a full financial tracker: no bank syncing, no daily budgeting, no investment
+performance, no reminders, no tax preparation ([What this is, and isn't](#what-this-is-and-isnt)).
 
-It is self-hosted, and it reads what your budget tool already exports. Upload the month's two files (its transactions and its
-budget; EveryDollar is the worked example and needs no setup) and you get a reconciled ledger, charts across every year you load,
-goals, balances and net worth, a guided check-in, and a model-written month-close review. It runs behind your own identity
-provider, on your own box, and only derived figures ever leave it.
+**It reads any budget tool's exports.** Each month, upload the two files your budget tool already makes: its transactions and its
+budget. Files in the app's own [internal format](#the-internal-format) and EveryDollar's exports (the built-in profile) need no
+setup; any other tool's are read through a [source profile](#other-budget-tools) you confirm once. From them you get a reconciled
+ledger, charts across every year you load, goals, balances and net worth, a [guided check-in](docs/CHECK-IN.md) for the month,
+the quarter and the year, and a model-written month-close review. It is self-hosted, runs behind your own identity provider, and
+only derived figures ever leave it.
 
 Everything the app decides from is data you can edit on its Settings page: the item → category mapping, the CPI table for real
 dollars, goals, life-event markers, the classification rules (who earns what, which items are transfers), and the household name.
@@ -24,6 +27,11 @@ The repository and some identifiers are still named `household-ledger`, the app'
 **What you can rely on.** From 1.0.0, the datasets and their fields, the MCP tools, the webhook events, the command line, the
 settings files and the environment variables are a public interface: a 1.x release only adds to them, and removing or renaming one is
 a 2.0.0. [docs/INTERFACE.md](docs/INTERFACE.md) lists it.
+
+**New install, or an upgrade.** A new install starts at [Run it](#run-it); [docs/FIRST-RUN.md](docs/FIRST-RUN.md) is the checklist
+once it is up, and walks one monthly check-in on the sample household. Upgrading to 1.0.0 moves the bundled database from Postgres
+16 to 18, a one-time dump and restore by hand: read
+[docs/UPGRADING.md](docs/UPGRADING.md#the-database-moves-to-postgres-18-one-time-by-hand) before you change the image tag.
 
 ## What this is, and isn't
 
@@ -462,9 +470,9 @@ the `transfer_item_names` rule, for tools that name things differently.
 
 ## The monthly check-in
 
-**Check-in** in the top bar is the monthly sit-down as one page (`/checkin/YYYY-MM`): files, clean books, balances, goals to confirm,
-where we stand and the review, each with a status, then **Done**, which records who and when and sends the `checkin.completed`
-webhook. Months without a check-in can be caught up with a short form, oldest first. The last month of a quarter or a year runs in
+**Check-in** in the top bar is the monthly sit-down as one page (`/checkin/YYYY-MM`): files, clean books, balances, last month's
+decisions, goals to confirm, where we stand, coming up, the review and next month's decisions, each with a status, then **Finish
+the check-in**, which records who and when and sends the `checkin.completed` webhook. Months without a check-in can be caught up with a short form, oldest first. The last month of a quarter or a year runs in
 quarter or year mode (`year_start_month` rule). How to sit down with it, month, quarter and year: [docs/CHECK-IN.md](docs/CHECK-IN.md).
 
 ## Accounts and balances
