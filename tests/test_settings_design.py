@@ -119,6 +119,21 @@ def test_a_disclosure_draws_its_own_marker_and_a_phone_keeps_the_actions_in_reac
     assert ".panel p code" in CSS and "overflow-wrap: anywhere" in CSS
 
 
+def test_a_grid_status_line_sticks_to_the_top_while_the_grid_scrolls():
+    # DS-FLASH-3: once written, a grid's status line (and its Rebuild now) stays in view, so a row saved far down the grid on a
+    # phone still shows its message. Only the sticky rule does that; the line sits above the table, off-screen for a low row.
+    assert re.search(r"\.gridsay\.on\s*\{[^}]*position:\s*sticky;[^}]*top:\s*0[;\s}]", CSS)
+    # Sticky holds only against the nearest scrolling ancestor; an overflow on one of the grid's ancestors would pin the line
+    # inside that box instead of the viewport (DS-FLASH-3).
+    css = re.sub(r"/\*.*?\*/", "", CSS, flags=re.S)
+    ancestor = re.compile(r"(?:^|[\s>+~])(?:html|body|main|\.shell|\.stack|\.panel|section\.panel|\[role=\"?tabpanel\"?\])(?::not\([^)]*\))?$")
+    scrolls = re.compile(r"(?<![-\w])overflow(?:-x|-y)?\s*:\s*(?:hidden|auto|scroll)")   # clip makes no scroll container
+    for sels, body in re.findall(r"([^{}]+)\{([^{}]*)\}", css):
+        for sel in sels.split(","):
+            sel = sel.strip()
+            assert not (ancestor.search(sel) and scrolls.search(body)), (sel, body)
+
+
 def test_row_buttons_are_named_on_first_render_and_after_a_save(client, loaded):
     page = client.get("/settings").text
     assert 'aria-label="Edit Lembas Student Loan"' in page and 'aria-label="Delete Lembas Student Loan"' in page
