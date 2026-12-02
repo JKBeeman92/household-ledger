@@ -75,8 +75,8 @@ four standalone scripts `build_ledger.py`, `aggregate.py`, `make_datasets.py`, `
 **Environment variables** (`.env.example`): `LEDGER_DATA`, `POSTGRES_PASSWORD`, `SESSION_SECRET`, `BASE_URL`, `OIDC_ISSUER`,
 `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, `ALLOWED_GROUPS`, `EDITOR_GROUPS`, `MAX_UPLOAD_MB`, `SESSION_MAX_AGE`,
 `GROUP_RECHECK_SECONDS`, `CSP_STYLE_SRC`, `CSP_FONT_SRC`, `CSP_IMG_SRC`, `ANTHROPIC_API_KEY`, `REVIEW_MODEL`, `REVIEW_PROVIDER`,
-`REVIEW_BASE_URL`, `REVIEW_API_KEY`, `REVIEW_MAX_TOKENS`, `AUTH_DISABLED`, `I_KNOW_AUTH_IS_OFF`, `LOG_FORMAT`, `BACKUP_KEEP_DAYS`,
-`BACKUP_INTERVAL_HOURS`, `FORWARDED_ALLOW_IPS`. The compose file also sets `DATABASE_URL`, `BRAND_DIR`, `SEED_DIR` and
+`REVIEW_BASE_URL`, `REVIEW_API_KEY`, `REVIEW_MAX_TOKENS`, `FEEDBACK_REPO`, `AUTH_DISABLED`, `I_KNOW_AUTH_IS_OFF`, `LOG_FORMAT`,
+`BACKUP_KEEP_DAYS`, `BACKUP_INTERVAL_HOURS`, `FORWARDED_ALLOW_IPS`. The compose file also sets `DATABASE_URL`, `BRAND_DIR`, `SEED_DIR` and
 `IMPORT_DIR` for the container; their names are stable too. A default may change in a minor when the release notes say so.
 
 **`settings.zip`** (and `python -m app.admin export-settings DIR`, and a seed directory): `item_mapping.csv`, `cpi_u.csv`,

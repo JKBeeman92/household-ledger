@@ -1,6 +1,7 @@
 """Settings editors: row-level saves for mapping, goals and events, line-numbered CSV errors, CSV export."""
 from __future__ import annotations
 import csv, dataclasses, io, json
+from pathlib import Path
 
 import pytest
 
@@ -237,6 +238,23 @@ def test_a_saved_goal_says_a_rebuild_is_needed_until_one_has_run(client, reset_d
     assert not _banner_shown(client.get("/").text)
 
 
+def test_every_grid_answers_a_row_save_beside_itself_with_rebuild_now(client, reset_db):
+    """DS-FLASH-3: each Settings grid has the status line settings.js writes a row save to, and a Rebuild now form it shows when the
+    save needs one, between its tools and its table (the long list stays last in its panel); the page-top #rowstatus is not the answer."""
+    from app.csrf import FIELD
+    page = client.get("/settings").text
+    for kind in ("mapping", "goals", "events", "accounts"):
+        start = page.index(f'id="{kind}-editor"')
+        sec = page[start:page.index("</section>", start)]
+        i, t = sec.find(f'data-say="{kind}"'), sec.find('class="tablewrap"')
+        assert -1 < i < t, kind
+        box = sec[i:t]
+        assert '<p class="rowstatus" role="status" aria-live="polite"></p>' in box, kind
+        assert '<form method="post" action="/rebuild" hidden>' in box and f'name="{FIELD}"' in box, kind
+        assert '<button class="btn" type="submit">Rebuild now</button>' in box, kind
+    assert "Rebuild now is at the top of the page" not in (Path(__file__).resolve().parent.parent / "app/web/static/settings.js").read_text()
+
+
 def test_a_rejected_row_and_the_household_editor_do_not_ask_for_a_rebuild(client, reset_db):
     assert client.post("/settings/goals/row", data={"key": "", "label": ""}).json()["rebuild_needed"] is False
     client.post("/settings/household", data={"body": json.dumps({"name": "Bagshot Row", "title": "Ledger"})})
@@ -279,6 +297,50 @@ def test_household_and_people_forms_save_through_the_schema(client, reset_db):
         assert db.rebuild_needed(conn)
     page = client.get(client.post("/settings/household/form", data={"currency": "euro"}).headers["location"]).text
     assert "Not saved" in page
+
+
+def _household_cells(page: str) -> dict[str, str]:
+    """Each household field's grid cell (the div the label and its error share), keyed by the input's name."""
+    import re
+    form = page[page.index('action="/settings/household/form"'):]
+    grid = form[form.index('<div class="formgrid">'):form.index("</form>")]
+    return {re.search(r'name="(\w+)"', c).group(1): c for c in re.findall(r'<div class="field">(.*?)</div>', grid, re.S)}
+
+
+def test_household_form_errors_are_plain_and_sit_in_their_own_field(client, reset_db):
+    """207-28 (DS-FORM-1, DS-WORD-4): a bad currency or locale says the cause and the remedy in words, not the schema's
+    regex; each error is inside its field's grid cell, so a wide grid cannot put it beside the field."""
+    good = {"name": "Bagshot Row", "title": "Bagshot Ledger", "currency": "EUR", "locale": "en-GB"}
+    assert client.post("/settings/household/form", data=good).headers["location"] == "/settings#household"
+    page = client.get(client.post("/settings/household/form", data={**good, "currency": "US1", "locale": "en_GB!"}).headers["location"]).text
+    assert "Currency needs three letters, like USD or EUR." in page and "Locale needs a code like en-US or de-DE." in page
+    assert "expected format" not in page and "^[A-Z]{3}$" not in page   # no regex shown to a person
+    cells = _household_cells(page)
+    assert set(cells) == {"name", "title", "currency", "locale"}
+    for k in ("currency", "locale"):   # the error and the aria wiring sit in the same cell as the input
+        assert f'aria-invalid="true" aria-describedby="hh-{k}-err"' in cells[k] and f'<span class="err" id="hh-{k}-err">' in cells[k]
+    for k in ("name", "title"):
+        assert "aria-invalid" not in cells[k] and 'class="err"' not in cells[k]
+    assert 'value="US1"' in cells["currency"] and 'value="Bagshot Row"' in cells["name"]   # what was typed is kept
+    assert page.count('<span class="err" id="hh-') == 2   # no error outside a cell
+    with db.pool.connection() as conn:
+        assert db.get_setting(conn, "household", {})["currency"] == "EUR"   # nothing saved
+
+
+def test_household_form_cleared_field_is_an_error_not_a_silent_keep(client, reset_db):
+    """207-28: a blank field used to be skipped, so clearing it kept the old value without a word. Every field is required."""
+    good = {"name": "Bagshot Row", "title": "Bagshot Ledger", "currency": "EUR", "locale": "en-GB"}
+    client.post("/settings/household/form", data=good)
+    page = client.get(client.post("/settings/household/form", data={**good, "locale": "", "name": "  "}).headers["location"]).text
+    cells = _household_cells(page)
+    assert "Locale needs a code like en-US or de-DE." in cells["locale"] and "Type a household name." in cells["name"]
+    assert "aria-invalid" not in cells["currency"] and "aria-invalid" not in cells["title"]
+    assert all(" required" in cells[k] for k in cells)   # the browser asks first, the server says why
+    form = page[page.index('action="/settings/household/form"'):]
+    assert form.index("All four fields are required.") < form.index('<div class="formgrid">')   # DS-FORM-1: said once, above the fields
+    with db.pool.connection() as conn:
+        hh = db.get_setting(conn, "household", {})
+    assert hh["locale"] == "en-GB" and hh["name"] == "Bagshot Row"   # nothing changed: the save was refused, not half-applied
 
 
 def test_settings_tables_sort_with_real_buttons_and_show_flow_meanings(client, reset_db):

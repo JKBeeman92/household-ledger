@@ -4,8 +4,8 @@
 {% block content %}
 <p class="eyebrow">Configuration</p>
 <h1 class="page-title">Settings</h1>
-<p class="muted measure">Everything the pipeline decides from is here, as data. Edit and save; the dashboard keeps its figures until a rebuild, and a banner with <strong>Rebuild now</strong> appears until one has run. Each editor validates its format before saving.</p>
-<p class="linkrow muted">Elsewhere: <a href="/reviews/provider">Review provider</a> <a href="/settings/tokens">API tokens</a> <a href="/settings/sources">Sources</a> <a href="/webhooks">Webhooks</a></p>
+<p class="muted measure">Everything the pipeline decides from is here, as data. Edit and save; the dashboard keeps its figures until a rebuild, and <strong>Rebuild now</strong> appears beside what you saved, and in a banner at the top, until one has run. Each editor validates its format before saving.</p>
+<p class="linkrow muted">Elsewhere: <a href="/reviews/provider">Review provider</a> <a href="/settings/tokens">API tokens</a> <a href="/settings/sources">Sources</a> <a href="/webhooks">Webhooks</a>{% if feedback_repo() %} <a href="/suggest">Suggest a feature</a>{% endif %}</p>
 {% if brand_problems %}<details class="keyhelp edge warn edge-note measure" id="brand-problems"><summary>Your theme fails {{ brand_problems|length }} contrast check{{ '' if brand_problems|length == 1 else 's' }}</summary>
   <p class="muted">The <code>theme.css</code> in <code>BRAND_DIR</code> leaves some text or marks too faint to read, or lacks a token the app draws with. Override those tokens per mode in the kit's own <code>theme.css</code> (docs/BRANDING.md, "Building a kit from an existing design system"). The same lines are in the container log.</p>
   <ul>{% for p in brand_problems %}<li class="mono">{{ p }}</li>{% endfor %}</ul></details>{% endif %}
@@ -27,6 +27,9 @@
   {{ caller() if caller else "" }}
   <p class="tools"><button class="btn" type="button" data-add="{{ kind }}">Add row</button></p>
   {% if kind == "mapping" %}<p class="filterbox"><label for="mapping-filter">Filter the {{ rows|length }} Item mapping rows</label><input type="search" id="mapping-filter" data-filter="mapping" placeholder="Part of an item, category or note"></p>{% endif %}
+  {# what a row save says, beside the grid and not at the top of the page; once shown it stays in view while the grid scrolls, with Rebuild now beside it (DS-FLASH-3) #}
+  <div class="gridsay" data-say="{{ kind }}"><p class="rowstatus" role="status" aria-live="polite"></p>
+    <form method="post" action="/rebuild" hidden>{{ csrf_field(request) }}<input type="hidden" name="next" value="/settings#{{ kind }}" data-here><button class="btn" type="submit">Rebuild now</button></form></div>
   <div class="tablewrap" role="region" tabindex="0" aria-label="{{ ed.title }} table"><table class="plain edit" data-list="unbounded" data-kind="{{ kind }}" data-fields="{{ cols|join(',') }}"{% if kind == "mapping" %} data-flows="{{ flows|join(',') }}"{% endif %}{% if choices %} data-choices="{{ choices|tojson|forceescape }}"{% endif %}>
     <thead><tr>{% for c in cols %}<th data-sort="{{ c }}" scope="col"{% if c in nums %} class="num"{% endif %}><button type="button" class="sortbtn">{{ heads[loop.index0] }}</button></th>{% endfor %}<th class="acts"><span class="sr">Actions</span></th></tr></thead>
     <tbody>{% for r in rows %}{% set what = (r[cols[0]] ~ " " ~ r[cols[1]]) if kind == "events" else (r[cols[0]] if r[cols[0]] not in (none, "") else (r.key if kind == "goals" and r.key else "this row")) %}<tr>{% for c in cols %}{% set v = r[c] %}{% set has = v is not none and v != "" %}{% set unit = (r.unit or "") if kind == "goals" else "" %}{% set shown = (v|share(2, trim=True)) if has and kind == "goals" and c == "value" and unit.startswith("share") else ((v|money) if has and kind == "goals" and c == "value" and unit.startswith("usd") else ((v|money(2)) if has and kind == "accounts" and c == "escrow" else ((v|month_short) if has and kind == "events" and c == "m" else none))) %}<td data-f="{{ c }}"{% if c in nums %} class="num"{% endif %}{% if not has %} data-v=""{% elif shown is not none %} data-v="{{ r[c] }}"{% endif %}>{{ "—" if not has else (shown if shown is not none else r[c]) }}</td>{% endfor %}
@@ -39,7 +42,7 @@
 <div class="stack mt-4">
 <div role="tabpanel" id="sp-mapping" aria-labelledby="st-mapping">
 {% set debt_rows = defs.canonical|selectattr('debt_or_typed')|list %}
-<div class="subtabs" role="tablist" aria-label="Item mapping" data-subtabs="mapping"><button type="button" role="tab" id="st-mapping-items" aria-controls="sp-mapping-items" aria-selected="true" tabindex="0">Items <span class="count">{{ rows.mapping|length }}</span></button><button type="button" role="tab" id="st-mapping-categories" aria-controls="sp-mapping-categories" aria-selected="false" tabindex="-1">Categories <span class="count">{{ defs.categories|length }}</span></button><button type="button" role="tab" id="st-mapping-canonical" aria-controls="sp-mapping-canonical" aria-selected="false" tabindex="-1">Canonical items <span class="count">{{ defs.canonical|length }}</span></button><button type="button" role="tab" id="st-mapping-debts" aria-controls="sp-mapping-debts" aria-selected="false" tabindex="-1">Debt types <span class="count">{{ debt_rows|length }}</span></button></div>
+<div class="subtabs" role="tablist" aria-label="Item mapping" data-subtabs="mapping"><button type="button" role="tab" id="st-mapping-items" aria-controls="sp-mapping-items" aria-selected="true" tabindex="0">Items<span class="sr">,</span> <span class="count">{{ rows.mapping|length }}</span></button><button type="button" role="tab" id="st-mapping-categories" aria-controls="sp-mapping-categories" aria-selected="false" tabindex="-1">Categories<span class="sr">,</span> <span class="count">{{ defs.categories|length }}</span></button><button type="button" role="tab" id="st-mapping-canonical" aria-controls="sp-mapping-canonical" aria-selected="false" tabindex="-1">Canonical items<span class="sr">,</span> <span class="count">{{ defs.canonical|length }}</span></button><button type="button" role="tab" id="st-mapping-debts" aria-controls="sp-mapping-debts" aria-selected="false" tabindex="-1">Debt types<span class="sr">,</span> <span class="count">{{ debt_rows|length }}</span></button></div>
 <script type="application/json" id="canonical-category" nonce="{{ csp_nonce(request) }}">{{ canonical_category|tojson }}</script>
 <div role="tabpanel" id="sp-mapping-items" aria-labelledby="st-mapping-items">
 {% if mapping_notes %}<section class="panel edge warn" id="mapping-notes">
@@ -64,7 +67,7 @@
     <form method="post" action="/settings/mapping">{{ csrf_field(request) }}
       <label for="mapping-csv">Item mapping as CSV</label>
       <textarea class="json" id="mapping-csv" name="body" spellcheck="false">{{ by_key.mapping.body }}</textarea>
-      <p class="mt-3"><button class="btn" type="submit">Replace Item mapping from CSV</button> <a class="btn" href="/settings/mapping.csv" download>Download CSV</a></p>
+      <p class="mt-3 linkrow"><button class="btn" type="submit">Replace Item mapping from CSV</button><a class="btn" href="/settings/mapping.csv" download>Download CSV</a></p>
     </form>
   </details>
 {% endcall %}
@@ -110,7 +113,7 @@
 </div>
 </div>
 <div role="tabpanel" id="sp-goals" aria-labelledby="st-goals">
-<div class="subtabs" role="tablist" aria-label="Goals" data-subtabs="goals"><button type="button" role="tab" id="st-goals-targets" aria-controls="sp-goals-targets" aria-selected="true" tabindex="0">Goals <span class="count">{{ rows.goals|length }}</span></button><button type="button" role="tab" id="st-goals-purchases" aria-controls="sp-goals-purchases" aria-selected="false" tabindex="-1">Planned purchases <span class="count">{{ purchases|length }}</span></button></div>
+<div class="subtabs" role="tablist" aria-label="Goals" data-subtabs="goals"><button type="button" role="tab" id="st-goals-targets" aria-controls="sp-goals-targets" aria-selected="true" tabindex="0">Goals<span class="sr">,</span> <span class="count">{{ rows.goals|length }}</span></button><button type="button" role="tab" id="st-goals-purchases" aria-controls="sp-goals-purchases" aria-selected="false" tabindex="-1">Planned purchases<span class="sr">,</span> <span class="count">{{ purchases|length }}</span></button></div>
 <div role="tabpanel" id="sp-goals-purchases" aria-labelledby="st-goals-purchases">{% include "_purchases.html" %}</div>
 <div role="tabpanel" id="sp-goals-targets" aria-labelledby="st-goals-targets">
 <form class="panel" method="post" action="/settings/goals/pretax" id="pretax">{{ csrf_field(request) }}
@@ -152,7 +155,7 @@
 <div role="tabpanel" id="sp-yearly-checklist" aria-labelledby="st-yearly-checklist">{% include "_yearly_checklist.html" %}</div>
 <div role="tabpanel" id="sp-accounts" aria-labelledby="st-accounts">
 <datalist id="settings-debt-items">{% for c, cat in canonical_category.items() %}<option value="{{ c }}">{% endfor %}</datalist>
-<div class="subtabs" role="tablist" aria-label="Accounts" data-subtabs="accounts"><button type="button" role="tab" id="st-accounts-list" aria-controls="sp-accounts-list" aria-selected="true" tabindex="0">Accounts <span class="count">{{ rows.accounts|length }}</span></button><button type="button" role="tab" id="st-accounts-history" aria-controls="sp-accounts-history" aria-selected="false" tabindex="-1">Balances history</button></div>
+<div class="subtabs" role="tablist" aria-label="Accounts" data-subtabs="accounts"><button type="button" role="tab" id="st-accounts-list" aria-controls="sp-accounts-list" aria-selected="true" tabindex="0">Accounts<span class="sr">,</span> <span class="count">{{ rows.accounts|length }}</span></button><button type="button" role="tab" id="st-accounts-history" aria-controls="sp-accounts-history" aria-selected="false" tabindex="-1">Balances history</button></div>
 <div role="tabpanel" id="sp-accounts-list" aria-labelledby="st-accounts-list">
 {% call grid("accounts", by_key.accounts, ["name","kind","type","person","debt_item","apr","escrow","emergency","in_net_worth","active"], ["Name","Kind","Type","Person","Linked item","APR","Escrow","Emergency","In net worth","Active"], rows.accounts, account_choices) %}
   <details class="keyhelp"><summary>Bulk paste or export as CSV</summary>
@@ -187,10 +190,12 @@
   {% if key == "household" %}
   <form class="panel" method="post" action="/settings/household/form">{{ csrf_field(request) }}
     <h2>Household</h2>
-    {% set hf = hh_form or {} %}
+    {% set hf = hh_form or {} %}{% set hf_err = hf.get('errors') or {} %}
+    <p class="muted">All four fields are required.</p>
     <div class="formgrid">
-      {% for k, lab, extra in [("name", "Household name", ' required'), ("title", "Dashboard title", ' required'), ("currency", "Currency", ' maxlength="3" pattern="[A-Za-z]{3}" title="Three letters, for example USD or EUR"'), ("locale", "Locale", ' title="Number and date format, for example en-US or de-DE"')] %}
-      <label>{{ lab }} <input type="text" name="{{ k }}" value="{{ hf[k] if hf else (hh[k] or ('USD' if k == 'currency' else ('en-US' if k == 'locale' else ''))) }}"{{ extra|safe }}{% if hf.get('field') == k %} aria-invalid="true" aria-describedby="hh-{{ k }}-err"{% endif %}></label>{% if hf.get('field') == k %}<span class="err" id="hh-{{ k }}-err" role="alert">{{ hf.error[:1]|upper ~ hf.error[1:] }}</span>{% endif %}{% endfor %}
+      {% for k, lab, extra in [("name", "Household name", ' required'), ("title", "Dashboard title", ' required'), ("currency", "Currency", ' required maxlength="3" pattern="[A-Za-z]{3}" title="Three letters, for example USD or EUR"'), ("locale", "Locale", ' required title="Number and date format, for example en-US or de-DE"')] %}
+      {# DS-FORM-1: the label and its error share one grid cell, so the error sits under its own field at any width #}
+      <div class="field"><label>{{ lab }} <input type="text" name="{{ k }}" value="{{ hf[k] if hf else (hh[k] or ('USD' if k == 'currency' else ('en-US' if k == 'locale' else ''))) }}"{{ extra|safe }}{% if k in hf_err %} aria-invalid="true" aria-describedby="hh-{{ k }}-err"{% endif %}></label>{% if k in hf_err %}<span class="err" id="hh-{{ k }}-err">{{ hf_err[k] }}</span>{% endif %}</div>{% endfor %}
     </div>
     <p class="mt-3"><button class="btn primary" type="submit">Save household</button></p>
   </form>
@@ -213,10 +218,13 @@
   <div role="tabpanel" id="sp-rules-roles" aria-labelledby="st-rules-roles">
   <form class="panel" method="post" action="/settings/rules/roles">{{ csrf_field(request) }}
     <h2>Roles</h2>
-    <p class="muted">Which of your names play a part the charts rely on. Call your categories and items what you like, then say here which ones these are. One name per line; a blank field uses the default shown. To say "none", set the rule to <code>[]</code> on <a href="#rules/json">All rules as JSON</a>.</p>
+    <p class="muted">Which of your names play a part the charts rely on. Call your categories and items what you like, then say here which ones these are.</p>
+    <p class="muted">One name per line; a blank field uses the default shown. Tick <b>None of these</b> where your household has none, for example no loans between family.</p>
     {% for key, label, help in role_fields %}{% set cur = rules.get(key) %}<label>{{ label }} <textarea name="{{ key }}" rows="{{ [((cur or [])|length), (role_defaults[key]|length), 1]|max }}" placeholder="{{ role_defaults[key]|join('\n') }}" aria-describedby="role-{{ key }}">{{ (cur or [])|join('\n') }}</textarea></label>
     <input type="hidden" name="{{ key }}__was" value="{{ (cur or [])|join('\n') }}">
-    <p class="muted" id="role-{{ key }}">{{ help }}{% if cur == [] %} Now none: set to [] in All rules as JSON.{% endif %}</p>{% endfor %}
+    <p class="muted" id="role-{{ key }}">{{ help }}</p>
+    <label class="check"><input type="checkbox" name="{{ key }}__none" value="1"{% if cur == [] %} checked{% endif %}> None of these<span class="sr">: {{ label|lower }}</span></label>
+    <input type="hidden" name="{{ key }}__none_was" value="{{ '1' if cur == [] else '' }}">{% endfor %}
     <p class="mt-3"><button class="btn primary" type="submit">Save roles</button></p>
   </form>
   </div>
@@ -247,7 +255,7 @@
   <p>Hide takes a name off the chart for everyone. Totals and tables still count it, and anyone can show it again on their own screen from the chart. Changes show on the dashboard at once.</p>
   <p>Life-event kinds have a colour only, and no hide switch. A kind left blank keeps the markers' usual colour.</p>
 </details>
-<div class="subtabs" role="tablist" aria-label="Chart appearance" data-subtabs="appearance">{% for d, lab in look_labels.items() %}{% set slug = d|replace('_', '-') %}<button type="button" role="tab" id="st-appearance-{{ slug }}" aria-controls="sp-appearance-{{ slug }}" aria-selected="{{ 'true' if loop.first else 'false' }}" tabindex="{{ 0 if loop.first else -1 }}">{{ lab[0] }} <span class="count">{{ look.dimensions[d]|length }}</span></button>{% endfor %}{% if look.orphans %}<button type="button" role="tab" id="st-appearance-orphans" aria-controls="sp-appearance-orphans" aria-selected="false" tabindex="-1">Not in the data <span class="count">{{ look.orphans|length }}</span></button>{% endif %}</div>
+<div class="subtabs" role="tablist" aria-label="Chart appearance" data-subtabs="appearance">{% for d, lab in look_labels.items() %}{% set slug = d|replace('_', '-') %}<button type="button" role="tab" id="st-appearance-{{ slug }}" aria-controls="sp-appearance-{{ slug }}" aria-selected="{{ 'true' if loop.first else 'false' }}" tabindex="{{ 0 if loop.first else -1 }}">{{ lab[0] }}<span class="sr">,</span> <span class="count">{{ look.dimensions[d]|length }}</span></button>{% endfor %}{% if look.orphans %}<button type="button" role="tab" id="st-appearance-orphans" aria-controls="sp-appearance-orphans" aria-selected="false" tabindex="-1">Not in the data<span class="sr">,</span> <span class="count">{{ look.orphans|length }}</span></button>{% endif %}</div>
 {% for d, lab in look_labels.items() %}{% set slug = d|replace('_', '-') %}{% set items = look.dimensions[d] %}{% set lf = look_form if look_form and look_form.dimension == d else none %}
 <div role="tabpanel" id="sp-appearance-{{ slug }}" aria-labelledby="st-appearance-{{ slug }}">
 <section class="panel" id="appearance-{{ slug }}">
@@ -293,9 +301,12 @@
     for (const o of tabsOf(list)) { const on = o === t; o.setAttribute('aria-selected', String(on)); o.tabIndex = on ? 0 : -1; document.getElementById(o.getAttribute('aria-controls')).hidden = !on; }
     if (focus) t.focus();
   };
+  // on a phone a strip scrolls sideways (DS-NAV-8): the selected tab is brought into view, in its strip and on the page
+  const reveal = (t) => t.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  const revealLinked = () => { if (location.hash) for (const l of lists) { const t = l.querySelector(':scope > [aria-selected="true"]'); if (t && t.offsetParent) reveal(t); } };
   const hashOf = () => { const main = tabsOf(lists[0]).find((t) => t.getAttribute('aria-selected') === 'true'); const key = main.id.slice(3);
     const sub = document.querySelector(`[data-subtabs="${key}"] > [aria-selected="true"]`); return '#' + key + (sub && sub !== tabsOf(sub.parentNode)[0] ? '/' + sub.id.slice(4 + key.length) : ''); };
-  const pick = (list, t, focus) => { show(list, t, focus); history.replaceState(null, '', hashOf()); };
+  const pick = (list, t, focus) => { show(list, t, focus); reveal(t); history.replaceState(null, '', hashOf()); };
   for (const list of lists) {
     show(list, tabsOf(list)[0]);
     list.addEventListener('click', (e) => { const t = e.target.closest('[role=tab]'); if (t && t.parentNode === list) pick(list, t); });
@@ -310,10 +321,13 @@
     const [key, sub] = location.hash.slice(1).split('/');
     const t = document.getElementById('st-' + key) || tabsOf(lists[0])[0]; show(lists[0], t);
     const sl = document.querySelector(`[data-subtabs="${t.id.slice(3)}"]`);
-    if (sl) show(sl, (sub && document.getElementById(`st-${t.id.slice(3)}-${sub}`)) || tabsOf(sl)[0]);
+    const st = sl && ((sub && document.getElementById(`st-${t.id.slice(3)}-${sub}`)) || tabsOf(sl)[0]);
+    if (st) show(sl, st);
+    revealLinked();   // a #tab/sub link shows both tabs, not a strip scrolled to its start
   };
   addEventListener('hashchange', fromHash);   // an in-page link to another tab (#events, #mapping/debts) does not reload the page
   fromHash();
+  addEventListener('load', revealLinked);   // again once the fonts are in: they change the tabs' widths
   // a filter box for a long read-only list: hides rows that do not contain the text
   document.querySelectorAll('[data-filter-table]').forEach((inp) => { const tb = document.getElementById(inp.dataset.filterTable).tBodies[0];
     inp.addEventListener('input', () => { const q = inp.value.toLowerCase(); for (const tr of tb.rows) tr.hidden = !!q && !tr.textContent.toLowerCase().includes(q); }); });
@@ -321,11 +335,18 @@
   // page with any (another tab's Save included) asks first, so an edit is never lost without a word. A form the server refused
   // comes back holding the typed values (data-unsaved): those are not saved either, so it starts marked.
   const dirty = new Set(); let saving = null;
+  // a tab with an edit not saved shows " · not saved"; the top-level Chart appearance tab does too, so another top-level tab does
+  // not hide it. The tab's name stays its own words (DS-A11Y-2): "changes not saved" is its description, from a hidden line in its panel
+  const top = document.getElementById('st-appearance');
+  const flag = (tab, panel) => { if (!tab || tab.hasAttribute('aria-describedby')) return;
+    const s = document.createElement('span'); s.className = 'unsaved'; s.textContent = ' · not saved'; s.setAttribute('aria-hidden', 'true'); tab.append(s);
+    const d = document.createElement('span'); d.id = tab.id + '-unsaved'; d.className = 'sr'; d.textContent = 'Changes not saved';
+    panel.append(d); tab.setAttribute('aria-describedby', d.id); };
   document.querySelectorAll('form[action="/settings/appearance/save"]').forEach((f) => {
     const tab = document.getElementById('st-' + f.closest('[role=tabpanel]').id.slice(3));
     const mark = (e) => { if ((e && e.target.dataset.filterTable) || dirty.has(f)) return; dirty.add(f);
       const name = tab.firstChild.textContent.trim();   // the tab's own words, before its count
-      const s = document.createElement('span'); s.className = 'unsaved'; s.textContent = ' · not saved'; tab.append(s);
+      flag(tab, f.closest('[role=tabpanel]')); flag(top, top && document.getElementById(top.getAttribute('aria-controls')));
       const say = document.getElementById('rowstatus'); if (say) { say.className = 'rowstatus'; say.textContent = `${name}: changes not saved yet.`; } };
     if (f.hasAttribute('data-unsaved')) mark();
     f.addEventListener('input', mark); f.addEventListener('change', mark);

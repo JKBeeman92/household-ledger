@@ -177,7 +177,7 @@ def test_reviews_page_save_and_test(client, reset_db, cfg, http):
     calls, reply = http
     assert 'href="/reviews/provider"' in client.get("/reviews").text   # the list first; provider settings one link away
     page = client.get("/reviews/provider")
-    assert page.status_code == 200 and "Not configured" in page.text and 'href="/reviews"' in page.text
+    assert page.status_code == 200 and "status-chip bad\">Not ready<" in page.text and 'href="/reviews"' in page.text
     r = client.post("/reviews", data={"provider": "openai", "model": "gpt-x", "base_url": "http://lm:1234/v1/"})
     assert r.status_code == 303
     page = client.get("/reviews/provider").text
@@ -187,7 +187,7 @@ def test_reviews_page_save_and_test(client, reset_db, cfg, http):
     assert calls[-1][0] == "http://lm:1234/v1/chat/completions"
     reply["v"] = Resp({}, 500)
     assert "Test failed" in client.get(client.post("/reviews/test").headers["location"]).text
-    assert "unknown provider" in client.get(client.post("/reviews", data={"provider": "x"}).headers["location"]).text
+    assert "Unknown provider x" in client.get(client.post("/reviews", data={"provider": "x"}).headers["location"]).text
     assert "base URL must start" in client.get(client.post("/reviews", data={"provider": "ollama", "base_url": "ftp://x"}).headers["location"]).text
 
 
@@ -214,6 +214,8 @@ def test_a_reply_stopped_at_the_token_limit_says_so(http, name, kw, body):
     with pytest.raises(rp.ReplyCutOff, match="REVIEW_MAX_TOKENS \\(now 3000\\)") as e:
         prov(name, **kw).complete("S", "U")
     assert e.value.text == CUT
+    # the message is shown on Reviews and Close a month when the job fails: the act is "write the review", never "generate" (DS-WORD-3)
+    assert str(e.value).endswith("and write the review again") and "generate" not in str(e.value)
 
 
 def test_a_normal_stop_is_not_a_cut_off(http):
@@ -298,4 +300,4 @@ def test_one_review_in_flight_per_month_and_failures_are_kept(client, reset_db, 
     rv.run_job(jid)
     with db.pool.connection() as conn:
         row = conn.execute("SELECT state, error FROM review_jobs WHERE id=%s", (jid,)).fetchone()
-    assert row["state"] == "failed" and "2026-03 is not a built month" in row["error"]   # the reason is kept for the page
+    assert row["state"] == "failed" and "March 2026 is not built yet" in row["error"]   # the reason is kept for the page

@@ -94,9 +94,16 @@ def share(v, locale: str = "en-US", places: int = 0, signed: bool = False, trim:
     return s.replace("-", "−")
 
 
+def _utc(v: dt.datetime) -> dt.datetime:
+    """A stored moment in UTC. The columns are TIMESTAMPTZ, so psycopg hands back an aware datetime in the database session's
+    time zone, which nothing pins; converting here makes a page say the same whatever that zone is. A naive datetime is taken
+    to be UTC already."""
+    return v.astimezone(dt.timezone.utc) if v.tzinfo else v
+
+
 def _as_date(v) -> dt.date | None:
     if isinstance(v, dt.datetime):
-        return v.date()
+        return _utc(v).date()   # the UTC day, so `|date` and `|datetime` agree on a stored moment
     if isinstance(v, dt.date):
         return v
     if isinstance(v, str):
@@ -109,7 +116,7 @@ def _as_date(v) -> dt.date | None:
 
 
 def date(v, locale: str = "en-US") -> str:
-    """A day: 2026-11-01 → "1 Nov 2026"."""
+    """A day: 2026-11-01 → "1 Nov 2026". For a stored moment, the day it is in UTC, as `datetime` shows it."""
     d, loc = _as_date(v), _locale(locale)
     if not d:
         return DASH
@@ -117,16 +124,22 @@ def date(v, locale: str = "en-US") -> str:
     return format_date(d, "d MMM y", locale=loc) if loc.language == "en" else format_skeleton("yMMMd", d, locale=loc)
 
 
-def datetime(v, locale: str = "en-US") -> str:
-    """A moment: "1 Nov 2026, 14:05". Times are shown as stored (the server's clock), to the minute."""
+def datetime(v, locale: str = "en-US", zone: bool = True) -> str:
+    """A moment, in UTC, to the minute: "1 Nov 2026, 14:05 UTC". In a table whose column head says "(UTC)", `zone=False`
+    gives "1 Nov 2026, 14:05" (DS-WORD-6)."""
     if not isinstance(v, dt.datetime):
         return date(v, locale)
-    return f"{date(v, locale)}, {v.strftime('%H:%M')}"
+    v = _utc(v)
+    return f"{date(v, locale)}, {v.strftime('%H:%M')}" + (" UTC" if zone else "")
 
 
-def time(v, locale: str = "en-US") -> str:
-    """The time of day alone, for a moment earlier today: "14:05:09"."""
-    return v.strftime("%H:%M:%S") if isinstance(v, (dt.datetime, dt.time)) else DASH
+def time(v, locale: str = "en-US", zone: bool = True) -> str:
+    """The time of day alone, for a moment earlier today, in UTC: "14:05:09 UTC" (`zone=False` drops the label)."""
+    if isinstance(v, dt.datetime):
+        v = _utc(v)
+    elif not isinstance(v, dt.time):
+        return DASH
+    return v.strftime("%H:%M:%S") + (" UTC" if zone else "")
 
 
 def month(v, locale: str = "en-US") -> str:
