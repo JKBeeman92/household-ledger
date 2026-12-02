@@ -650,5 +650,7 @@ def test_feedback_answers_hover_and_focus_and_esc_closes_tips_in_a_browser(tmp_p
         assert r["popShown"] and r["popOnItself"], r                   # the popover stays while the pointer is on it (WCAG 1.4.13)
         assert r["popAfterEsc"] is False and r["tipAfterEsc"] is False, r
         assert r["nextMarkerUnderTip"] == "m2", r                      # an open, hoverable tip never covers the next marker
+        assert r["evTipAfterTapOnIt"] and r["evTipAfterTapOnMarker"], r   # a tap on the tip or a marker keeps it
+        assert r["evTipAfterTapElsewhere"] is False, r                 # a tap anywhere else dismisses it (WCAG 1.4.13)
     assert lively["tipDisplayJustAfterHide"] == "block" and lively["tipDisplayLater"] == "none"   # it fades out, then goes
     assert still["tipDisplayJustAfterHide"] == "none"                                             # still: at once

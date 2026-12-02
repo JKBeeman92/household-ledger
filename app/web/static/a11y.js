@@ -69,6 +69,13 @@
     for (const t of root.querySelectorAll('.tip:not([hidden])')) t.hidden = true;
     for (const c of root.querySelectorAll('circle.ev.on')) c.classList.remove('on');
   });
+  // a marker's tip opened by a tap: a tap anywhere but a marker or the tip closes it, since a tapped button need not take focus (iOS)
+  // and so may never blur (WCAG 1.4.13, dismissible)
+  document.addEventListener('pointerdown', (e) => {
+    const t = e.target; if (t && t.closest && t.closest('.ev-mark, .tip')) return;
+    for (const tip of root.querySelectorAll('.tip:not([hidden]):has(.tip-ev)')) tip.hidden = true;
+    for (const c of root.querySelectorAll('circle.ev.on')) c.classList.remove('on');
+  });
   document.addEventListener('click', (e) => { if (openFor && !dfnOf(e) && !(pop && pop.contains(e.target))) hide(); });
 
   // ---- 3. print ----

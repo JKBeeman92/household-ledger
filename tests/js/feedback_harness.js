@@ -67,8 +67,16 @@ const settle = (page) => page.waitForTimeout(400)   // longer than any feedback 
       await settle(page)
       r.popOnItself = await page.$eval('.dfn-pop', (el) => !el.hidden)
       // a marker's tip can be hovered, so it lies under the markers: the next marker is still the one the pointer finds
+      await page.$eval('#evtip', (el) => { el.hidden = false })   // the presses above were taps outside it, which close it
       r.nextMarkerUnderTip = await page.$eval('#m2', (b) => { const q = b.getBoundingClientRect(), t = document.getElementById('evtip').getBoundingClientRect()
         const x = q.left + q.width / 2, y = Math.max(q.top, t.top) + 4; const hit = document.elementFromPoint(x, y); return t.bottom > q.top + 4 && t.right > x ? hit && hit.id : 'tip does not overlap' })
+      // a marker's tip stays for a tap on itself or on a marker, and goes for a tap anywhere else (a tapped button may never blur)
+      const evOpen = () => page.$eval('#evtip', (el) => !el.hidden)
+      const eb = await page.$eval('#evtip', (el) => el.getBoundingClientRect().toJSON())
+      await page.mouse.click(eb.right - 4, eb.bottom - 4); r.evTipAfterTapOnIt = await evOpen()
+      await page.click('#m1'); r.evTipAfterTapOnMarker = await evOpen()
+      await page.mouse.click(5, 790); r.evTipAfterTapElsewhere = await evOpen()
+      await away()
       // a chart's tip, shown as a chart shows it; Esc closes it and the popover together
       await page.$eval('#tip', (el) => { el.hidden = false })
       await settle(page)

@@ -576,7 +576,7 @@ window.HL = (() => {
     let el = box.querySelector('.tip');
     if (!el) { el = document.createElement('div'); el.className = 'tip'; el.hidden = true; box.appendChild(el); }
     // lit: the life-event dot whose marker the tip is open for (it grows, app.css). A marker's tip can be hovered (WCAG 1.4.13): it
-    // stays while the pointer is on it and goes when the pointer leaves for anywhere but a marker; Esc closes it (a11y.js)
+    // stays while the pointer is on it and goes when the pointer leaves for anywhere but a marker; Esc, or a tap outside the markers and the tip, closes it (a11y.js)
     let lit = null;
     const api = {
       el,

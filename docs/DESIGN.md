@@ -157,7 +157,8 @@ A kit sets how motion looks (the tokens); the app sets where motion happens, and
   keyboard sees what the pointer sees; a chart's marks are the one exception, because the keyboard reads their figures in the
   table after the chart (DS-CHART-5). Only something that acts lifts or presses, and a lift needs `(hover: hover)`, so a touch
   screen never keeps one. What hover or focus reveals (a chart's tip, a definition) rises in, stays while the pointer is over it,
-  fades out, and Esc dismisses it. The focus ring appears at once and never animates. An edit grid's row is tinted at once.
+  fades out, and Esc dismisses it; a tap anywhere else dismisses one a tap opened. The focus ring appears at once and never
+  animates. An edit grid's row is tinted at once.
 - **DS-MOTION-5** Durations, delays, distances and easing come from the tokens, in CSS and in script. A per-item delay is `--i`
   times `--stagger`. Only transform and opacity travel; a control's or a row's colours and a link's underline may fade as feedback, and a chart's
   entrance may wipe once with `clip-path`. Nothing animates `filter`, `box-shadow` (a glow fades in on its own layer) or a size.
