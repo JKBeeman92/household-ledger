@@ -51,6 +51,11 @@ a:focus-visible, button:focus-visible, summary:focus-visible, .hl .tbl:focus-vis
 /* A sheet: square, ruled twice like a chart's border (DS-SHEET-1). */
 .panel { background: var(--surface-200); border: 2px solid var(--ink); border-radius: var(--radius-md); padding: var(--space-6); box-shadow: inset 0 0 0 4px var(--surface-200), inset 0 0 0 5px var(--line-strong); }
 .panel h2 { font-size: var(--text-heading); margin: 0 0 var(--space-3); }
+.panel h3 { font-size: var(--text-body); font-weight: var(--weight-strong); margin: var(--space-3) 0 var(--space-1); }   /* not the browser's 1.17em (DS-TYPE-1) */
+/* A sheet that is a group of fields (a review's section on its edit page): the legend is its heading, inside the rules, not on them */
+fieldset.panel { margin-inline: 0; min-width: 0; }
+fieldset.panel > legend { float: left; width: 100%; padding: 0; margin: 0 0 var(--space-3); font-family: var(--font-display); font-weight: var(--weight-heading); font-size: var(--text-heading); }
+fieldset.panel > legend + * { clear: both; }
 /* A set piece lies on earlier sheets (DS-SHEET-3): the sign-in card, and any one sheet a page is about. */
 .sheet-stack { position: relative; }
 .sheet-stack::before, .sheet-stack::after { content: ""; position: absolute; inset: 0; background: var(--surface-200); border: 1px solid var(--line-strong); border-radius: var(--radius-md); }
@@ -94,6 +99,10 @@ table.edit td .err { color: var(--danger); font-size: var(--text-caption); min-h
 table.edit [aria-invalid=true] { border-color: var(--danger); }
 .tools { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; } .tools > .err { flex-basis: 100%; margin: 0; order: 0; }   /* an error in a row of fields gets its own line, right under them (DS-FORM-1) */ .tools input[type=search] { max-width: 18rem; }
 .rowstatus { min-height: 1.4em; margin: var(--space-3) 0 0; } .rowstatus.ok { color: var(--success); } .rowstatus.bad { color: var(--danger); } .rowstatus.warn { color: var(--warning); }
+/* a grid's own save message (DS-FLASH-3): empty, it takes no room; once written it stays in view while its grid scrolls, Rebuild now beside it */
+.gridsay .rowstatus { min-height: 0; margin: 0; }
+.gridsay.on { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin-top: var(--space-3); padding: var(--space-2) 0; background: var(--surface-200); border-bottom: 1px solid var(--line); }
+.gridsay form { margin: 0; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
 /* ---- Phones and small tablets (issue #24): tabs scroll, year tables keep their first column, radars stack, 44 px tap targets.
@@ -104,7 +113,7 @@ table.edit [aria-invalid=true] { border-color: var(--danger); }
   .topbar nav { margin-left: 0; padding: var(--space-1) var(--space-1) 0; box-sizing: border-box; width: 100%; flex-wrap: nowrap; overflow-x: auto; scroll-snap-type: x proximity;   /* the padding keeps a tab's focus ring inside the scroller */ -webkit-overflow-scrolling: touch; }
   .topbar nav a, .btn { min-height: 44px; min-width: 44px; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1); white-space: nowrap; scroll-snap-align: start; flex: none; }
   .topbar .household { font-size: var(--text-caption); }
-  .linkrow a, .flash a, th .sortbtn, #pass-through-panel td a { display: inline-flex; align-items: center; min-height: 44px; }   /* a link alone in a table cell is a control too (DS-LAYOUT-2) */
+  .linkrow a, .flash a, th .sortbtn, #pass-through-panel td a, .downloads li > a:first-child { display: inline-flex; align-items: center; min-height: 44px; }   /* a link alone in a table cell, or leading its own list item, is a control too (DS-LAYOUT-2) */
   input[type=search] { min-height: 44px; }
   .hidebox { display: inline-flex; align-items: center; gap: var(--space-1); min-height: 44px; min-width: 44px; } .hidebox input { width: 1.5rem; height: 1.5rem; margin: 0; }   /* Chart appearance: the hide box is a phone-sized target (issue 132) */
   input[type=file], input[type=text], input[type=number], input[type=month], input[type=url], input[type=password], input[type=email], input:not([type]), select { min-height: 44px; }
@@ -131,6 +140,9 @@ table.edit [aria-invalid=true] { border-color: var(--danger); }
   #dash-root.hl #ba-card .tbl th, #dash-root.hl #ba-card .tbl td { padding-inline: var(--space-1); }
   #dash-root.hl #ba-card .tbl tbody th, #dash-root.hl #ba-card .tbl tbody td:first-child { white-space: normal; overflow-wrap: anywhere; }
   #dash-root.hl #ba-card .ba-pct { display: block; }
+  /* What moved (DS-TABLE-2): four columns fit at 390 px; the name and the heads wrap, so Change is never cut off */
+  #dash-root.hl .tbl.movers th, #dash-root.hl .tbl.movers td { padding-inline: var(--space-1); }
+  #dash-root.hl .tbl.movers thead th, #dash-root.hl .tbl.movers tbody th { white-space: normal; overflow-wrap: anywhere; }
   #dash-root.hl .tbl { max-width: 100%; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
   /* year tables: the first column (year / category / item) stays put while the numbers scroll under it */
   #dash-root.hl .tbl th:first-child, #dash-root.hl .tbl td:first-child { position: sticky; left: 0; z-index: 1; background: var(--surface-200); border-right: 1px solid var(--line); }
@@ -159,9 +171,8 @@ table.edit [aria-invalid=true] { border-color: var(--danger); }
 .dropzone { border: 2px dashed var(--line-strong); border-radius: var(--radius-md); padding: var(--space-4); }
 .dropzone.over { border-color: var(--accent); background: var(--surface-300); }
 .file-list { margin: var(--space-2) 0 0; padding-left: var(--space-6); }
-.upload-results { margin: 0; padding-left: var(--space-6); }
-.upload-results li { border-left: 3px solid var(--success); padding-left: var(--space-3); margin-bottom: var(--space-1); list-style: none; }
-.upload-results li.bad { border-left-color: var(--danger); }
+.upload-results { margin: 0; padding-left: 0; }   /* no bullets, so no bullet indent: a wrapped line starts under the stamp */
+.upload-results li { margin-bottom: var(--space-1); list-style: none; }   /* each file's verdict is its stamp (DS-STATUS-1), not a coloured edge */
 /* ---- Accessibility (issue #15): definition popover for dotted <dfn> terms (hover, focus, tap), keyboard focus on panels ---- */
 .dfn-pop { position: absolute; z-index: 50; max-width: min(24rem, calc(100vw - 16px)); box-sizing: border-box; background: var(--surface-300); color: var(--ink); border: 1px solid var(--line-strong); border-radius: var(--radius-md); box-shadow: var(--shadow-md); padding: var(--space-2) var(--space-3); font-size: var(--text-small); line-height: 1.45; }
 .dfn-pop[hidden] { display: none; }
@@ -194,6 +205,14 @@ table.edit [aria-invalid=true] { border-color: var(--danger); }
 .subtabs [role=tab][aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .subtabs [role=tab]:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .subtabs [role=tab] .unsaved { color: inherit; font-weight: var(--weight-strong); }   /* "· not saved" on the tab being edited, which is the selected one: its own colour, never muted (DS-COLOR-3) */
+/* On a phone a strip of tabs stays one row and scrolls sideways (DS-NAV-8), so the panel's own heading is not pushed below the fold.
+   The page script scrolls the selected tab into view; the padding and the scroll padding keep its focus ring inside the scroller
+   (DS-FOCUS-1). There is no scroll snap here: snapping pulled the strip back to a tab's start and left the selected tab cut off at
+   the right. position: relative contains the tabs' absolutely positioned .sr commas, which would otherwise widen the page. */
+@media (max-width: 600px) {
+  .subtabs { position: relative; flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; padding: var(--space-1) var(--space-1) var(--space-2); scroll-padding-inline: var(--space-1); }
+  .subtabs [role=tab] { flex: none; white-space: nowrap; }
+}
 .linkrow { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); align-items: center; }
 /* Motion on the other pages: panels and settings tabs rise in; nothing moves with reduced motion. */
 @keyframes app-in { from { opacity: 0; transform: translateY(4px); } }
@@ -299,6 +318,7 @@ dl.dti.long-labels { grid-template-columns: minmax(0, 40ch) minmax(14ch, 1fr); }
 .bare-list { list-style: none; margin: 0; padding: 0; }
 .rule-row { padding: var(--space-3) 0; border-top: 1px solid var(--line); }
 .fields-row { display: flex; gap: var(--space-4); align-items: end; flex-wrap: wrap; }
+.fields-row.from-top { align-items: start; margin-top: var(--space-3); }   /* an error under one field (DS-FORM-1) does not lift the others */
 .tokenline { display: flex; gap: var(--space-2); align-items: center; }
 .label-inline { display: inline; font-weight: 400; }
 .bare-fieldset { border: 0; padding: 0; margin: var(--space-3) 0 0; }
@@ -353,7 +373,7 @@ details[open]:not(#dash-root details) > summary::before { transform: translateY(
 .hl .page > .card:not(.tile) { margin-bottom: var(--space-4); }
 .hl .card h2 { font-size: var(--text-heading); font-weight: var(--weight-strong); margin: 0; }
 .hl .card .note { color: var(--ink-muted); font-size: var(--text-caption); margin: var(--space-1) 0 var(--space-2); }
-.hl .card .note[data-draw$="-since"]:empty { display: none; }   /* an averaging-window note with nothing to say (issue 236) takes no room */
+.hl .card .note[data-draw$="-since"]:empty, .hl .card .note[data-draw$="-note"]:empty { display: none; }   /* an averaging-window note (issue 236), or a note under a table, with nothing to say takes no room */
 .hl .tile .k { color: var(--ink-muted); font-size: var(--text-caption); }
 .hl .tile .v { font-family: var(--font-display); font-size: var(--text-title); font-weight: var(--weight-heading); line-height: 1.15; margin: var(--space-1) 0; }
 .hl .tile .d { font-size: var(--text-caption); color: var(--ink-muted); }
@@ -451,6 +471,7 @@ details[open]:not(#dash-root details) > summary::before { transform: translateY(
 .hl .ba-field { display: inline-flex; align-items: center; gap: var(--space-1); max-width: 100%; } .hl .ba-field label { margin: 0; font-weight: var(--weight-strong); white-space: nowrap; } .hl .ba-field select { max-width: 100%; margin: 0; }
 .hl .card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
 .hl .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.hl td .est { display: inline-block; width: 1.5ch; text-align: right; }   /* a marker slot on every row of a figure column, so the digits stay in line (DS-TYPE-3) */
 .hl .topics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: var(--space-2) var(--space-4); margin-top: var(--space-2); }
 .hl details.topic { border-top: 1px solid var(--line); padding-top: var(--space-1); }
 .hl details.topic summary { cursor: pointer; display: grid; gap: var(--space-1); } .hl details.topic summary span { color: var(--ink-muted); font-size: var(--text-caption); }

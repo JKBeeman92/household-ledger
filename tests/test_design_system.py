@@ -160,16 +160,17 @@ def test_the_footer_does_not_repeat_the_header(client, reset_db):
     footer = json.loads((WEB / "static" / "brand" / "words.json").read_text(encoding="utf-8"))["footer"]
     for path in ("/settings", "/upload", "/reviews"):   # /checkin goes to the dashboard on an empty install
         page = client.get(path).text
-        assert re.findall(r'<p class="foot">(.*?)</p>', page) == [footer], path
+        foot = [re.sub(r' · <a href="/suggest">Suggest a feature</a>$', '', f) for f in re.findall(r'<p class="foot">(.*?)</p>', page)]
+        assert foot == [footer], path   # the kit's words, and only the Suggest a feature link beside them (#256)
     dash = client.get("/").text
     assert dash.count('class="foot"') == 1 and footer not in dash and "built from your budget tool's exports" not in dash
 
 
 def test_dashboard_charts_draw_fixes_courses_and_waypoints():
-    """DS-CHART-1, 2, 3 (#191): line charts are fixes on a track (HL.fixes), goals are waypoints in --accent-2 (HL.waypoint); no chart
+    """DS-CHART-1, 2, 3 (#191): line charts are fixes on a track (HL.fixes), goals are waypoints in --accent-2 (HL.waypoints); no chart
     draws a filled area or a dashed reference line of its own any more."""
     page = (ROOT / "app" / "web" / "templates" / "dashboard.html").read_text()
-    assert "const fixes = (svg, pts, col" in page and "const waypoint = (svg, x1, x2, yv, label" in page and "const waypoints = (svg, x1, x2, items)" in page and "var(--accent-2)" in page
+    assert "const fixes = (svg, pts, col" in page and "const wpMarker = (svg, x1, x2, grp)" in page and "const waypoints = (svg, x1, x2, items, el)" in page and "var(--accent-2)" in page
     assert "d3.area()" not in page and "stroke-dasharray', '5 4'" not in page and "url(#hl-inc)" not in page
     for chart in ("monthly", "goal-lines", "ef-lines", "dti-lines", "nw-chart"):
         start = page.index(f"dash.draw('{chart}'"); body = page[start:page.index("\ndash.draw(", start + 10)]
@@ -305,6 +306,6 @@ def test_the_review_instructions_preview_lands_on_its_result_and_names_its_objec
     page = client.get("/reviews/prompt?month=bad").text
     assert 'action="/reviews/prompt#preview"' in page and ">Preview the context</button>" in page and ">Preview</button>" not in page
     # the landing panel takes focus and opens with a heading, for a keyboard or screen-reader user
-    assert '<div class="panel mt-4" id="preview" tabindex="-1"><h2 id="preview-h">No preview</h2><p>Pick a budget month' in page
+    assert '<div class="panel mt-4" id="preview" tabindex="-1"><h2 id="preview-h">This month cannot be previewed</h2><p>Pick a budget month' in page
     assert re.search(r"<title>[^<]*</title>", page)
     assert page.index('id="preview-btn"') < page.index("const first = ta.value")   # the unsaved-edits guard runs after the button exists

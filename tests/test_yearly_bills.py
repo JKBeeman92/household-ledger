@@ -3,6 +3,7 @@ winning (confirmed, added, dismissed across rebuilds), the next due month, the e
 coming_up, Settings, the CLI report, settings.zip, MCP and the sample household."""
 from __future__ import annotations
 import importlib.util
+import re
 from pathlib import Path
 
 import pytest
@@ -103,7 +104,14 @@ def test_sample_household_bills_are_found_with_their_envelope(client, sample):
 def test_settings_confirm_dismiss_restore_and_rebuild(client, sample):
     page = client.get("/settings").text
     assert 'id="st-yearly-bills"' in page and 'id="yb-smial-insurance"' in page and '<span class="status-chip ">Found</span>' in page
-    assert 'aria-label="Accept as found: Smial Insurance">Accept as found</button>' in page and 'aria-label="Dismiss: Cart Registration">Dismiss</button>' in page
+    assert 'aria-label="Accept these figures: Smial Insurance">Accept these figures</button>' in page and 'aria-label="Dismiss: Cart Registration">Dismiss</button>' in page
+    # a button never shares its word with a status (DS-BTN-2): no button in the section says a stamp's word (Found, Confirmed, Added)
+    sec = page[page.index('id="yearly-bills"'):page.index("</section>", page.index('id="yearly-bills"'))]
+    stamps = {w.lower() for w in re.findall(r'<span class="status-chip[^"]*">([^<]+)</span>', sec)} | {"found", "confirmed", "added"}
+    labels = re.findall(r"<button[^>]*>([^<]+)</button>", sec)
+    assert labels and not [b for b in labels if set(re.findall(r"[a-z]+", b.lower())) & stamps], labels
+    # the dashboard's help names the actions with the words the Settings controls use (Accept these figures, Change …, Dismiss)
+    assert "Accept, change or dismiss bills on Settings" in client.get("/").text
     r = client.post("/yearly-bills", data={"item": "Smial Insurance", "month": "2", "amount": "1000", "every_years": "1", "funded_by": "Smial Insurance Fund", "source": "confirmed"})
     assert r.status_code == 303 and r.headers["location"] == "/settings?focus=yb-smial-insurance#yearly-bills"   # back to the row (DS-A11Y-5)
     client.post("/yearly-bills/Cart Registration/dismiss")

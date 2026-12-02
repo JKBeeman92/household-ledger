@@ -57,7 +57,7 @@ def test_the_check_in_reads_in_short_sentences_on_the_sample(client, reset_db):
     reset_db(SAMPLE)
     upload_files(client, SAMPLE)
     page = client.get("/checkin/2026-06").text
-    assert '<p class="muted">Estimates, if the household keeps its pace. Net kept a month averages <span class="nowrap">+$' in page
+    assert '<p class="muted">Estimates, if the household keeps its pace: not a plan. Net kept a month averages <span class="nowrap">+$' in page
     assert re.search(r'</span> over the last 12 budget months \(<span class="nowrap">[+−]\$[\d,]+</span> over the last three\)\.', page)
     assert "the average net kept a month, over" not in page
     assert re.search(r'What you did, <span class="nowrap">\+\$[\d,]+</span>: what was kept and paid down\. What happened, <span class="nowrap">−\$[\d,]+</span>: the rest, values moving and interest\.', page)
@@ -68,8 +68,10 @@ def test_the_check_in_reads_in_short_sentences_on_the_sample(client, reset_db):
 
 def test_the_year_in_review_says_its_pace_the_same_way():
     src = (CHECKIN / "_year_review.html").read_text()
-    assert "<dd>Net kept a month averages <span class=\"nowrap\">{{ y.ahead.pace|money(signed=True) }}</span> over {{ window_months(y.ahead, 'pace') }}. At that pace, about" in src
-    assert ". An estimate, not a plan." in src and "at its pace, the average" not in src
+    # #237: the pace estimate is the quarter step's, in full; the year says its 12-month line and links there
+    assert '<a href="#step-quarter/quarter-pace">The quarter step</a> has the estimate in full.' in src
+    assert "window_months" not in src and "not a plan" not in src and "at its pace, the average" not in src
+    assert 'id="quarter-pace" tabindex="-1"' in (CHECKIN / "_quarter.html").read_text()
 
 
 # ------------------------------------------------------------------ the dashboard's source
@@ -91,7 +93,32 @@ def test_the_quarter_names_each_change_column_and_keeps_the_key_line_whole():
     """low 8 (DS-A11Y-2): each Change header says which quarter it is against; low 9: the key line is one flex item."""
     assert '<th scope="col" class="num">Change</th>' not in PAGE[PAGE.index('id="q-compare"'):PAGE.index('data-draw="q-compare" data-source')]
     assert "dash.draw('q-head-prev-ch'" in PAGE and "dash.draw('q-head-ago-ch'" in PAGE
-    assert "<li><span><i>also last year</i>: the same move happened a year before" in PAGE
+    assert "<li id=\"q-also-key\"><span><span class=\"muted\">also a year before</span>: the same move happened a year before" in PAGE   # styled as the cell (207-13)
+
+
+def test_the_look_ahead_inputs_are_short_rows_and_freed_is_defined_once_in_each_card():
+    """#240 (DS-WORD-4), checked in the source so CI covers it: the browser test in test_before_after.py is skipped there (no node).
+    Each horizon is its own short dt/dd rows, the old one-line formula is gone, and both "How it is worked out" paragraphs (Last month
+    and Quarter) define "freed" once."""
+    draw = PAGE[PAGE.index("dash.draw('ahead-inputs'"):PAGE.index("dash.draw('lm-payoff-empty'")]
+    for label in ("kept", "freed", "paid down", "growth", "net worth"):
+        assert f"add(`In ${{r.h}} months, {label}`" in draw, label
+    assert "debts paid down ${" not in PAGE and "'; growth '" not in PAGE and "; net worth ${" not in PAGE
+    freed = "Freed is a debt's monthly payment once that debt is paid off"
+    assert PAGE.count(freed) == 2
+    hows = re.findall(r'<details class="how"><summary>How it is worked out</summary><p>(.*?)</p><dl class="dti" data-draw="ahead-inputs"', PAGE)
+    assert len(hows) == 2 and all(h.count(freed) == 1 for h in hows)
+
+
+def test_the_look_ahead_how_text_is_short_sentences_with_the_definitions_first():
+    """#240 UX review (DS-WORD-4): "How it is worked out" was one ~55-word sentence before the definitions. Now the definitions the
+    rows use come first, and every sentence is short, in both cards (Last month and Quarter)."""
+    hows = re.findall(r'<details class="how"><summary>How it is worked out</summary>(.*?)<dl class="dti" data-draw="ahead-inputs"', PAGE)
+    assert len(hows) == 2 and hows[0] == hows[1]
+    paras = re.findall(r"<p>(.*?)</p>", hows[0])
+    assert paras[0].startswith("Freed is a debt's monthly payment") and "Net worth is today's" in paras[0]
+    sentences = [x for p in paras for x in re.split(r"(?<=\.) ", p)]
+    assert all(len(x.split()) <= 25 for x in sentences), [x for x in sentences if len(x.split()) > 25]
 
 
 # ------------------------------------------------------------------ in a real browser, at a phone's width and a desk's, both modes
@@ -136,10 +163,11 @@ def test_the_fixes_in_a_browser(sample, width, theme):   # noqa: F811
     for t in (q["compare"], q["year"], q["movers"]):
         assert not re.search(s["hyphen"], t) and "−" in t
     assert q["alsoItems"] == 1
+    assert q["alsoHidden"] is True   # the sample's previous-quarter table says it once under the table; no row is stamped
     # a change that rounds to nothing is "no change" in both quarter tables, as the check-in says it (review finding 2)
     assert "Debt payments$275$275no change$275no change" in q["compare"] and "(0%)" not in q["compare"]
     # the check-in: the look ahead's sentences, the net worth line, no rule keys
     c = s["checkin"]
-    assert "Estimates, if the household keeps its pace. Net kept a month averages +$" in c["quarter"] and "over the last three)." in c["quarter"]
+    assert "Estimates, if the household keeps its pace: not a plan. Net kept a month averages +$" in c["quarter"] and "over the last three)." in c["quarter"]
     assert "Debt payments\t$275\tno change\tno change" in c["quarter"]
     assert "What you did, +$" in c["standing"] and "_by_person" not in c["standing"]

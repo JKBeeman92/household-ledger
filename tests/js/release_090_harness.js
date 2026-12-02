@@ -80,7 +80,7 @@ const sideways = () => document.documentElement.scrollWidth - document.documentE
     await page.click('#tab-quarter'); await page.waitForTimeout(150)
     out.sideways.quarter = await page.evaluate(sideways)
     out.quarter = await page.evaluate(() => {
-      const li = [...document.querySelectorAll('#quarter .key li')].find((x) => x.textContent.startsWith('also last year'))
+      const li = [...document.querySelectorAll('#quarter .key li')].find((x) => x.textContent.startsWith('also a year before'))
       const kids = li ? [...li.children] : []
       return {
         heads: [...document.querySelector('[data-draw="q-compare"]').closest('table').querySelectorAll('thead th')].map((th) => th.textContent),
@@ -88,7 +88,8 @@ const sideways = () => document.documentElement.scrollWidth - document.documentE
         year: (document.querySelector('[data-draw="y-compare"]') || {}).textContent || '',
         movers: document.querySelector('[data-draw="q-movers-prev"]').textContent,
         alsoItems: kids.length, alsoTop: kids.map((k) => Math.round(k.getBoundingClientRect().top)),
-        alsoFirstLine: li ? li.firstElementChild.getClientRects()[0].width : 0,
+        alsoFirstLine: li && !li.hidden ? li.firstElementChild.getClientRects()[0].width : 0,
+        alsoHidden: li ? li.hidden : null,   // the key line shows only while a row carries the stamp (DS-WORD-3)
       }
     })
 

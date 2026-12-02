@@ -6,7 +6,7 @@
 {% set chip = {"detected": ("Found", ""), "confirmed": ("Confirmed", "ok"), "added": ("Added", "ok")} %}
 <section class="panel" id="yearly-bills">
   <h2>Yearly bills</h2>
-  <p class="muted measure">Bills that fall once a year, or every few years: insurance premiums, property tax, registration. The app finds an item paid in about the same month in at least two of the last three years; confirm what it found, correct a month or amount, or add one it missed. Name the envelope (or account) that saves for each, and the check-in says how much is set aside.</p>
+  <p class="muted measure">Bills that fall once a year, or every few years: insurance premiums, property tax, registration. The app finds an item paid in about the same month in at least two of the last three years; accept the figures it found, correct a month or amount, or add one it missed. Name the envelope (or account) that saves for each, and the check-in says how much is set aside.</p>
   <details class="how" id="yb-add" {% if f or not live %}open{% endif %}><summary>Add a yearly bill</summary>
     <form method="post" action="/yearly-bills" class="tools">{{ csrf_field(request) }}<input type="hidden" name="source" value="added"><input type="hidden" name="form" value="add">
       <span><label for="yb-new-item">Budget item</label> <input id="yb-new-item" name="item" list="settings-canonicals" required size="20" value="{{ f.get('item', '') }}"{% if bad == 'item' %} aria-invalid="true" aria-describedby="yb-new-err"{% endif %}></span>
@@ -23,7 +23,7 @@
     {# the row's actions sit under its name, so a phone sees them without scrolling the table sideways (DS-LAYOUT-1) #}
     <div class="row-acts">{% if b.source == "detected" %}<form method="post" action="/yearly-bills" class="inline">{{ csrf_field(request) }}<input type="hidden" name="item" value="{{ b.item }}"><input type="hidden" name="source" value="confirmed">
         <input type="hidden" name="month" value="{{ b.month }}"><input type="hidden" name="amount" value="{{ b.amount|plain if b.amount is not none else '' }}"><input type="hidden" name="every_years" value="{{ b.every_years }}"><input type="hidden" name="funded_by" value="{{ b.funded_by or '' }}">
-        <button class="btn" type="submit" aria-label="Accept as found: {{ b.item }}">Accept as found</button></form>{% endif %}
+        <button class="btn" type="submit" aria-label="Accept these figures: {{ b.item }}">Accept these figures</button></form>{% endif %}
       <form method="post" action="/yearly-bills/{{ b.item|urlencode }}/dismiss" class="inline">{{ csrf_field(request) }}<button class="btn" type="submit" aria-label="Dismiss: {{ b.item }}">Dismiss</button></form>
       <details id="{{ id }}-change"{% if r %} open{% endif %}><summary>Change {{ b.item }}</summary>
       <form method="post" action="/yearly-bills" class="tools">{{ csrf_field(request) }}<input type="hidden" name="item" value="{{ b.item }}"><input type="hidden" name="source" value="{{ 'added' if b.source == 'added' else 'confirmed' }}">
