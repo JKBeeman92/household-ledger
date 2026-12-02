@@ -6,11 +6,12 @@
 <p class="muted measure">Every stored review with the model that wrote it and the exact prompt it was given. The review is advice: correct anything that is wrong and it is marked as hand-edited. <a href="/reviews/provider">Review provider</a></p>
 {% for r in reviews %}
 <div class="panel mt-4">
-  <h2>{{ r.month|month }}{% if r.hand_edited_at %} <span class="muted">· hand-edited {{ r.hand_edited_at|date }}</span>{% endif %}</h2>
-  <p class="muted">{{ r.model }} · written {{ r.generated_at|datetime }} · {{ r.sections|length }} sections · prompt {{ r.prompt|length|number }} characters</p>
+  <h2>{{ r.month|month }}</h2>
+  {% if r.hand_edited_at %}<p><span class="status-chip">Hand-edited</span>{{ r.hand_edited_at|date }}</p>{% endif %}
+  <p class="muted">{{ r.model|model }} · written {{ r.generated_at|datetime }} · {{ r.sections|length }} sections · prompt {{ r.prompt|length|number }} characters</p>
   <p><a class="btn" href="/reviews/edit/{{ r.month }}?back=/reviews/history" aria-label="Edit sections of the {{ r.month|month }} review">Edit sections</a></p>
   <details><summary class="muted">Show sections</summary>{% for s in r.sections %}<h3>{{ s.heading }}</h3><p class="measure">{{ s.text }}</p>{% endfor %}</details>
   <details><summary class="muted">Show prompt</summary><pre class="mono pre-wrap">{{ r.prompt }}</pre></details>
 </div>
-{% else %}<div class="panel mt-4"><p>No reviews yet. A month's review is written once its files are loaded.</p><p><a class="btn" href="/upload#review">Write review</a></p></div>{% endfor %}
+{% else %}{% include "_reviews_empty.html" %}{% endfor %}
 {% endblock %}

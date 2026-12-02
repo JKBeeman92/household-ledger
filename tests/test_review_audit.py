@@ -48,12 +48,12 @@ def test_confirmation_unconfigured_and_bad_month(client, month, cfg):
 def test_history_lists_prompt_and_model(client, month):
     client.post("/review/generate", data={"month": month, "confirm": "yes"})
     page = client.get("/reviews/history").text
-    assert month in page and "anthropic" in page and "ledger_totals" in page and "Calm." in page
+    assert month in page and "Anthropic (" in page and "anthropic:" not in page and "ledger_totals" in page and "Calm." in page
 
 
 def test_edit_marks_hand_edited_and_refreshes_dataset(client, month):
     client.post("/review/generate", data={"month": month, "confirm": "yes"})
-    assert "· hand-edited" not in client.get("/reviews/history").text
+    assert ">Hand-edited<" not in client.get("/reviews/history").text
     assert "Calm." in client.get(f"/reviews/edit/{month}").text
     r = client.post(f"/reviews/edit/{month}", data={"heading": ["The month", "Plan", ""], "text": ["Rather calm, actually.", "Trim.", ""]})
     assert r.status_code == 303
@@ -62,7 +62,7 @@ def test_edit_marks_hand_edited_and_refreshes_dataset(client, month):
         ds = conn.execute("SELECT rows FROM datasets WHERE name='review'").fetchone()["rows"]
     assert row["hand_edited_at"] and row["prompt"] and [s["order"] for s in row["sections"]] == [1, 2]
     assert [d["text"] for d in ds if d["m"] == month] == ["Rather calm, actually.", "Trim."]
-    assert "· hand-edited" in client.get("/reviews/history").text
+    assert "<span class=\"status-chip\">Hand-edited</span>" in client.get("/reviews/history").text
     assert "discards your edits" in client.get(f"/reviews/confirm?month={month}").text
     client.post("/review/generate", data={"month": month, "confirm": "yes"})   # regenerating clears the mark
     with db.pool.connection() as conn:
@@ -192,3 +192,60 @@ def test_write_review_again_and_back_to_the_check_in(client, reset_db):
     assert r.headers["location"] in ("/checkin/2025-01#step-review", "/upload#review-job")   # no provider here: the flash says why, on Close a month or the step
     r = client.post("/review/generate", data={"month": "2025-01", "confirm": "yes", "back": "//evil.example"})
     assert r.headers["location"] == "/"
+
+
+def test_one_empty_state_on_the_list_and_history(client, reset_db, cfg):
+    """207-66, 207-69: /reviews and /reviews/history share one empty state (DS-EMPTY-1). It says what a review is and where it
+    shows, and its one button is the first step: set up a provider, write the newest month's review, or close a month."""
+    cfg(anthropic_api_key="")
+    for path in ("/reviews", "/reviews/history"):
+        page = client.get(path).text
+        assert "No reviews yet. A review is a few short paragraphs" in page and "Last month tab" in page, path
+        assert "once its files are loaded" not in page and 'href="/upload#review"' not in page, path
+        assert '<span class="status-chip bad">Not ready</span>ANTHROPIC_API_KEY is not set' in page, path
+        assert 'class="btn primary" href="/reviews/provider">Set up a review provider<' in page, path
+    cfg(anthropic_api_key="k")
+    for path in ("/reviews", "/reviews/history"):
+        page = client.get(path).text
+        assert "Not ready" not in page and 'class="btn primary" href="/upload">Close a month<' in page, path
+    from conftest import GOLDEN, upload_files
+    upload_files(client, GOLDEN / "exports")
+    with db.pool.connection() as conn:
+        latest = conn.execute("SELECT max(budget_month) m FROM source_files").fetchone()["m"]
+    for path in ("/reviews", "/reviews/history"):
+        page = client.get(path).text
+        assert f'class="btn primary" href="/reviews/confirm?month={latest}&amp;back={path}">Write the ' in page, path
+
+
+def test_list_leads_with_reviews_and_names_the_provider_for_people(client, reset_db, cfg):
+    """207-67: /reviews opens with the reviews; who writes them is a muted line after them, in people's words, with no raw
+    `name:model` id, here or in a stored review's meta line (DS-FIRST-1, DS-WORD-3)."""
+    from conftest import GOLDEN, upload_files
+    upload_files(client, GOLDEN / "exports")   # the confirm page shows the stored review only for a month that is loaded
+    cfg(anthropic_api_key="", review_model="model-x")
+    with db.pool.connection() as conn:
+        conn.execute("INSERT INTO reviews (month, model, sections, prompt) VALUES ('2025-01', 'anthropic:model-x', '[{\"order\":1,\"heading\":\"H\",\"text\":\"T\"}]'::jsonb, 'p')"); conn.commit()
+    page = client.get("/reviews").text
+    assert "anthropic:model-x" not in page and "(not configured" not in page
+    assert page.index('class="review-list"') < page.index("Reviews are written by Anthropic (model-x).") < page.index('href="/reviews/provider"')
+    assert "· Anthropic (model-x) ·" in page and '<span class="status-chip bad">Not ready</span>ANTHROPIC_API_KEY is not set.' in page
+    for path in ("/reviews/history", "/reviews/provider", "/reviews/confirm?month=2025-01"):
+        assert "anthropic:model-x" not in client.get(path).text and "Anthropic (model-x)" in client.get(path).text, path
+    assert rp.display_of("ollama:llama-x") == "Ollama (local) (llama-x)" and rp.display_of("m") == "m" and rp.display_of("") == ""
+
+
+def test_provider_status_and_hand_edit_are_stamps(client, reset_db, cfg):
+    """207-71: the provider's status and a hand edit are stamps (DS-STATUS-1), each followed by plain text, on every review page."""
+    cfg(anthropic_api_key="")
+    page = client.get("/reviews/provider").text
+    assert '<span class="status-chip bad">Not ready</span>ANTHROPIC_API_KEY is not set.' in page and "Not configured:" not in page
+    cfg(anthropic_api_key="k")
+    page = client.get("/reviews/provider").text
+    assert '<span class="status-chip ok">Ready</span><strong>Anthropic (' in page and "Ready:" not in page
+    from conftest import GOLDEN, upload_files
+    upload_files(client, GOLDEN / "exports")
+    with db.pool.connection() as conn:
+        conn.execute("INSERT INTO reviews (month, model, sections, prompt, hand_edited_at) VALUES ('2025-01', 'anthropic:m', '[{\"order\":1,\"heading\":\"H\",\"text\":\"T\"}]'::jsonb, 'p', now())"); conn.commit()
+    for path in ("/reviews", "/reviews/history", "/reviews/confirm?month=2025-01"):
+        page = client.get(path).text
+        assert '<span class="status-chip">Hand-edited</span>' in page and "· hand-edited" not in page and "<strong>hand-edited</strong>" not in page, path

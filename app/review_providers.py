@@ -76,6 +76,12 @@ def resolve(conn=None, override: dict | None = None) -> Provider:
     return Provider(name, (saved.get("model") or env_model).strip(), base, key, settings.review_max_tokens)
 
 
+def display_of(label: str) -> str:
+    """A stored `name:model` (reviews.model) as people read it, as `display` does; anything else unchanged."""
+    name, _, model = (label or "").partition(":")
+    return Provider(name, model, "", "", 0).display if name in PROVIDERS else label
+
+
 def is_configured(conn) -> bool:
     return resolve(conn).problem() is None
 

@@ -177,7 +177,7 @@ def test_reviews_page_save_and_test(client, reset_db, cfg, http):
     calls, reply = http
     assert 'href="/reviews/provider"' in client.get("/reviews").text   # the list first; provider settings one link away
     page = client.get("/reviews/provider")
-    assert page.status_code == 200 and "Not configured" in page.text and 'href="/reviews"' in page.text
+    assert page.status_code == 200 and "status-chip bad\">Not ready<" in page.text and 'href="/reviews"' in page.text
     r = client.post("/reviews", data={"provider": "openai", "model": "gpt-x", "base_url": "http://lm:1234/v1/"})
     assert r.status_code == 303
     page = client.get("/reviews/provider").text

@@ -3,7 +3,7 @@ from fastapi import APIRouter, Request, Depends, Form
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from .. import db, auth, review, review_providers as rp
-from ..web_helpers import flash, render
+from ..web_helpers import flash, render, _months
 
 router = APIRouter()
 
@@ -15,12 +15,14 @@ def reviews_list(request: Request, user=Depends(auth.require_editor)):
         rows = conn.execute("SELECT month, model, generated_at, hand_edited_at, sections FROM reviews ORDER BY month DESC").fetchall()
         prov = rp.resolve(conn)
         log = conn.execute("SELECT at, old, new FROM renames ORDER BY at").fetchall()
+        latest = next(iter(_months(conn)), None)   # the empty state offers to write this month's review (DS-EMPTY-1)
     # a stored review keeps its text (the record of what was said); renames since it was written are noted beside it (#133)
     later = {r["month"]: [x for x in log if x["at"] > r["generated_at"]] for r in rows}   # a hand edit keeps the generated names
     with db.pool.connection() as conn:
         job = review.latest_job(conn)   # a review being written, or one that failed, shows here too, not only on Close a month
     job = job if job and job["state"] != "stored" else None
-    return render(request, "reviews_list.html", user, active="reviews", reviews=rows, prov=prov, problem=prov.problem(), later=later, job=job)
+    return render(request, "reviews_list.html", user, active="reviews", reviews=rows, prov=prov, problem=prov.problem(), later=later, job=job,
+                  latest=latest, empty_back="/reviews")
 
 
 @router.get("/reviews/provider", response_class=HTMLResponse)
