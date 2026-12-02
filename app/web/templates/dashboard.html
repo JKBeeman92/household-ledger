@@ -2274,7 +2274,7 @@ finding('net', () => { const g = HL.rd('yearly'); if (g.status !== 'ok' || !g.da
 const lmGap = (field, up, down, keep) => () => { const g = dash.data('lm_cats'); if (g.status !== 'ok') return; const rows = g.data.filter(keep).filter((r) => Math.abs(r[field]) >= 0.5); if (!rows.length) return;
   const hi = rows.reduce((a, b) => b[field] > a[field] ? b : a), lo = rows.reduce((a, b) => b[field] < a[field] ? b : a), out = [];
   if (hi[field] > 0) out.push(up + ' ' + hi.category + ', ' + sg(hi[field])); if (lo[field] < 0) out.push(down + ' ' + lo.category + ', ' + sg(lo[field])); return out.join('; ') + '.'; };
-finding('lm-var', lmGap('vs_plan', 'Spending furthest over plan:', 'furthest under plan:', (r) => r.flow !== 'income'));
+finding('lm-var', lmGap('vs_plan', 'Spending furthest over plan:', 'furthest under plan:', (r) => r.flow !== 'income' && !r.set_aside));   // a savings envelope's money left in it is not spending under plan (DS-STATUS-2)
 finding('lm-avg', lmGap('vs_avg', 'Furthest above its average:', 'furthest below it:', (r) => r.flow !== 'income'));
 // The charts coloured by a name state what the data says, hidden names included: hiding is display only (DS-CHART-6), as for the
 // net worth finding above. A yearly finding is of the latest year in the period, labelled as the axis labels it, so a

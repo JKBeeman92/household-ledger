@@ -80,6 +80,7 @@ const sideways = () => document.documentElement.scrollWidth - document.documentE
       summary: [...document.querySelectorAll('[data-draw="lm-summary"] li')].map((li) => li.getAttribute('aria-label')),
       catsKey: [...document.querySelectorAll('[data-draw="lm-cats-key"] li')].map((li) => li.textContent),
       ef: document.querySelector('[data-draw="lm-ef"]').textContent,
+      fdVar: document.querySelector('[data-draw="fd-lm-var"]').textContent,
     }))
 
     // Quarter: the two Change headers, one minus glyph through the table, and the key line that stays one line of words

@@ -56,6 +56,7 @@ def test_the_last_month_tab_on_the_sample_household(sample):   # noqa: F811
     assert "Savings $300 moved out · $630 still set aside" in lm["chips"]
     assert not [c for c in lm["chips"] if c.startswith("Needs a look") and "Savings" in c]
     assert lm["summary"] and not [r for r in lm["summary"] if r.startswith("Savings")] and not [r for r in lm["summary"] if "usual" in r]
+    assert "Savings" not in lm["fdVar"]   # the finding does not name the money left in a savings envelope as spending under plan
     assert "=Savings keeps its plan: what a savings envelope does not move out stays set aside" in lm["catsKey"]   # "=" is the key mark
     savings = next(r for r in lm["cats"] if r[0] == "Savings")
     assert savings[1].startswith("= $930")   # the suggested plan keeps the plan; it no longer offers a cut to $320
