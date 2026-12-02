@@ -31,7 +31,6 @@
         <td>{% if t.last_used_at %}<time datetime="{{ t.last_used_at.isoformat() }}">{{ t.last_used_at|datetime(zone=False) }}</time>{% else %}<span class="muted">never</span>{% endif %}</td>
         <td><form method="post" action="/settings/tokens/{{ t.id }}/revoke" data-confirm="Revoke {{ t.name }}? Anything using it stops working.">{{ csrf_field(request) }}<button class="btn" type="submit" aria-label="Revoke {{ t.name }}">Revoke</button></form></td></tr>{% endfor %}</tbody>
     </table></div>
-    <p class="muted">Times are UTC.</p>
     {% else %}<p class="muted" id="tokens-empty">No tokens yet. Each token you create is listed here with when it was last used. Name one under Create a token.</p>
     <p><a class="btn" href="#tokname">Name a token</a></p>{% endif %}
   </div>
