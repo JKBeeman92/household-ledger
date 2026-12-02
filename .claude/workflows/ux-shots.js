@@ -20,8 +20,19 @@ const LIMIT = 12   // per check and page: enough to show a pattern, small enough
 
 // Runs in the page. Contrast walks up to the first opaque background; text over an image or gradient is not judged.
 function checks(phone) {
-  const lum = (c) => { const m = c.match(/[\d.]+/g); if (!m) return null; const [r, g, b] = m.slice(0, 3).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4 }); return 0.2126 * r + 0.7152 * g + 0.0722 * b }
-  const alpha = (c) => { const m = c.match(/[\d.]+/g); return m && m.length > 3 ? +m[3] : 1 }
+  // Any computed colour (rgb(), color(srgb 0..1), oklch(), lab(), …) to sRGB bytes and alpha: the browser converts it by painting
+  // one canvas pixel. Reading digits out of the string would treat color(srgb .86 .88 .89) as near-black (#297's false 1.24:1).
+  const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true }), memo = new Map()
+  const rgba = (c) => {
+    if (!memo.has(c)) {
+      let v = null
+      if (c && CSS.supports('color', c)) { ctx.clearRect(0, 0, 1, 1); ctx.fillStyle = c; ctx.fillRect(0, 0, 1, 1); const d = ctx.getImageData(0, 0, 1, 1).data; v = [d[0], d[1], d[2], d[3] / 255] }
+      memo.set(c, v)
+    }
+    return memo.get(c)
+  }
+  const lum = (c) => { const v = rgba(c); if (!v) return null; const [r, g, b] = v.slice(0, 3).map((x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4 }); return 0.2126 * r + 0.7152 * g + 0.0722 * b }
+  const alpha = (c) => { const v = rgba(c); return v ? v[3] : 1 }
   const bgOf = (el) => { for (let e = el; e; e = e.parentElement) { const s = getComputedStyle(e); if (s.backgroundImage !== 'none') return null; if (alpha(s.backgroundColor) > 0.95) return s.backgroundColor } return 'rgb(255, 255, 255)' }
   const name = (el) => { const t = (el.getAttribute('aria-label') || el.textContent || el.value || '').trim().replace(/\s+/g, ' ').slice(0, 50); return `${el.tagName.toLowerCase()}${el.id ? '#' + el.id : ''}${el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.') : ''} "${t}"` }
   const seen = (el) => { const r = el.getBoundingClientRect(), s = getComputedStyle(el); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none' }
