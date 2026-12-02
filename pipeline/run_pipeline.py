@@ -38,7 +38,7 @@ def norm(x: str) -> str:
 
 # ---------------------------------------------------------------- intake
 _MINUS = str.maketrans({"\u2212": "-", "\u2012": "-", "\u2013": "-", "\u2014": "-"})   # a typographic minus is a minus (#300)
-_AMOUNT_RX = re.compile(r"(?P<s1>[+-]?)(?P<c1>[$£€¥]?)(?P<s2>[+-]?)(?P<int>\d+|\d{1,3}(?:,\d{3})+)(?P<frac>\.\d+)?(?P<c2>[$£€¥]?)")
+_AMOUNT_RX = re.compile(r"(?P<s1>[+-]?)(?P<c1>[$£€¥]?)(?P<s2>[+-]?)(?P<int>\d{1,3}(?:,\d{3})+|\d*)(?P<frac>\.\d*)?(?P<c2>[$£€¥]?)")
 _AMOUNT_HINT = "write it like 1234.56 or -12.00 (a currency sign and commas between thousands are fine)"
 
 
@@ -49,11 +49,12 @@ def export_amount(value: str | None) -> str:
     if not v:
         raise ValueError("nothing there; every row needs an amount")
     m = _AMOUNT_RX.fullmatch(v)
-    if not m or (m["s1"] and m["s2"]) or (m["c1"] and m["c2"]):
+    if not m or (m["s1"] and m["s2"]) or (m["c1"] and m["c2"]) or not (m["int"] or (m["frac"] or "")[1:]):   # ".50" and "12." are
+        # amounts, as the database always read them; a lone "." or sign is not
         raise ValueError(f"\"{value.strip()}\" is not an amount; {_AMOUNT_HINT}")
     if m["frac"] and len(m["frac"]) > 3:
         raise ValueError(f"\"{value.strip()}\" has more than two decimal places; round it to cents")
-    out = (m["s1"] or m["s2"]).replace("+", "") + m["int"].replace(",", "") + (m["frac"] or "")
+    out = (m["s1"] or m["s2"]).replace("+", "") + (m["int"].replace(",", "") or "0") + ((m["frac"] or "") if len(m["frac"] or "") > 1 else "")
     if len(m["int"].replace(",", "").lstrip("0")) > 10:
         raise ValueError(f"\"{value.strip()}\" is too large to be an amount")
     return out

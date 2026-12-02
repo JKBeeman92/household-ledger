@@ -19,14 +19,15 @@ def refused(body, name=NAME) -> str:
 
 
 @pytest.mark.parametrize("raw, plain", [("$1,234.00", "1234.00"), ("-$1,234.00", "-1234.00"), ("$-12", "-12"), ("−12.34", "-12.34"),
-                                         ("1234", "1234"), ("12.5", "12.5"), ("€5.00", "5.00"), ("5.00 ", "5.00"), ("-0.99", "-0.99")])
+                                         ("1234", "1234"), ("12.5", "12.5"), ("€5.00", "5.00"), ("5.00 ", "5.00"), ("-0.99", "-0.99"),
+                                         (".50", "0.50"), ("-.5", "-0.5"), ("12.", "12")])   # as the database read them before
 def test_amounts_that_cannot_mean_anything_else_are_read(raw, plain):
     assert export_amount(raw) == plain
 
 
 @pytest.mark.parametrize("raw, why", [("1,23", "is not an amount"), ("1.234,56", "is not an amount"), ("(12.00)", "is not an amount"),
                                       ("12 CR", "is not an amount"), ("12.345", "more than two decimal places"), ("", "every row needs an amount"),
-                                      ("99999999999", "too large")])
+                                      ("99999999999", "too large"), (".", "is not an amount"), ("-", "is not an amount")])
 def test_amounts_that_could_be_misread_are_refused_in_words(raw, why):
     with pytest.raises(ValueError, match=why):
         export_amount(raw)
