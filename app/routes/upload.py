@@ -7,7 +7,7 @@ from fastapi import APIRouter, BackgroundTasks, Request, Depends, UploadFile, Fi
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from ..config import settings
-from .. import db, auth, review
+from .. import db, auth, hooks, review
 from ..web_helpers import flash, render, _months, month_text, number_text
 from ..uploads import MAX_FILE_BYTES, expand_zip, is_zip, Item
 from psycopg.types.json import Jsonb
@@ -159,7 +159,9 @@ def _load_sample() -> None:
     """Background: store the sample household's exports and rebuild once (import_dir), on a connection of its own."""
     try:
         with db.pool.connection() as conn:
-            import_dir(conn, SAMPLE_DIR, uploaded_by="sample")
+            res = import_dir(conn, SAMPLE_DIR, uploaded_by="sample")
+        if res.get("rebuild"):
+            hooks.notify("build.completed")   # after the connection is released, as run_background does
     except Exception as e:  # noqa: BLE001  import_dir and rebuild record their own failures in build_log
         log.error("loading the sample household failed: %s", str(e)[:500])
 

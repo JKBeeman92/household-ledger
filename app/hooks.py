@@ -8,13 +8,13 @@ Signature: header `X-Ledger-Signature: sha256=<hex>` is HMAC-SHA256, keyed with 
 Receivers recompute it over the bytes they received and reject a timestamp more than a few minutes old (docs/WEBHOOKS.md).
 """
 from __future__ import annotations
-import hashlib, hmac, ipaddress, json, logging, threading, time, uuid
+import hashlib, hmac, json, logging, threading, time, uuid
 import datetime as dt
 from urllib.parse import urlsplit
 
 import httpx
 
-from . import db
+from . import db, netguard
 from .config import settings
 
 log = logging.getLogger("ledger")
@@ -24,7 +24,7 @@ KEEP_LOG = 500          # newest delivery rows kept
 # Every event the app sends, with when it is sent, as the Webhooks page says it (docs/WEBHOOKS.md has the payloads).
 # tests/test_webhooks.py checks these are exactly the events the code sends.
 EVENTS = {
-    "build.completed": "after a successful rebuild",
+    "build.completed": "after a successful rebuild (not one run from the command line)",
     "review.stored": "when a month-close review is stored",
     "months.missing": "when the previous budget month has not been loaded",
     "checkin.completed": "when a month's check-in is marked Done",
@@ -34,8 +34,8 @@ TRANSPORT: httpx.BaseTransport | None = None   # tests install an httpx.MockTran
 
 
 def check_url(url: str) -> str | None:
-    """Why `url` is not an acceptable webhook target, or None. http(s) only, no credentials in the URL, no link-local literal
-    (the cloud metadata address). LAN and localhost targets are allowed on purpose: this is a self-hosted app and the receiver is
+    """Why `url` is not an acceptable webhook target, or None. http(s) only, no credentials in the URL, no link-local, unspecified, multicast or metadata
+    address in any spelling, and none a name resolves to (app/netguard.py), at save and again at send. LAN and localhost targets are allowed on purpose: this is a self-hosted app and the receiver is
     usually ntfy or Home Assistant next door. Redirects are never followed, so a receiver cannot bounce a delivery elsewhere."""
     try:
         parts = urlsplit(url)
@@ -47,13 +47,7 @@ def check_url(url: str) -> str | None:
         return "the URL must start with http:// or https://"
     if parts.username or parts.password:
         return "put no user name or password in the URL; the shared secret signs each request"
-    try:
-        ip = ipaddress.ip_address(host)
-        if ip.is_link_local or ip.is_unspecified or ip.is_multicast:
-            return "that address is not a valid destination (link-local, unspecified or multicast)"
-    except ValueError:
-        pass
-    return None
+    return netguard.bad_host(host, parts.port)
 
 
 REACH = "Check the URL, and that the receiver is running and reachable from this server."

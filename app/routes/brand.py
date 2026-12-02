@@ -1,11 +1,8 @@
-import os
-from pathlib import Path
 
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse, Response
 
 from .. import brand_check, brand_kit
-from ..brand_kit import BRAND_DEFAULT
 
 router = APIRouter()
 BRAND_DIR = brand_kit.BRAND_DIR   # tests point this at a temporary kit

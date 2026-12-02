@@ -2,7 +2,7 @@
 from fastapi import APIRouter, Request, Depends, Form
 from fastapi.responses import HTMLResponse, RedirectResponse
 
-from .. import db, auth, cpi_fetch
+from .. import db, auth, cpi_fetch, hooks
 from ..web_helpers import flash, render
 from pipeline.run_pipeline import rebuild
 
@@ -59,6 +59,7 @@ def cpi_fetch_now(request: Request, user=Depends(auth.require_editor)):
         try:
             r = rebuild(conn)
             rec = r["reconciliation"]
+            hooks.notify_async(conn, "build.completed")
             if rec["clean"]:
                 flash(request, f"{msg} Rebuilt: {r['summary']}.")
             else:   # stored and rebuilt: only a look is wanted (warn). The summary's "(listed below)" is not true on /cpi: say where the list is

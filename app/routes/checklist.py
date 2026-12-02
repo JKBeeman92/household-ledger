@@ -1,7 +1,7 @@
 """Month-close checklist: goals that need asking (no value yet, or a note saying to ask) get an inline confirm/update form."""
 from __future__ import annotations
-import math, re
-from decimal import Decimal, InvalidOperation
+import re
+from decimal import Decimal
 
 from fastapi import APIRouter, BackgroundTasks, Request, Depends, Form
 from fastapi.responses import RedirectResponse

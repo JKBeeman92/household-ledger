@@ -4,7 +4,7 @@ Only derived numbers go out (planned vs spent per envelope, category totals, the
 transactions, merchants or notes. The prompt is stored alongside the result so a review can always be audited.
 """
 from __future__ import annotations
-import json, logging
+import json, logging, math
 from statistics import mean
 
 from . import db, formatting, hooks, review_providers as providers
@@ -274,7 +274,14 @@ def save_agent(conn, month: str, sections: list[dict], who: str) -> None:
 
 
 # ---------------------------------------------------------------- background jobs (issue #124)
-STALE_MINUTES = 30   # longer than any provider wait (REVIEW_MAX_TOKENS / 40 s, 400 s by default): a job still "running" after this was cut off by a restart
+STALE_FLOOR_MINUTES = 30   # a job still "running" after the provider's wait plus this margin was cut off by a restart
+
+
+def stale_minutes() -> int:
+    """How long a queued or running job may sit before it counts as interrupted: the provider's longest wait (review_providers.read_timeout,
+    which grows with REVIEW_MAX_TOKENS) plus a margin, never under 30 minutes, so a large limit cannot mark a live job interrupted."""
+    wait = providers.read_timeout(providers.resolve())
+    return max(STALE_FLOOR_MINUTES, math.ceil(wait / 60) + 15)
 
 
 def start_job(conn, month: str, who: str) -> int | None:
@@ -310,7 +317,7 @@ def run_job(job_id: int) -> None:
 def latest_job(conn) -> dict | None:
     """The newest review job, for Close a month; a job cut off by a restart is closed as interrupted."""
     conn.execute("UPDATE review_jobs SET state='failed', finished_at=now(), error='interrupted: the app restarted while the review was being written' "
-                 "WHERE state IN ('queued', 'running') AND created_at < now() - make_interval(mins => %s)", (STALE_MINUTES,))
+                 "WHERE state IN ('queued', 'running') AND created_at < now() - make_interval(mins => %s)", (stale_minutes(),))
     conn.commit()
     row = conn.execute("SELECT id, month, state, provider, created_at, started_at, finished_at, sections, error FROM review_jobs ORDER BY id DESC LIMIT 1").fetchone()
     if not row:

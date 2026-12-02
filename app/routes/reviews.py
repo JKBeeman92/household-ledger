@@ -2,7 +2,7 @@
 from fastapi import APIRouter, Request, Depends, Form
 from fastapi.responses import HTMLResponse, RedirectResponse
 
-from .. import db, auth, review, review_providers as rp
+from .. import db, auth, netguard, review, review_providers as rp
 from ..web_helpers import flash, render, _months
 
 router = APIRouter()
@@ -40,7 +40,8 @@ def reviews_page(request: Request, user=Depends(auth.require_editor)):
 def reviews_save(request: Request, provider: str = Form(""), model: str = Form(""), base_url: str = Form(""), user=Depends(auth.require_editor)):
     provider, model, base_url = provider.strip().lower(), model.strip(), base_url.strip().rstrip("/")
     bad = (("provider", f"Unknown provider {provider}: choose one from the list.") if provider and provider not in rp.PROVIDERS else
-           ("base_url", "The base URL must start with http:// or https://.") if base_url and not base_url.startswith(("http://", "https://")) else None)
+           ("base_url", "The base URL must start with http:// or https://.") if base_url and not base_url.startswith(("http://", "https://")) else
+           ("base_url", f"The base URL is not acceptable: {why}. The API key is sent to this address.") if base_url and (why := netguard.bad_url(base_url)) else None)
     if bad:   # kept as typed, with the error under its field; the flash only points there (DS-FORM-1)
         flash(request, "Not saved: see the field below.", "bad")
         request.session["review_form"] = {"provider": provider, "model": model, "base_url": base_url, "field": bad[0], "error": bad[1]}

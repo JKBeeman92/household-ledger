@@ -3,7 +3,9 @@ from __future__ import annotations
 import csv, io, re
 from urllib.parse import urlparse
 import logging
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, Request, build_opener
+
+from . import netguard
 
 DEFAULT_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=CPIAUCSL"
 SETTING = "cpi_series_url"
@@ -28,9 +30,14 @@ def is_interpolated(source: str) -> bool:
     return "interpolat" in (source or "").lower()
 
 
+class _NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, *a, **k):   # a redirect could bounce the fetch to an address check_url never saw
+        return None
+
+
 def _http_get(url: str) -> str:
     req = Request(url, headers={"User-Agent": "household-ledger"})
-    with urlopen(req, timeout=20) as r:  # noqa: S310 (scheme checked in check_url)
+    with build_opener(_NoRedirect).open(req, timeout=20) as r:  # scheme and host checked in check_url
         data = r.read(MAX_BYTES + 1)
     if len(data) > MAX_BYTES:
         raise CpiFetchError("response is too large to be a CPI series")
@@ -45,6 +52,8 @@ def check_url(url: str) -> str:
     p = urlparse(url)
     if p.scheme not in ("http", "https") or not p.netloc:
         raise CpiFetchError("the series URL must start with http:// or https://")
+    if (why := netguard.bad_url(url)):
+        raise CpiFetchError(f"the series URL is not acceptable: {why}")
     return url
 
 
@@ -80,15 +89,15 @@ def parse(text: str) -> dict[str, float]:
             raise CpiFetchError(f"line {n}: expected date,value")
         month, raw = r[0].strip()[:7], r[1].strip()
         if not MONTH_RE.match(month):
-            raise CpiFetchError(f"line {n}: bad date '{r[0]}'")
+            raise CpiFetchError(f"line {n}: bad date")
         if raw in (".", ""):
             continue
         try:
             v = float(raw)
         except ValueError:
-            raise CpiFetchError(f"line {n}: bad value '{raw}'") from None
+            raise CpiFetchError(f"line {n}: bad value") from None
         if not 0 < v < 1e6 or v != v:
-            raise CpiFetchError(f"line {n}: implausible value '{raw}'")
+            raise CpiFetchError(f"line {n}: implausible value")
         out[month] = v
     if not out:
         raise CpiFetchError("the series has no published values")

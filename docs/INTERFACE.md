@@ -95,7 +95,7 @@ four standalone scripts `build_ledger.py`, `aggregate.py`, `make_datasets.py`, `
 **`/healthz`**, which the image's `HEALTHCHECK` polls: a `GET` that needs no sign-in and answers `200` with a JSON object
 `{"ok": true, "last_build": …}` whenever the app can query its database. `ok` is always `true`: it says the app is up, nothing more.
 `last_build` is the outcome of the newest finished build: `none` before the first, `ok`, or `failed`. A failed build shows only
-there, never in the status code, so a bad month of data does not get the container restarted. When the app cannot reach its
+there, never in the status code, so a bad month of data does not get the container marked unhealthy. When the app cannot reach its
 database the request fails (a `500`, or no answer within the health check's five seconds); there is no other status. The response
 fields are recorded in the snapshot (`http`).
 

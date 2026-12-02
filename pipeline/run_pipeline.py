@@ -11,7 +11,6 @@ Everything here is callable from the web app; `python -m pipeline.run_pipeline` 
 from __future__ import annotations
 import csv, io, json, logging, os, re, shutil, subprocess, sys, tempfile, hashlib
 from pathlib import Path
-from datetime import datetime, timezone
 
 import psycopg
 from psycopg.rows import dict_row, tuple_row

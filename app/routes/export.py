@@ -12,7 +12,7 @@ from fastapi import APIRouter, Request, Depends
 from fastapi.responses import StreamingResponse, RedirectResponse
 
 from ..config import settings
-from .. import db, auth, settings_export
+from .. import db, auth, hooks, settings_export
 from ..web_helpers import flash
 from pipeline.run_pipeline import import_dir, BuildBusy, ImportRebuildFailed
 
@@ -157,6 +157,8 @@ def scan_import_dir(request: Request, user=Depends(auth.require_editor)):
         with db.pool.connection() as conn:
             try:
                 res = import_dir(conn, Path(settings.import_dir), uploaded_by=user.get("email", ""))
+                if res.get("rebuild"):
+                    hooks.notify_async(conn, "build.completed")
                 flash(request, f"Scanned the import directory: {res['loaded']} new or changed file(s) loaded, {res['skipped']} unchanged." + (f" Rebuilt: {res['rebuild']}." if res.get("rebuild") else ""))
                 for x in res.get("failed", []):
                     flash(request, f"Not loaded: {x['file']}: {x['error']}", "bad")

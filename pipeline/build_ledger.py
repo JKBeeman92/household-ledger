@@ -61,11 +61,11 @@ RULES = {
   "pass_through_quiet_share": 0.01,
   "pass_through_window": 3,
   "merchant_rules": [                  # [regex, display name]; household extras go in rules.json and are tried first
-    [r"^(amzn|amazon)", "Amazon"], [r"^wal-?mart|^wm supercenter", "Walmart"], [r"^sams ?club", "Sam's Club"], [r"^costco", "Costco"],
-    [r"^target", "Target"], [r"home depot", "Home Depot"], [r"walgreens", "Walgreens"], [r"^cvs", "CVS"], [r"starbucks", "Starbucks"],
+    [r"^(amzn|amazon)", "Amazon"], [r"^wal-?mart|^wm supercenter", "Walmart"], [r"^sams ?club\b", "Sam's Club"], [r"^costco\b", "Costco"],
+    [r"^target\b", "Target"], [r"home depot", "Home Depot"], [r"walgreens", "Walgreens"], [r"^cvs\b", "CVS"], [r"starbucks", "Starbucks"],
     [r"chipotle", "Chipotle"], [r"chick.?fil", "Chick-fil-A"], [r"taco bell", "Taco Bell"], [r"wholefds|whole foods", "Whole Foods"],
-    [r"spotify", "Spotify"], [r"netflix", "Netflix"], [r"hulu", "Hulu"], [r"microsoft|xbox", "Microsoft"], [r"venmo", "Venmo"],
-    [r"zelle|quickpay", "Zelle"], [r"^shell", "Shell"], [r"chevron", "Chevron"], [r"irs|us treas", "IRS"], [r"turbotax|intuit", "TurboTax"],
+    [r"spotify", "Spotify"], [r"netflix", "Netflix"], [r"\bhulu\b", "Hulu"], [r"microsoft|\bxbox\b", "Microsoft"], [r"\bvenmo\b", "Venmo"],
+    [r"\bzelle\b|\bquickpay\b", "Zelle"], [r"^shell\b", "Shell"], [r"chevron", "Chevron"], [r"\birs\b|\bus treas", "IRS"], [r"turbotax|\bintuit\b", "TurboTax"],
   ],
 }
 _r = {}
