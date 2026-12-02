@@ -106,7 +106,40 @@ def test_goal_waypoints_at_desktop_width_keep_their_words_and_point_to_their_dot
     assert [d["shape"] for d in out["dots"]] == ["circle", "rect"] and out["dots"][1]["text"] == ["giving target 7%", "giving floor 5%", "planned savings target 4%"]
     assert _waypoints(1200, [{"y": 100, "label": "target 6.0 months"}])["dots"][0]["leader"] is False   # a label on its own level needs none
     top = _waypoints(1200, [{"y": 10, "label": "target 6.0 months"}])["dots"][0]   # a goal at the top of the plot: its words go under its level, not off the chart
-    assert top["leader"] is False and top["tx"] == [[1200 + 40 - 16 - 12, "end"]]
+    assert top["leader"] is False and top["tx"][0][1] == "start"
+
+
+def _room(width, labels):
+    src = PAGE.read_text()
+    code = _cut(src, "  const WP_ROOM = 30;", "    el.append(ul); };")
+    return _node(FAKE_DOM + code + f"process.stdout.write(JSON.stringify(wpRoom(40, 40 + {width}, {json.dumps([{'y': 100, 'label': s} for s in labels])})));")
+
+
+def test_goal_words_at_desktop_width_sit_right_of_the_last_month_never_over_a_series():
+    """Release ux-critique (DS-CHART-3): at 1280 px the giving floor and target words, right-aligned left of the markers, sat on the
+    Giving track and their halo erased its latest fix (Jun 2026). With room, the words now sit right of the markers, in a column the
+    chart keeps past its last month (wpRoom), so they overprint no series; every label pushed off its level still has its leader."""
+    labels = [g["label"] for g in GOALS]
+    room = _room(1200, labels)
+    x2 = 40 + 1200
+    last_ring = x2 - room + 4   # the chart's x scale ends `room` in from the edge; a ring is at most r=4
+    assert room >= 30 + 12 + 6 * len("planned savings target 4%")   # the column fits the longest words
+    out = _waypoints(1200, GOALS)
+    for d in out["dots"]:
+        assert d["mx"] - 5 > last_ring   # the marker stands clear of every series' last ring
+        for tx, anchor in d["tx"]:
+            assert anchor == "start" and tx > d["mx"] + 5 and tx > last_ring   # the words start right of the marker, never over a series
+    # the room is the default where the words go elsewhere: a phone, or a plot too narrow for the column (a 430 px phone, a 370 px plot)
+    assert _room(330, labels) == 30 and _room(370, labels) == 30
+    assert [d["text"] for d in _waypoints(370, CLUSTER)["dots"]] == [["1"], ["2"]]   # a wider phone gets the numbers too, never the long words
+    assert _room(1200, []) == 30
+
+
+def test_a_lone_goal_on_a_phone_keeps_the_last_month_in_view():
+    """Its words end left of the last month's ring (at x2 - WP_ROOM), so their halo never hides the latest fix."""
+    out = _waypoints(330, [{"y": 100, "label": "target 6.0 months"}])
+    (tx, anchor), = out["dots"][0]["tx"]
+    assert anchor == "end" and tx <= 40 + 330 - 30 - 4 - 4
 
 
 def test_every_chart_with_waypoints_names_them_on_a_phone_and_passes_over_series_2():

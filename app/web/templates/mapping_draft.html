@@ -3,8 +3,9 @@
 {% block content %}
 <p class="eyebrow">Settings · Item mapping</p>
 <h1 class="page-title">Draft Item mapping rows</h1>
+<p><a class="back" href="/settings#mapping">Back to Item mapping</a></p>
 {% if not rows %}
-<section class="panel" id="draft-empty"><p class="muted">Every item in your exports already has an Item mapping row: there is nothing to draft. <a href="/settings#mapping">Back to Item mapping</a>.</p></section>
+<section class="panel" id="draft-empty"><p class="muted">Every item in your exports already has an Item mapping row: there is nothing to draft.</p></section>
 {% else %}
 <section class="panel" id="draft-review">
   {% set n = rows|length %}

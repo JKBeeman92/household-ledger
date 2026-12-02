@@ -3,7 +3,8 @@
 {% block content %}
 <p class="eyebrow">Month-close review</p>
 <h1 class="page-title">Review instructions</h1>
-<p class="muted measure">The system prompt sent with every review, whichever provider writes it. Use it to say what this household wants emphasised (debt payoff, giving, a business's cash flow). Keep the reply format line (JSON with <code>sections</code>) or the review will not parse. <a href="/reviews">Back to Reviews</a></p>
+<p class="muted measure">The system prompt sent with every review, whichever provider writes it. Use it to say what this household wants emphasised (debt payoff, giving, a business's cash flow). Keep the reply format line (JSON with <code>sections</code>) or the review will not parse.</p>
+<p><a class="back" href="/reviews">Back to Reviews</a></p>
 <div class="row mt-4">
   <form class="panel" method="post" action="/reviews/prompt">{{ csrf_field(request) }}<input type="hidden" name="month" value="{{ month or '' }}">
     <h2>Instructions {% if customised %}<span class="muted">(customised)</span>{% else %}<span class="muted">(built-in)</span>{% endif %}</h2>
@@ -15,11 +16,11 @@
     <p class="muted">The exact JSON that would be sent with the instructions for a month. Nothing is sent to a provider.</p>
     <form method="get" action="/reviews/prompt#preview">
       <p><label for="month">Budget month</label><br><select id="month" name="month">{% for m in months %}<option value="{{ m }}" {% if m == month %}selected{% endif %}>{{ m|month_short }}</option>{% endfor %}</select></p>
-      <p><button class="btn" type="submit" id="preview-btn" {% if not months %}disabled{% endif %}>Preview the context</button> <span class="muted" id="preview-note" aria-live="polite">Uses the saved instructions.</span></p>
+      <p><button class="btn" type="submit" id="preview-btn" aria-describedby="preview-note" {% if not months %}disabled{% endif %}>Preview the context</button> <span class="muted" id="preview-note" aria-live="polite">{% if months %}Uses the saved instructions.{% else %}No month is built yet; this unlocks once one is.{% endif %}</span></p>
     </form>
     <form method="post" action="/reviews/prompt/reset">{{ csrf_field(request) }}<input type="hidden" name="month" value="{{ month or '' }}">
       <h3>Reset</h3><p class="muted">Discard the saved text and use the built-in instructions.</p>
-      <p><button class="btn" type="submit" {% if not customised %}disabled{% endif %}>Reset to default</button></p>
+      <p><button class="btn" type="submit" {% if not customised %}disabled aria-describedby="reset-note"{% endif %}>Reset to default</button>{% if not customised %} <span class="muted" id="reset-note">Already using the built-in instructions; this unlocks once you save your own.</span>{% endif %}</p>
     </form>
   </div>
 </div>

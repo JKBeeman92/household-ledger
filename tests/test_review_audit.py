@@ -1,12 +1,13 @@
 """Review cost guard, audit list and hand-editing. The provider is stubbed; nothing touches the network."""
 from __future__ import annotations
-import json
+import json, re
 from markupsafe import escape
 
 import pytest
 
 from conftest import SAMPLE
 from app import db, review, review_providers as rp
+from app.web_helpers import month_text
 from test_review_providers import Resp, SECTIONS, cfg, http  # noqa: F401  (fixtures)
 
 
@@ -40,7 +41,12 @@ def test_confirmation_shows_month_and_token_estimate_then_generates(client, mont
 def test_confirmation_unconfigured_and_bad_month(client, month, cfg):
     cfg(anthropic_api_key="")
     page = client.get(f"/reviews/confirm?month={month}").text
-    assert "Not configured" in page and "disabled" in page
+    # release ux-critique (DS-FORM-4): a page that cannot be answered states so, with the cause and the remedy, and the remedy is the
+    # one primary button; no dead Write review, no cost bullets, no "This sends..."
+    assert f'<h1 class="page-title">The {month_text(month)} review cannot be written yet</h1>' in page and "review?</h1>" not in page
+    assert '<span class="status-chip bad">Not ready</span>No review provider is ready: ANTHROPIC_API_KEY is not set. Add the key to the server' in page
+    assert page.count('class="btn primary"') == 1 and '<a class="btn primary" href="/reviews/provider">Set up a review provider</a>' in page
+    assert " disabled>" not in page and 'id="gen-btn"' not in page and "This sends" not in page and "input tokens" not in page and "Not configured" not in page
     assert client.get("/reviews/confirm?month=nope").status_code == 303
     assert "January 1999 is not built yet" in client.get("/reviews/confirm?month=1999-01").text
 
@@ -155,7 +161,13 @@ def test_confirm_page_shows_waiting_state_and_guards_a_second_send(client, month
     """The POST waits for the whole reply: the page must say it is waiting, and a second click must not send (and pay for) it again."""
     t = client.get(f"/reviews/confirm?month={month}").text
     assert 'id="gen-form"' in t and 'id="gen-btn"' in t
-    assert 'id="gen-status" class="muted" role="status" aria-live="polite" hidden' in t
+    # DS-A11Y-6 (release ux-critique): the live region holds the one sentence; the ticking elapsed time is a sibling outside it
+    assert '<p class="muted" id="gen-wait" hidden><span id="gen-status" role="status" aria-live="polite" data-label="' in t
+    assert '</span> <span id="gen-elapsed" class="mono"></span></p>' in t
+    script = t[t.index("const form = document.getElementById('gen-form')"):]
+    assert "elapsed.textContent = `${Math.floor(s / 60)}" in script and "status.textContent = `Starting the review with ${status.dataset.label}…`" in script
+    assert not re.search(r"status\.textContent = `[^`]*\$\{(mm|ss|s)\b", script)   # no time in the sentence the region announces
+    assert "waits for the whole reply" not in t   # the route queues the job and redirects at once
     assert "form.dataset.sent" in t and "e.preventDefault()" in t and "nonce=" in t.split("form.dataset.sent")[0].rsplit("<script", 1)[1]
 
 
@@ -180,10 +192,11 @@ def test_one_name_for_writing_a_review_and_cancel_returns_where_it_came_from(cli
     assert 'href="/reviews/provider">Review provider' in hist and 'aria-label="Edit sections of the January 2025 review"' in hist
 
 
-def test_write_review_again_and_back_to_the_check_in(client, reset_db):
+def test_write_review_again_and_back_to_the_check_in(client, reset_db, cfg, http):  # noqa: F811
     """#192: a stored review makes the act "Write review again"; a send started from the check-in returns to its Review step."""
     from conftest import GOLDEN, upload_files
     from app import db
+    cfg(anthropic_api_key="k")   # the page asks only when a provider is ready (DS-FORM-4)
     upload_files(client, GOLDEN / "exports")
     with db.pool.connection() as conn:
         conn.execute("INSERT INTO reviews (month, model, sections, prompt) VALUES ('2025-01', 'm', '[{\"order\":1,\"heading\":\"H\",\"text\":\"T\"}]'::jsonb, 'p')"); conn.commit()

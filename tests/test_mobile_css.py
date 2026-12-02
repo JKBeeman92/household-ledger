@@ -46,3 +46,18 @@ def test_settings_editor_tables_scroll_inside_their_panel():
 def test_stacked_grids_let_a_wide_table_scroll_in_its_box():
     """The #147 UX review: a 1fr track grows to a table's min-content and scrolls the whole page at 390px; minmax(0, 1fr) does not."""
     assert re.search(r"max-width: 600px\) \{[^}]*\.grid[^}]*grid-template-columns: minmax\(0, 1fr\)", CSS, re.S)
+
+
+def test_the_balances_table_fits_a_phone_with_its_status_in_view():
+    """Release ux-critique (DS-TABLE-2): Balances at the latest month-end has four columns, so it fits at 390 px. Its cells wrap and
+    the name column is not cut at 11rem, so Status (Estimated, Carried: what the household is told to confirm) is never off-screen;
+    the not-in-net-worth note and the account's type go on a second line, and Kind and Status, words, sit left (DS-TABLE-1)."""
+    b = phone_block()
+    assert re.search(r"\.tbl\.balances th, #dash-root\.hl \.tbl\.balances td \{[^}]*white-space: normal;[^}]*overflow-wrap: anywhere", b)
+    assert re.search(r"\.tbl\.balances td:first-child \{ max-width: none; overflow: visible; \}", b)
+    assert ".hl .tbl.balances th:nth-child(4), .hl .tbl.balances td:nth-child(4) { text-align: left; }" in CSS
+    page = (ROOT / "app" / "web" / "templates" / "dashboard.html").read_text()
+    assert '<div class="tbl short balances" role="region" tabindex="0" aria-labelledby="balances-table"><table class="words2">' in page
+    draw = page[page.index("dash.draw('balances-latest'"):]
+    draw = draw[:draw.index("\n// Debts")]
+    assert "two(r.account, r.in_net_worth ? '' : 'not in net worth')" in draw and "two(r.kind, r.type)" in draw and "(not in net worth)" not in draw
