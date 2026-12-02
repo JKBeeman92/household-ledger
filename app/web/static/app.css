@@ -8,8 +8,58 @@
   --text-caption: 13px; --text-small: 14px; --text-body: 16px; --text-heading: 19px; --text-title: 28px; --text-display: 48px;
   --weight-heading: 600; --weight-strong: 600; --tracking-caps: .1em;
   --dur-fast: 120ms; --dur: 220ms; --dur-slow: 300ms; --ease: cubic-bezier(.2, .7, .2, 1);
+  --motion-scale: 1; --ease-exit: cubic-bezier(.4, 0, 1, 1); --stagger: 40ms; --rise: 4px; --dur-hover: var(--dur-fast); --hover-dim: .45;
   --graticule: transparent; --glyph-weight: 1.7;
 }
+/* ---- Motion (DS-MOTION-*) ----
+   One switch: <html data-motion="lively|calm|still">, set before the page paints by the head script in base.html and login.html
+   (a choice stored in this browser, else still under the OS's reduced motion, else lively). The app says where motion happens,
+   in this section and nowhere else; a kit says how it looks, through the tokens; the viewer says how much.
+   still: nothing animates or transitions, whatever a kit or custom.css says. calm: feedback and entrances, no staggers or chart
+   marks. lively: everything. Every time is a token times --motion-scale (the --t* values below, which are not contract tokens). */
+:root { --t-fast: calc(var(--dur-fast) * var(--motion-scale)); --t: calc(var(--dur) * var(--motion-scale)); --t-slow: calc(var(--dur-slow) * var(--motion-scale));
+  --t-hover: calc(var(--dur-hover) * var(--motion-scale)); --t-stagger: calc(var(--stagger) * var(--motion-scale)); }
+/* The gates sit in a cascade layer: an !important declaration in a layer beats every unlayered !important one, whatever its
+   specificity, so no kit theme.css or custom.css rule (an id selector included) can make anything move under still. */
+@layer motion-gate {
+:root[data-motion="still"] *, :root[data-motion="still"] *::before, :root[data-motion="still"] *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+/* no script ran, so no switch: the OS's reduced motion alone decides. The one prefers-reduced-motion query in this file. */
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion]) *, :root:not([data-motion]) *::before, :root:not([data-motion]) *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+}
+/* the named keyframes. Entrances are from-only (hl-wipe ends where the page already is), so muting one leaves the final state. */
+@keyframes app-in { from { opacity: 0; transform: translateY(var(--rise)); } }
+@keyframes hl-in { from { opacity: 0; transform: translateY(calc(var(--rise) * 1.5)); } }
+@keyframes hl-grow-y { from { transform: scaleY(0); } }
+@keyframes hl-grow-x { from { transform: scaleX(0); } }
+@keyframes hl-wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes hl-open { from { opacity: 0; transform: scale(.6); } }
+/* a step in a sequence: dashboard.html sets --i on a chart's bars (at most 6); it never passes down to what is inside */
+@property --i { syntax: "<integer>"; inherits: false; initial-value: 0; }
+/* calm and lively: panels, settings tabs, notes and tips rise in; a disclosure's chevron turns; hover feedback fades */
+:root:not([data-motion="still"]) :is(.panel, .subtabs ~ .stack [role=tabpanel]:not([hidden])) { animation: app-in var(--t-slow) var(--ease) backwards; }
+:root:not([data-motion="still"]) .flash { animation: app-in var(--t) var(--ease) backwards; }
+:root:not([data-motion="still"]) details:not(#dash-root details) > summary::before { transition: transform var(--t-fast) var(--ease); }
+:root:not([data-motion="still"]) .hl .page:not([hidden]) > * { animation: hl-in var(--t-slow) var(--ease) backwards; }
+:root:not([data-motion="still"]) .hl .tip:not([hidden]) { animation: hl-in var(--t-fast) var(--ease) backwards; }
+:root:not([data-motion="still"]) .hl .chart svg :is(rect.b, path.ring) { transition: opacity var(--t-hover) var(--ease); }
+:root:not([data-motion="still"]) .hl tbody td { transition: background-color var(--t-hover) var(--ease); }
+/* a saved row's tint comes in quickly and goes out slowly when settings.js takes it away; a row opened for editing answers the click at once (DS-MOTION-1) */
+:root:not([data-motion="still"]) table.edit tbody td { transition: background-color var(--t-slow) var(--ease-exit); }
+:root:not([data-motion="still"]) table.edit tbody :is(tr.saved, tr.editing) td { transition-duration: var(--t-fast); transition-timing-function: var(--ease); }
+/* lively: the dashboard page's parts arrive in turn, bars grow from their baseline, timelines reveal left to right, stars open
+   from the centre. Only on a chart's first draw with data and when its data changes: dash-shim.js marks a redraw data-still (DS-MOTION-6). */
+.hl .page:not([hidden]) > :nth-child(2) { --i: 1; } .hl .page:not([hidden]) > :nth-child(3) { --i: 2; }
+.hl .page:not([hidden]) > :nth-child(4) { --i: 3; } .hl .page:not([hidden]) > :nth-child(n+5) { --i: 4; }
+:root[data-motion="lively"] .hl .page:not([hidden]) > * { animation-delay: calc(var(--i) * var(--t-stagger)); }
+:root[data-motion="lively"] .hl .chart:not([data-still]) svg rect.b { transform-box: fill-box; transform-origin: 50% 100%; animation: hl-grow-y var(--t-slow) var(--ease) backwards; animation-delay: calc(var(--i) * var(--t-stagger)); }
+:root[data-motion="lively"] .hl .chart:not([data-still]) svg rect.b.neg { transform-origin: 50% 0; }
+:root[data-motion="lively"] .hl .chart:not([data-still]) svg rect.b.h { transform-origin: 0 50%; animation-name: hl-grow-x; }
+:root[data-motion="lively"] .hl .chart:not([data-still]) svg rect.b.h.neg { transform-origin: 100% 50%; }
+:root[data-motion="lively"] .hl .chart:is([data-draw="monthly"], [data-draw="goal-lines"]):not([data-still]) svg { animation: hl-wipe var(--t-slow) var(--ease) backwards; }
+:root[data-motion="lively"] .hl .chart.radar:not([data-still]) svg { transform-origin: 50% 50%; animation: hl-open var(--t-slow) var(--ease) backwards; }
+:root[data-motion="lively"] .hl [data-draw]:not([data-still]) .rv { animation: hl-in var(--t-slow) var(--ease) backwards; }
 :root { color-scheme: dark; }
 :root[data-theme="light"] { color-scheme: light; }
 
@@ -181,7 +231,6 @@ table.edit [aria-invalid=true] { border-color: var(--danger); }
 /* ---- Accessibility (issue #15): definition popover for dotted <dfn> terms (hover, focus, tap), keyboard focus on panels ---- */
 .dfn-pop { position: absolute; z-index: 50; max-width: min(24rem, calc(100vw - 16px)); box-sizing: border-box; background: var(--surface-300); color: var(--ink); border: 1px solid var(--line-strong); border-radius: var(--radius-md); box-shadow: var(--shadow-md); padding: var(--space-2) var(--space-3); font-size: var(--text-small); line-height: 1.45; }
 .dfn-pop[hidden] { display: none; }
-@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
 
 /* ---- Print (issue #15): the visible tab on white paper, no chrome. a11y.js switches to the light theme for the job. ---- */
 @media print {
@@ -219,12 +268,6 @@ table.edit [aria-invalid=true] { border-color: var(--danger); }
   .subtabs [role=tab] { flex: none; white-space: nowrap; }
 }
 .linkrow { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); align-items: center; }
-/* Motion on the other pages: panels and settings tabs rise in; nothing moves with reduced motion. */
-@keyframes app-in { from { opacity: 0; transform: translateY(4px); } }
-@media (prefers-reduced-motion: no-preference) {
-  .panel, .subtabs ~ .stack [role=tabpanel]:not([hidden]) { animation: app-in var(--dur-slow) var(--ease) backwards; }
-  .flash { animation: app-in var(--dur) var(--ease) backwards; }
-}
 /* Phone scrollers (top nav, dashboard tabs) fade at the edge where more items are hidden; base.html sets data-more. */
 @media (max-width: 820px) {
   .topbar nav[data-more="end"], #dash-root.hl .tabs[data-more="end"] { mask-image: linear-gradient(to right, black calc(100% - 32px), transparent); }
@@ -246,7 +289,7 @@ table.edit tr.offer td:has(.hint:empty) { padding: 0; border-bottom: 0; }   /* n
 table.balances-form .hint { font-size: var(--text-caption); margin-top: var(--space-1); white-space: normal; }
 table.balances-form input { width: 9.5rem; max-width: 100%; }
 @media (max-width: 600px) { table.balances-form input { width: 7.5rem; } table.balances-form td:first-child { min-width: 9rem; } }
-table.edit tr.saved td { background: color-mix(in srgb, var(--success) 14%, transparent); transition: background-color calc(var(--dur-slow) * 2) var(--ease); }
+table.edit tr.saved td { background: color-mix(in srgb, var(--success) 14%, transparent); }   /* fades in and out: Motion, above */
 table.edit .rowmsg { margin-left: var(--space-2); color: var(--success); font-weight: var(--weight-strong); }
 th .sortbtn { all: unset; cursor: pointer; font: inherit; color: inherit; } th .sortbtn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 th[aria-sort="ascending"] .sortbtn::after { content: " ▲"; } th[aria-sort="descending"] .sortbtn::after { content: " ▼"; }
@@ -338,7 +381,6 @@ details:not(#dash-root details) > summary { list-style: none; }
 details:not(#dash-root details) > summary::-webkit-details-marker { display: none; }
 details:not(#dash-root details) > summary::before { content: ""; display: inline-block; flex: none; width: .5em; height: .5em; margin-right: var(--space-2); border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-.1em) rotate(-45deg); }
 details[open]:not(#dash-root details) > summary::before { transform: translateY(-.2em) rotate(45deg); }
-@media (prefers-reduced-motion: no-preference) { details:not(#dash-root details) > summary::before { transition: transform var(--dur-fast) var(--ease); } }
 /* a long literal in running text wraps inside its sheet (DS-LAYOUT-1) */
 .panel p code, .keyhelp code { overflow-wrap: anywhere; }
 /* running text in a sheet is no wider than 75 characters (DS-TYPE-4); a row of controls is not running text */
@@ -346,7 +388,8 @@ details[open]:not(#dash-root details) > summary::before { transform: translateY(
 /* on a phone a row's Edit and Delete stay in reach while the columns scroll under them */
 @media (max-width: 820px) {
   table.edit th.acts, table.edit td.acts { position: sticky; right: 0; background: var(--surface-200); border-left: 1px solid var(--line); }
-  table.edit tr.editing td.acts { position: static; background: var(--surface-300); }   /* while a row is edited its Save and Cancel scroll with it, so no focused field sits under them (DS-FOCUS-1) */
+  table.edit tr.editing td.acts { position: static; background: var(--surface-300); }
+  table.edit tr.saved td.acts { background: color-mix(in srgb, var(--success) 14%, var(--surface-200)); }   /* the sticky column keeps an opaque tint, so scrolled cells never show through it */   /* while a row is edited its Save and Cancel scroll with it, so no focused field sits under them (DS-FOCUS-1) */
 }
 .downloads { margin: var(--space-2) 0 var(--space-3); padding-left: var(--space-6); display: grid; gap: var(--space-1); max-width: 75ch; }
 
@@ -424,8 +467,6 @@ details[open]:not(#dash-root details) > summary::before { transform: translateY(
 .hl .prose p, .hl .prose li { line-height: 1.5; }
 .hl .prose h3 { font-size: var(--text-heading); font-weight: var(--weight-strong); margin: var(--space-4) 0 var(--space-1); }
 .hl select { font: inherit; background: var(--surface-200); color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius-md); padding: var(--space-1) var(--space-2); }
-.hl [data-dash-source-state=empty] { color: transparent; }
-.hl [data-dash-source-state=refreshing] { opacity: .5; transition: opacity var(--dur-slow); }
 /* Brand accents arrive through dash.colors (set on --accent/--accent-2 in script), never typed here. */
 .hl .eyebrow { font-size: var(--text-caption); font-weight: var(--weight-strong); letter-spacing: var(--tracking-caps); text-transform: uppercase; color: var(--accent-2-text, var(--ink-muted)); margin: 0 0 var(--space-1); }
 .hl .masthead { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-1); }
@@ -482,35 +523,15 @@ details[open]:not(#dash-root details) > summary::before { transform: translateY(
 .hl details.topic summary { cursor: pointer; display: grid; gap: var(--space-1); } .hl details.topic summary span { color: var(--ink-muted); font-size: var(--text-caption); }
 .hl details.topic summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .hl details.topic[open] { grid-column: 1 / -1; } .hl details.topic .prose { max-width: 90ch; }
-/* Motion: content rises in, bars grow from their baseline, timelines reveal left to right, stars open from the centre.
-   CSS animations restart whenever a chart's SVG is redrawn or its tab is shown; none run with reduced motion or in print. */
-@keyframes hl-in { from { opacity: 0; transform: translateY(6px); } }
-@keyframes hl-grow-y { from { transform: scaleY(0); } }
-@keyframes hl-grow-x { from { transform: scaleX(0); } }
-@keyframes hl-wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
-@keyframes hl-open { from { opacity: 0; transform: scale(.6); } }
-@media (prefers-reduced-motion: no-preference) {
-  .hl .page:not([hidden]) > * { animation: hl-in var(--dur-slow) var(--ease) backwards; }
-  .hl .page:not([hidden]) > :nth-child(2) { animation-delay: 40ms; } .hl .page:not([hidden]) > :nth-child(3) { animation-delay: 80ms; }
-  .hl .page:not([hidden]) > :nth-child(4) { animation-delay: 120ms; } .hl .page:not([hidden]) > :nth-child(n+5) { animation-delay: 160ms; }
-  .hl .chart svg rect.b { transform-box: fill-box; transform-origin: 50% 100%; animation: hl-grow-y var(--dur-slow) var(--ease) backwards; }
-  .hl .chart svg rect.b.neg { transform-origin: 50% 0; }
-  .hl .chart svg rect.b.h { transform-origin: 0 50%; animation-name: hl-grow-x; }
-  .hl .chart svg rect.b.h.neg { transform-origin: 100% 50%; }
-  .hl .chart[data-draw="monthly"] svg, .hl .chart[data-draw="goal-lines"] svg { animation: hl-wipe var(--dur-slow) var(--ease) backwards; }
-  .hl .chart.radar svg { transform-origin: 50% 50%; animation: hl-open var(--dur-slow) var(--ease) backwards; }
-  .hl .review .rv { animation: hl-in var(--dur-slow) var(--ease) backwards; }
-}
 @media print { .hl *, .hl *::before { animation: none !important; } }
-/* Hover: the mark under the pointer stays bright and its neighbours dim, so the tooltip clearly belongs to it. */
-.hl .chart svg rect.b, .hl .chart svg path.ring { transition: opacity 150ms ease-out, filter 150ms ease-out, stroke-width 150ms ease-out; }
-.hl .chart svg:hover rect.b { opacity: .45; }
-.hl .chart svg rect.b:hover { opacity: 1; filter: brightness(1.12) saturate(1.1); }
-.hl .chart.radar svg:hover path.ring { opacity: .35; }
+/* Hover: the mark under the pointer stays bright and its neighbours dim, so the tooltip clearly belongs to it (opacity, never a filter; its fade is in Motion, at the top).
+   Only while a mark is the target: over a row gap, a label or the axis nothing dims, and a touch screen never keeps a stuck dim (DS-MOTION-1). */
+@media (hover: hover) {
+  .hl .chart svg:has(rect.b:hover) rect.b:not(:hover) { opacity: var(--hover-dim); }
+  .hl .chart.radar svg:has(path.ring:hover) path.ring:not(:hover) { opacity: calc(var(--hover-dim) * .8); }
+}
+.hl .chart svg rect.b:hover { opacity: 1; stroke: var(--ink); stroke-width: 1px; }
 .hl .chart.radar svg path.ring:hover { opacity: 1; stroke-width: 3px; }
-.hl tbody td { transition: background-color 120ms ease-out; }
-@media (prefers-reduced-motion: no-preference) { .hl .tip:not([hidden]) { animation: hl-in var(--dur-fast) var(--ease) backwards; } }
-@media (prefers-reduced-motion: reduce) { .hl .chart svg rect.b, .hl .chart svg path.ring, .hl tbody td { transition: none; } }
 .hl .range { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); font-size: var(--text-caption); color: var(--ink-muted); }
 .hl .range label { display: inline; margin: 0; font-weight: var(--weight-strong); }
 .hl .range select { width: auto; max-width: 100%; min-height: 36px; margin: 0; }

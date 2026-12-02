@@ -133,13 +133,28 @@ strong text use `--weight-strong`, not a typed weight. The wordmark, the current
 
 ### Space, shape, motion
 
-Spacing `--space-1 2 3 4 6 8 12 16` (4 to 64 px). Radius `--radius-sm md lg full`. Motion `--dur-fast` 120 ms, `--dur` 220 ms,
-`--dur-slow` 300 ms, `--ease`. Breakpoints: phone at 600 px, small at 820 px.
+Spacing `--space-1 2 3 4 6 8 12 16` (4 to 64 px). Radius `--radius-sm md lg full`. Breakpoints: phone at 600 px, small at 820 px.
+
+Motion `--dur-fast` 120 ms, `--dur` 220 ms, `--dur-slow` 300 ms, `--ease`, `--ease-exit`, scaled by `--motion-scale` (1);
+sequences step by `--stagger` (40 ms), entrances travel `--rise` (4 px). Hover: `--dur-hover` (`--dur-fast`), `--hover-dim` (.45,
+the opacity of a chart's other marks while one is inspected). A kit written before these gets the fallbacks at the top of `app.css`.
+A kit sets how motion looks (the tokens); the app sets where motion happens, and the viewer sets how much.
 
 - **DS-SPACE-1** Gaps and padding come from the spacing scale. A page spaces itself with the classes in `app.css` built from it (`.mt-3`, `.mb-2`, `.measure`, `.page-title`), never an inline `style`; only a custom property that carries data (`style="--edge: var(--success)"`) may be set inline. Buttons and links set side by side sit in a row that spaces them from the scale and keeps the gap when it wraps (`.linkrow`), never apart by a bare space.
 - **DS-SHAPE-1** Sheets and controls are square-cornered, within what the kit's radius allows; only a count or a person is round.
-- **DS-MOTION-1** Motion shows where something came from, and lasts no longer than `--dur-slow`. Nothing moves under
-  `prefers-reduced-motion`.
+- **DS-MOTION-1** Motion has a job: it shows where something came from, what changed, what will answer the pointer, or that the
+  app is at work. An entrance, exit or piece of feedback lasts no longer than `--dur-slow`. A sequence steps by `--stagger` at
+  most six times.
+- **DS-MOTION-2** One switch: `<html data-motion>` is `lively`, `calm` or `still`, and is set before the page paints. A choice
+  stored in this browser wins; with none stored, a system that asks for reduced motion gets `still`, and any other gets `lively`.
+  Under `still` nothing animates or transitions. `calm` keeps feedback and entrances but has no loops, lifts, staggers or
+  per-mark chart motion. No kit and no `custom.css` can make anything move under `still`.
+- **DS-MOTION-5** Durations, delays, distances and easing come from the tokens, in CSS and in script. A per-item delay is `--i`
+  times `--stagger`. Only transform and opacity travel; a control's or a row's colours may fade as feedback, and a chart's
+  entrance may wipe once with `clip-path`. Nothing animates `filter`, `box-shadow` (a glow fades in on its own layer) or a size.
+  A table row never has an entrance.
+- **DS-MOTION-6** A redraw is not an arrival. A chart plays its entrance on its first draw with data and when its data changes,
+  never on a resize, a change of day and night, or a tab shown again.
 - **DS-LAYOUT-1** Every page works at 390 px with no sideways scroll of the page; a wide table scrolls inside its own box.
 - **DS-LAYOUT-2** Every control is at least 44 px tall on a phone. A link inside a sentence is exempt; a link that stands alone is not.
 
@@ -297,7 +312,7 @@ out falls back. Ids: `dashboard check-in close-month reviews settings day night 
 
 ## 6. Accessibility
 
-WCAG 2.1 AA is the floor (DS-COLOR-3, DS-COLOR-4, DS-FOCUS-1, DS-LAYOUT-2, DS-GLYPH-2, DS-CHART-5, DS-MOTION-1), and:
+WCAG 2.1 AA is the floor (DS-COLOR-3, DS-COLOR-4, DS-FOCUS-1, DS-LAYOUT-2, DS-GLYPH-2, DS-CHART-5, DS-MOTION-1, DS-MOTION-2), and:
 
 - **DS-A11Y-1** Everything works from the keyboard, in an order that follows the page.
 - **DS-A11Y-2** Every control has a name that says what it does, without its neighbours.

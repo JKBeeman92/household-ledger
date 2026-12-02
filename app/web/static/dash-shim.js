@@ -84,20 +84,29 @@
     loader() {},
     draw(name, fn) {
       if (fn) draws.set(name, fn);
-      for (const el of document.querySelectorAll(`[data-draw="${name}"]`)) {
-        if (el.closest('[hidden]')) continue;
-        try { (draws.get(name) || (() => {}))(el); } catch (e) { console.error('draw', name, e); el.textContent = '—'; }
-      }
+      for (const el of document.querySelectorAll(`[data-draw="${name}"]`)) if (!el.closest('[hidden]')) drawOne(name, el);
     },
     onData(fn) { onData.push(fn); if (status === 'ok') { try { fn(); } catch (e) { console.error(e); } } },
     params() { return { ...defaults, ...params }; },
-    setParams(p) { for (const [k, v] of Object.entries(p)) { if (v == null) delete params[k]; else params[k] = v; } try { localStorage.setItem('dash.params', JSON.stringify(params)); } catch (e) {} redraw(); },
-    resetParams() { params = {}; try { localStorage.removeItem('dash.params'); } catch (e) {} redraw(); },
+    setParams(p) { for (const [k, v] of Object.entries(p)) { if (v == null) delete params[k]; else params[k] = v; } try { localStorage.setItem('dash.params', JSON.stringify(params)); } catch (e) {} fresh(); redraw(); },
+    resetParams() { params = {}; try { localStorage.removeItem('dash.params'); } catch (e) {} fresh(); redraw(); },
     setLink(name) { if (name && location.hash !== '#' + name) history.replaceState(null, '', '#' + name); },
     refresh() { load(); },
     _redraw: null,
   };
 
+  // A redraw is not an arrival (DS-MOTION-6): every drawing goes through drawOne, which plays a chart's entrance on its first draw
+  // with data only. A later draw (a resize, day and night, a tab shown again) marks the element data-still in the same task, so
+  // the new SVG is styled without its entrance. New data or new parameters clear data-drawn (fresh), and the entrance plays again.
+  // An element that only now has a width (its tab was just shown) was drawn a moment ago by the tab's own redraw, so the resize
+  // that follows keeps whatever that draw chose (keep): an entrance on its first showing, none on a later one.
+  const drawOne = (name, el, keep) => {
+    const again = el.dataset.drawn === '1';
+    if (!keep) { if (again) el.dataset.still = ''; else delete el.dataset.still; }
+    try { (draws.get(name) || (() => {}))(el); } catch (e) { console.error('draw', name, e); el.textContent = '—'; return; }
+    if (!again && status === 'ok') el.dataset.drawn = '1';
+  };
+  const fresh = () => { for (const el of document.querySelectorAll('[data-draw][data-drawn]')) delete el.dataset.drawn; };
   const redraw = () => { for (const fn of onData) { try { fn(); } catch (e) { console.error(e); } } for (const name of draws.keys()) dash.draw(name); };
   dash._redraw = redraw;
 
@@ -108,13 +117,19 @@
       if (r.status === 401) { location.href = '/login?next=' + encodeURIComponent(location.pathname + location.hash); return; }
       const j = await r.json();
       for (const [k, v] of Object.entries(j)) datasets[k] = v;
-      invalidate(); status = 'ok';
+      invalidate(); fresh(); status = 'ok';
     } catch (e) { console.error('load', e); status = 'error'; }
     redraw();
   };
 
-  // redraw drawings whose element changed width (charts size from clientWidth)
-  const ro = new ResizeObserver((entries) => { const names = new Set(); for (const en of entries) { const n = en.target.dataset.draw; if (n) names.add(n); } for (const n of names) dash.draw(n); });
+  // redraw drawings whose element changed width (charts size from clientWidth); a change of height alone is the drawing itself
+  const widths = new WeakMap();
+  const ro = new ResizeObserver((entries) => {
+    for (const en of entries) {
+      const el = en.target, n = el.dataset.draw, w = en.contentRect.width, was = widths.get(el); widths.set(el, w);
+      if (n && w !== was && !el.closest('[hidden]')) drawOne(n, el, !was);
+    }
+  });
   const observeAll = () => { for (const el of document.querySelectorAll('[data-draw]')) ro.observe(el); };
 
   window.dash = dash;
@@ -123,7 +138,7 @@
     // when a section is un-hidden (tab switch), draw everything inside it — inline elements never trigger ResizeObserver
     new MutationObserver((muts) => {
       if (status !== 'ok') return;
-      for (const m of muts) { if (!m.target.hidden) for (const el of m.target.querySelectorAll('[data-draw]')) if (!el.closest('[hidden]')) { const n = el.dataset.draw; try { (draws.get(n) || (() => {}))(el); } catch (e) { console.error('draw', n, e); } } }
+      for (const m of muts) { if (!m.target.hidden) for (const el of m.target.querySelectorAll('[data-draw]')) if (!el.closest('[hidden]')) drawOne(el.dataset.draw, el); }
     }).observe(document.body, { attributes: true, attributeFilter: ['hidden'], subtree: true });
   });
   // theme switch: redraw so chart colors follow the tokens
