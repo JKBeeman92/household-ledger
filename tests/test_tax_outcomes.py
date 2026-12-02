@@ -55,7 +55,7 @@ def test_sample_household_shows_the_trend_and_the_note(client, sample):
     y = client.get("/api/datasets").json()["year_review"][0]
     assert [o["year"] for o in y["withholding"]["outcomes"]] == ["2023", "2024", "2025"] and y["withholding"]["adjust_kind"] == "refund"
     page = client.get("/checkin/2026-06").text
-    assert "consider adjusting withholding" in page and "Tax year 2025: a refund of $1,585" in page
+    assert "consider adjusting withholding" in page and "Tax year 2025: a refund of <span class=\"nowrap\">$1,585</span>" in page
     from app import db, review
     with db.pool.connection() as conn:
         assert review.build_context(conn, "2026-06")["year"]["withholding"]["adjust"] is True
