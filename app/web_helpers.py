@@ -28,7 +28,8 @@ def _fmt_of(ctx) -> dict:
 
 def _register_formatters(env) -> None:
     """{{ x|money }}, {{ x|money(2) }}, {{ x|money(signed=True) }}, {{ d|date }}, {{ d|datetime }}, {{ m|month }}, {{ m|month_short }},
-    {{ f|share }}, {{ n|number }}: what a page shows a person, in the household's currency and locale (DS-WORD-6, app/formatting.py)."""
+    {{ f|share }}, {{ n|number }}: what a page shows a person, in the household's currency and locale (DS-WORD-6, app/formatting.py).
+    `|datetime` and `|clock` show a stored moment in UTC and end with "UTC"; under a "(UTC)" column head pass `zone=False`."""
     def money(ctx, v, places=0, signed=False):
         f = _fmt_of(ctx); return formatting.money(v, f["currency"], f["locale"], places, signed)
     def loc(fn):
