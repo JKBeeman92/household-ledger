@@ -19,7 +19,7 @@ body { background-image: linear-gradient(var(--graticule) 1px, transparent 1px),
 h1, h2, h3 { font-family: var(--font-display); font-weight: var(--weight-heading); }
 h1 { font-size: var(--text-title); }
 /* a skip link, first in the page: off-screen until it has the keyboard (DS-A11Y-4) */
-.skip { position: absolute; left: -999px; top: var(--space-2); z-index: 100; background: var(--surface-200); color: var(--ink); border: 2px solid var(--ink); border-radius: var(--radius-sm); padding: var(--space-2) var(--space-3); }
+.skip { position: absolute; left: -999px; top: var(--space-2); z-index: 100; background: var(--surface-200); color: var(--ink); border: 2px solid var(--ink); border-radius: var(--radius-sm); padding: var(--space-2) var(--space-3); display: inline-flex; align-items: center; min-height: 44px; box-sizing: border-box; }   /* 44 px tall, a phone target too (DS-LAYOUT-2) */
 .skip:focus { left: var(--space-2); }
 main:focus { outline: none; }
 .glyph { width: 1.15em; height: 1.15em; flex: none; vertical-align: -.2em; }
@@ -144,6 +144,15 @@ table.edit [aria-invalid=true] { border-color: var(--danger); }
   #dash-root.hl .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #dash-root.hl .tile .v { font-size: var(--text-heading); }
   .login .card { padding: var(--space-6); max-width: calc(100vw - 32px); }
+}
+@media (max-width: 600px) {
+  /* the header in two rows, not three (DS-NAV-2): the admin buttons show their glyph alone and keep the label for a screen reader
+     (DS-GLYPH-2), so they share the wordmark's row; the household's name, which the dashboard's eyebrow says, is left out */
+  .topbar .admin .btn .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .topbar .admin .btn { position: relative; }
+  .topbar .household { display: none; }
+  .topbar { margin-bottom: var(--space-4); }
+  .shell { padding-top: var(--space-2); }
 }
 
 /* upload drop zone and per-file results */
