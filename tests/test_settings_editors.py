@@ -1,6 +1,7 @@
 """Settings editors: row-level saves for mapping, goals and events, line-numbered CSV errors, CSV export."""
 from __future__ import annotations
 import csv, dataclasses, io, json
+from pathlib import Path
 
 import pytest
 
@@ -235,6 +236,23 @@ def test_a_saved_goal_says_a_rebuild_is_needed_until_one_has_run(client, reset_d
         assert _banner_shown(page) and 'action="/rebuild"' in page, path
     client.post("/rebuild")
     assert not _banner_shown(client.get("/").text)
+
+
+def test_every_grid_answers_a_row_save_beside_itself_with_rebuild_now(client, reset_db):
+    """DS-FLASH-2: each Settings grid has the status line settings.js writes a row save to, and a Rebuild now form it shows when the
+    save needs one, between its tools and its table (the long list stays last in its panel); the page-top #rowstatus is not the answer."""
+    from app.csrf import FIELD
+    page = client.get("/settings").text
+    for kind in ("mapping", "goals", "events", "accounts"):
+        start = page.index(f'id="{kind}-editor"')
+        sec = page[start:page.index("</section>", start)]
+        i, t = sec.find(f'data-say="{kind}"'), sec.find('class="tablewrap"')
+        assert -1 < i < t, kind
+        box = sec[i:t]
+        assert '<p class="rowstatus" role="status" aria-live="polite"></p>' in box, kind
+        assert '<form method="post" action="/rebuild" hidden>' in box and f'name="{FIELD}"' in box, kind
+        assert '<button class="btn" type="submit">Rebuild now</button>' in box, kind
+    assert "Rebuild now is at the top of the page" not in (Path(__file__).resolve().parent.parent / "app/web/static/settings.js").read_text()
 
 
 def test_a_rejected_row_and_the_household_editor_do_not_ask_for_a_rebuild(client, reset_db):

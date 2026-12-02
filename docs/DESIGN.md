@@ -188,6 +188,10 @@ out falls back. Ids: `dashboard check-in close-month reviews settings day night 
   *No goal set*, and the amount beside it (*$630 short*, *over the cap*) is plain text, not a second pill.
 - **DS-FLASH-1** After a save, a flash at the top of the page says what was saved, in the past tense, and the page returns to
   where the person was.
+- **DS-FLASH-2** A save that stays on the page (a row of a Settings grid) is answered beside what was saved, not only at the
+  top of the page: the row is marked *Saved* for a moment, and the grid's own status line, above its table, says what happened
+  and, when the dashboard needs a rebuild to show it, carries **Rebuild now**. Once written, the line stays in view while the
+  grid scrolls.
 
 ### Charts
 

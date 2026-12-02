@@ -43,6 +43,12 @@ var FMT = (function () {   // the household's locale and currency, as the server
     var origKeys = kind === "events" ? ["original_m", "original_label"] : ["original"];
     var origFields = kind === "events" ? ["m", "label"] : kind === "goals" ? ["key"] : [fields[0]];   // a goal is found by its key, shown last
     var tbody = table.tBodies[0];
+    var sayBox = document.querySelector('[data-say="' + kind + '"]');   // the grid's own status line, above its table (DS-FLASH-2)
+    function gridStatus(msg, bad, rebuild) {   // falls back to the page's #rowstatus where a grid has no line of its own
+      var s = sayBox && sayBox.querySelector(".rowstatus"); if (!s) { status(msg, bad); return; }
+      s.textContent = msg; s.className = "rowstatus " + (bad ? "bad" : "ok"); sayBox.className = "gridsay on";
+      var f = sayBox.querySelector("form"); if (f && rebuild) f.hidden = false;   // Rebuild now beside the message, once a save needs one
+    }
 
     function heading(f) { var th = table.querySelector && table.querySelector('th[data-sort="' + f + '"]'); return th ? th.textContent.trim() : f; }
     function flash(tr, msg) {   // say it where the eye is: on the row that was saved
@@ -154,24 +160,24 @@ var FMT = (function () {   // the household's locale and currency, as the server
       tr.querySelectorAll(".err").forEach(function (e) { e.textContent = ""; });
       tr.querySelectorAll("[aria-invalid]").forEach(function (i) { i.removeAttribute("aria-invalid"); });
       post("/settings/" + kind + "/row", body).then(function (res) {
-        if (res.ok) { delete tr.dataset.new; setOrig(tr, res.row); show(tr, res.row); back(tr); flash(tr, "Saved"); if (kind === "mapping" && res.row && res.row.category) cats[String(res.row.category).toLowerCase()] = 1; status("Saved" + (res.warning ? " (" + res.warning + ")" : "") + ". The dashboard shows it after a rebuild: Rebuild now is at the top of the page.", false); needRebuild(res); return; }
+        if (res.ok) { delete tr.dataset.new; setOrig(tr, res.row); show(tr, res.row); back(tr); flash(tr, "Saved"); if (kind === "mapping" && res.row && res.row.category) cats[String(res.row.category).toLowerCase()] = 1; gridStatus("Saved" + (res.warning ? " (" + res.warning + ")" : "") + "." + (res.rebuild_needed ? " The dashboard shows it after a rebuild." : ""), false, res.rebuild_needed); needRebuild(res); return; }
         var errs = res.errors || {}, first = true, fieldErr = false;
         Object.keys(errs).forEach(function (f) {
           var td = tr.querySelector('td[data-f="' + f + '"]');
-          if (!td) { status(errs[f], true); return; }
+          if (!td) { gridStatus(errs[f], true); return; }
           fieldErr = true; td.querySelector(".err").textContent = errs[f]; var i = td.querySelector("input,select"); i.setAttribute("aria-invalid", "true");
           if (first) { i.focus(); first = false; }
         });
-        if (fieldErr || !Object.keys(errs).length) status("Row not saved: fix the highlighted field.", true);
-      }).catch(function () { status("Row not saved: could not reach the server.", true); });
+        if (fieldErr || !Object.keys(errs).length) gridStatus("Row not saved: fix the highlighted field.", true);
+      }).catch(function () { gridStatus("Row not saved: could not reach the server.", true); });
     }
     function del(tr) {
       if (!confirm("Delete this row?")) return;
       post("/settings/" + kind + "/row/delete", origOf(tr)).then(function (res) {
         if (res.ok) { var nx = tr.nextElementSibling || tr.previousElementSibling, add = tr.closest("section, .panel, body").querySelector("[data-act=add]"); tr.remove();
           /* focus stays with the list (DS-A11Y-5): the neighbour's Edit, else its first field when it is being edited, else Add */
-          var to = nx && (nx.querySelector("[data-act=edit]") || nx.querySelector("input,select,button")); if (to) to.focus(); else if (add) add.focus(); status("Row deleted. The dashboard shows it after a rebuild.", false); needRebuild(res); } else status((res.errors && res.errors._) || "Row not deleted (already gone? reload the page).", true);
-      }).catch(function () { status("Row not deleted: could not reach the server.", true); });
+          var to = nx && (nx.querySelector("[data-act=edit]") || nx.querySelector("input,select,button")); if (to) to.focus(); else if (add) add.focus(); gridStatus("Row deleted. The dashboard shows it after a rebuild.", false, res.rebuild_needed); needRebuild(res); } else gridStatus((res.errors && res.errors._) || "Row not deleted (already gone? reload the page).", true);
+      }).catch(function () { gridStatus("Row not deleted: could not reach the server.", true); });
     }
     Array.prototype.forEach.call(tbody.rows, function (tr) {
       var r = rowOf(tr); setOrig(tr, r);
