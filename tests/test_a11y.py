@@ -267,7 +267,7 @@ def pages(client):
     client.post("/checkin/2025-04/decisions", data={"text": "Second breakfast once a week", "kind": "other"})   # one made: its Remove button
     client.post("/checkin/2025-04/decisions", data={"from": "form", "text": "Elevenses under twenty", "kind": "spend_cap", "what": "item:No Such Item", "amount": "20"})
     got["month-errors"] = client.get("/checkin/2025-04").text
-    assert 'id="dec-err"' in got["month-errors"] and 'id="dec-remove-' in got["month-errors"]
+    assert 'id="dec-err-what"' in got["month-errors"] and 'id="dec-remove-' in got["month-errors"]
     names = re.findall(r'<input type="hidden" name="account" value="([^"]+)">', got["month"])
     client.post("/balances/2025-04", data={"account": names, "amount": ["lots"] + [""] * (len(names) - 1), "next": "/checkin/2025-04#step-balances"})
     got["balances-error"] = client.get("/checkin/2025-04").text
@@ -315,7 +315,7 @@ def test_each_check_in_step_is_clean_and_says_its_state_in_words(pages, page, st
 
 def test_the_check_in_announces_what_is_left_and_says_errors_at_the_field(pages):
     assert 'aria-live="polite"' in re.search(r'<p [^>]*id="checkin-left"[^>]*>', pages["month"]).group(0)
-    assert 'id="dec-what" name="what" aria-invalid="true" aria-describedby="dec-err"' in pages["month-errors"]
+    assert 'id="dec-what" name="what" aria-invalid="true" aria-describedby="dec-err-what"' in pages["month-errors"]
     assert 'aria-describedby="bal-how-1 bal-err-1" aria-invalid="true"' in pages["balances-error"]
     assert '<div class="flash bad" role="alert">' in pages["balances-error"]   # the verdict, announced
 
