@@ -1,6 +1,8 @@
 """Helpers shared by the route modules: templates, flash messages, page rendering and budget-month queries."""
 from __future__ import annotations
+import base64
 import datetime as _dt
+import json
 import re
 from pathlib import Path
 
@@ -70,6 +72,37 @@ def flash(request: Request, text: str, kind: str = "ok"):
     look (a rebuild already running, a value saved with a caveat), "bad" when it did not happen."""
     # reassign rather than append in place: the session only persists when a key is set, so a flash added to a pending list would be lost
     request.session["flashes"] = [*request.session.get("flashes", []), {"text": text, "kind": kind}]
+
+
+SESSION_BUDGET = 2900   # bytes of the session cookie's encoded payload: with its signature and attributes, about 3 KB of the ~4 KB a browser keeps
+
+
+def session_bytes(session) -> int:
+    """The size of the session as SessionMiddleware writes it into the cookie: base64 of its JSON (the signature adds ~40 bytes)."""
+    return len(base64.b64encode(json.dumps(dict(session)).encode()))
+
+
+def stash_form(request: Request, key: str, value: dict, bulky: dict, note: str = "") -> bool:
+    """Keep a refused form's state for the next page (DS-FORM-1) without overflowing the session cookie: a browser silently drops a
+    cookie over about 4 KB, and the error and the flash go with it (#300). `bulky` maps the fields that hold what was typed to what
+    they become when it does not fit ("" or {} or None); they are emptied in order until the session fits, and then `note` is added
+    to the "error" field, if there is one, so the page says why the text is not back. The error always stays: if it alone is too
+    long, it is cut short. Returns whether everything was kept."""
+    value = dict(value)
+    request.session[key] = value
+    kept = True
+    for field, empty in bulky.items():
+        if session_bytes(request.session) <= SESSION_BUDGET:
+            break
+        value[field], kept = empty, False
+        request.session[key] = value
+    if not kept and note and "error" in value:
+        value["error"] = f"{value['error']}{note}"
+    over = session_bytes(request.session) - SESSION_BUDGET
+    if over > 0 and isinstance(value.get("error"), str):
+        value["error"] = value["error"][:max(200, len(value["error"]) - over)].rstrip() + "…"
+    request.session[key] = value
+    return kept
 
 
 def _format_settings(household: dict) -> dict:

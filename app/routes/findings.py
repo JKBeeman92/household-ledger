@@ -5,7 +5,7 @@ from fastapi import APIRouter, BackgroundTasks, Request, Depends, Form
 from fastapi.responses import RedirectResponse
 
 from .. import db, auth, mapping_hints
-from ..web_helpers import flash, number_text
+from ..web_helpers import flash, stash_form, number_text
 from ..builds import run_background
 from pipeline.run_pipeline import norm, build_running
 from pipeline import mapping_store
@@ -56,8 +56,9 @@ def map_items(request: Request, background: BackgroundTasks, item: list[str] = F
     bad = [r[0] for r in rows if r[3] not in FLOWS or r[2].upper() == "UNMAPPED"]
 
     def again(error: str, rows_bad=()):   # the panel comes back with what was typed and the error under it (DS-FORM-1, DS-FLASH-1)
-        request.session["map_form"] = {"rows": {norm(i): {"canonical": c, "category": g, "flow": f} for i, c, g, f in zip(item, canonical, category, flow)},
-                                       "bad": list(rows_bad), "error": error}
+        stash_form(request, "map_form", {"rows": {norm(i): {"canonical": c, "category": g, "flow": f} for i, c, g, f in zip(item, canonical, category, flow)},
+                                         "bad": list(rows_bad), "error": error}, {"rows": {}, "bad": []},   # within the cookie's size (#300)
+                   " What you typed was too long to bring back; fill the rows in again.")
         return RedirectResponse("/upload#unmapped-panel", status_code=303)
     if bad:
         return again(f"Choose a real category and flow for {', '.join(bad[:5])}{' and more' if len(bad) > 5 else ''}.", bad)

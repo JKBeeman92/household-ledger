@@ -6,7 +6,7 @@ from fastapi import APIRouter, BackgroundTasks, Request, Depends
 from fastapi.responses import RedirectResponse
 
 from .. import db, auth
-from ..web_helpers import flash, _months, month_text
+from ..web_helpers import flash, stash_form, _months, month_text
 from ..builds import run_background
 from pipeline import accounts_store
 from pipeline.run_pipeline import build_running
@@ -41,11 +41,13 @@ async def save_balances(month: str, request: Request, background: BackgroundTask
             changed, errors = accounts_store.save_month(conn, month, values, _who(user))
         except ValueError as e:
             conn.rollback(); flash(request, f"Not saved: {e}", "bad")
-            request.session["bal_form"] = {"month": month, "typed": values, "errors": {}, "error": str(e)}; return back
+            stash_form(request, "bal_form", {"month": month, "typed": values, "errors": {}, "error": str(e)}, {"typed": {}},
+                       "; what you typed was too long to bring back, so type it again"); return back
         if errors:
             conn.rollback()
             flash(request, "Not saved: " + "; ".join(f"{k}: {v}" for k, v in errors.items()), "bad")
-            request.session["bal_form"] = {"month": month, "typed": values, "errors": errors, "error": ""}   # under each field too, with what was typed kept (DS-FORM-1)
+            # under each field too, with what was typed kept (DS-FORM-1), within the cookie's size (#300)
+            stash_form(request, "bal_form", {"month": month, "typed": values, "errors": errors, "error": ""}, {"typed": {}})
             return back
         if changed:
             db.mark_inputs_changed(conn)

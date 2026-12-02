@@ -9,7 +9,7 @@ The database is the source of truth. For a rebuild we:
 Everything here is callable from the web app; `python -m pipeline.run_pipeline` runs a rebuild from the CLI.
 """
 from __future__ import annotations
-import csv, io, json, os, re, shutil, subprocess, sys, tempfile, hashlib
+import csv, io, json, logging, os, re, shutil, subprocess, sys, tempfile, hashlib
 from pathlib import Path
 from datetime import datetime, timezone
 
@@ -37,18 +37,86 @@ def norm(x: str) -> str:
 
 
 # ---------------------------------------------------------------- intake
+_MINUS = str.maketrans({"\u2212": "-", "\u2012": "-", "\u2013": "-", "\u2014": "-"})   # a typographic minus is a minus (#300)
+_AMOUNT_RX = re.compile(r"(?P<s1>[+-]?)(?P<c1>[$£€¥]?)(?P<s2>[+-]?)(?P<int>\d+|\d{1,3}(?:,\d{3})+)(?P<frac>\.\d+)?(?P<c2>[$£€¥]?)")
+_AMOUNT_HINT = "write it like 1234.56 or -12.00 (a currency sign and commas between thousands are fine)"
+
+
+def export_amount(value: str | None) -> str:
+    """An export's amount as plain decimal text ("1234.00", "-12.5"): a leading or trailing currency sign and commas between
+    thousands are read where they cannot mean anything else; anything else raises ValueError saying what is wrong."""
+    v = (value or "").strip().translate(_MINUS)
+    if not v:
+        raise ValueError("nothing there; every row needs an amount")
+    m = _AMOUNT_RX.fullmatch(v)
+    if not m or (m["s1"] and m["s2"]) or (m["c1"] and m["c2"]):
+        raise ValueError(f"\"{value.strip()}\" is not an amount; {_AMOUNT_HINT}")
+    if m["frac"] and len(m["frac"]) > 3:
+        raise ValueError(f"\"{value.strip()}\" has more than two decimal places; round it to cents")
+    out = (m["s1"] or m["s2"]).replace("+", "") + m["int"].replace(",", "") + (m["frac"] or "")
+    if len(m["int"].replace(",", "").lstrip("0")) > 10:
+        raise ValueError(f"\"{value.strip()}\" is too large to be an amount")
+    return out
+
+
+def _decode(filename: str, data: bytes) -> str:
+    """The file's text: UTF-8 (with or without BOM), else Windows-1252, which is what Excel saves a plain "CSV" in."""
+    try:
+        return data.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        pass
+    try:
+        return data.decode("cp1252")
+    except UnicodeDecodeError:
+        raise ValueError(f"{filename}: this is not a text file in UTF-8 or Windows-1252; save it again as \"CSV UTF-8\"") from None
+
+
 def parse_export(filename: str, data: bytes):
-    """Return (kind, budget_month, rows) for an export in the internal format or EveryDollar's, or raise ValueError."""
+    """Return (kind, budget_month, rows) for an export in the internal format or EveryDollar's, or raise ValueError.
+
+    Every row is checked before anything is stored, and a refusal says in a sentence what is wrong, on which row and in which
+    column (row 1 is the header), so no database or codec message reaches the page (#300). Amounts come back as plain decimals."""
     p = filenames.parse(filename)
     if not p:
         raise ValueError(f"{filename}: not named like a monthly export ({EXPORT_NAMES})")
     kind, bm = p
-    text = data.decode("utf-8-sig")
-    rows = list(csv.DictReader(text.splitlines(keepends=True)))
+    text = _decode(filename, data)
+    try:
+        rows = list(csv.DictReader(text.splitlines(keepends=True)))
+    except csv.Error as e:
+        raise ValueError(f"{filename}: this is not a CSV file that can be read ({e})") from None
     need = {"transactions": {"Group", "Item", "Type", "Date", "Merchant", "Amount"}, "budget_items": {"Group", "Item", "Planned", "Spent", "Remaining"}}[kind]
     if rows and not need.issubset(rows[0].keys()):
         raise ValueError(f"{filename}: missing columns {sorted(need - set(rows[0].keys()))}")
+    while rows and not any((v or "").strip() for k, v in rows[-1].items() if k is not None) and not any(rows[-1].get(None) or []):
+        rows.pop()   # a spreadsheet's trailing ",,,," lines: nothing in them
+    money = ("Amount",) if kind == "transactions" else ("Planned", "Spent", "Remaining")
+    for n, r in enumerate(rows, start=2):
+        if any(v is None for v in r.values()):
+            got = sum(1 for k, v in r.items() if k is not None and v is not None)
+            raise ValueError(f"{filename}: row {n} has {got} values but the header has {len(r) - (None in r)} columns; a value or a comma is missing")
+        if any((x or "").strip() for x in r.get(None) or []):
+            raise ValueError(f"{filename}: row {n} has more values than the header has columns; a value with a comma in it needs quotes")
+        if kind == "transactions":
+            try:
+                filenames.iso_date(r["Date"])
+            except ValueError as e:
+                raise ValueError(f"{filename}: row {n}, Date: {e}") from None
+        for col in money:
+            try:
+                r[col] = export_amount(r[col])
+            except ValueError as e:
+                raise ValueError(f"{filename}: row {n}, {col}: {e}") from None
     return kind, bm, rows
+
+
+def file_problem(filename: str, ex: Exception) -> str:
+    """What to say about a file that was not stored: a ValueError is already a sentence for the household (parse_export, a profile);
+    anything else (a database or driver error) goes to the log, and the page gets a plain line, never its text (#300)."""
+    if isinstance(ex, ValueError):
+        return str(ex)[:300]
+    logging.getLogger("ledger").error("storing %s failed: %s: %s", filename, type(ex).__name__, str(ex)[:1000])
+    return "could not be stored: something unexpected went wrong (the server log has the details); check the file and upload it again"
 
 
 def record_history(cur, event: str, by: str = "", **where) -> None:
@@ -72,6 +140,9 @@ def _store_rows(cur, sid: int, kind: str, bm: str, rows: list[dict]) -> None:
         )
 
 
+FILE_LOCK = 0x6C66   # advisory lock class (with hashtext of kind:month) taken while one export file is replaced
+
+
 def ingest(conn: psycopg.Connection, filename: str, data: bytes, uploaded_by: str = "", *,
            profile: dict | None = None, kind: str | None = None, budget_month: str | None = None, commit: bool = True) -> dict:
     """Store one export file. Replaces an existing file of the same kind+month.
@@ -93,6 +164,9 @@ def ingest(conn: psycopg.Connection, filename: str, data: bytes, uploaded_by: st
         content, profile_id = data, profile["id"]
     sha = hashlib.sha256(data).hexdigest()
     with conn.cursor(row_factory=tuple_row) as cur:
+        # two uploads of the same month and kind, at once, take turns here: the second replaces the first instead of failing on
+        # UNIQUE(kind, budget_month) (#300; uploads run in worker threads). Held until this transaction ends.
+        cur.execute("SELECT pg_advisory_xact_lock(%s, hashtext(%s))", (FILE_LOCK, f"{kind}:{bm}"))
         record_history(cur, "replaced", uploaded_by, kind=kind, budget_month=bm)
         cur.execute("DELETE FROM source_files WHERE kind=%s AND budget_month=%s", (kind, bm))
         cur.execute(
@@ -140,7 +214,7 @@ def plan_named(files: list[tuple[str, bytes]], stored: dict[tuple[str, str], str
         try:
             kind, bm, rows = parse_export(os.path.basename(name), data)
         except Exception as ex:  # noqa: BLE001  a bad file is named in the table, not stored
-            e["detail"] = str(ex)[:300]; continue
+            e["detail"] = file_problem(name, ex); continue
         e.update(kind=kind, month=bm, rows=len(rows), state="ready")
         if stored.get((kind, bm)) == hashlib.sha256(data).hexdigest():
             e.update(state="unchanged", detail="already stored, unchanged")
@@ -169,8 +243,8 @@ def store_planned(conn: psycopg.Connection, plan: list[dict], files: list[tuple[
         except Exception as ex:  # noqa: BLE001
             conn.rollback()
             if atomic:
-                raise ValueError(f"{e['name']}: {ex}") from None
-            out.append({"name": e["name"], "ok": False, "detail": str(ex)[:300]})
+                raise ValueError(f"{e['name']}: {file_problem(e['name'], ex)}") from None
+            out.append({"name": e["name"], "ok": False, "detail": file_problem(e["name"], ex)})
     conn.commit()
     return out
 
@@ -638,7 +712,7 @@ def import_dir(conn: psycopg.Connection, import_dir: Path, uploaded_by: str = "i
             ingest(conn, f.name, data, uploaded_by=uploaded_by); loaded += 1
         except Exception as e:  # noqa: BLE001  one bad file must not stop the others
             conn.rollback()
-            failed.append({"file": f.name, "error": str(e)[:300]})
+            failed.append({"file": f.name, "error": file_problem(f.name, e)})
     conn.commit()
     try:
         res = rebuild(conn) if loaded else None

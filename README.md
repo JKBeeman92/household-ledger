@@ -113,7 +113,9 @@ at once as `settings.zip` ([Backups](#backups)), so moving to a new box is: unzi
 [`examples/sample-household/`](examples/sample-household/) has a working copy of every file except `cpi_u.csv` (the shipped
 `pipeline/cpi_u.csv` is used when none is given) and `review.json`. Keep your seed directory out of public repos —
 it is your household's data.
-Then open the site, go to **Close a month**, and upload exports (the form takes any number of files at once, or a `.zip` of a back catalogue; drop them on the form or choose them; request bodies are capped by `MAX_UPLOAD_MB`, default 50). The rebuild runs in the
+Then open the site, go to **Close a month**, and upload exports (the form takes any number of files at once, or a `.zip` of a back catalogue; drop them on the form or choose them; request bodies are capped by `MAX_UPLOAD_MB`, default 50; a zip may hold up to 1,000 files, counting neither folders nor
+the `__MACOSX` copies a Mac adds, 25 MB per file and 100 MB in all once unpacked; a file that cannot be read is refused with the row and
+column at fault). The rebuild runs in the
 background and the page shows its progress; only one rebuild runs at a time, even across containers.
 
 **Bulk load at start.** Anything dropped in `/srv/ledger/import/` (mounted as `IMPORT_DIR`) is loaded when the container

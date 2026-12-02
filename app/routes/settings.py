@@ -5,7 +5,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse, Resp
 
 from .. import db, auth, schema, mapping_hints, brand_check, renames
 from . import brand
-from ..web_helpers import flash, render
+from ..web_helpers import flash, render, stash_form
 from pipeline.run_pipeline import norm, unmapped_items
 from pipeline import mapping_store, accounts_store
 
@@ -479,7 +479,7 @@ def mapping_draft_page(request: Request, user=Depends(auth.require_editor)):
         r["shown_note"] = "" if r["note"] == f"drafted from group {r['category']}" else r["note"]
     df = request.session.pop("draft_form", None)
     return render(request, "mapping_draft.html", user, active="settings", rows=rows, any_note=any(r["shown_note"] for r in rows), draft_error=df["error"] if df else None,
-                  body=df["body"] if df else draft_csv(rows) if rows else "")
+                  body=df["body"] if df and df["body"] else draft_csv(rows) if rows else "")
 
 
 @router.post("/settings/mapping/draft")
@@ -491,7 +491,8 @@ def mapping_draft_save(request: Request, body: str = Form(...), user=Depends(aut
             flash(request, f"Added {what}. The dashboard shows them after a rebuild: press Rebuild now.")
         except Exception as e:  # noqa: BLE001
             conn.rollback()   # the edited draft comes back with the error under it (DS-FORM-1)
-            request.session["draft_form"] = {"body": body, "error": str(e)}
+            stash_form(request, "draft_form", {"body": body, "error": str(e)}, {"body": ""},   # within the cookie's size (#300)
+                       " (your edited draft was too long to bring back, so this is a fresh one: make the edits again)")
             return RedirectResponse("/settings/mapping/draft", status_code=303)
     return RedirectResponse("/settings#mapping", status_code=303)
 
@@ -672,7 +673,7 @@ def balances_backfill(request: Request, body: str = Form(...), user=Depends(auth
         except ValueError as e:
             conn.rollback(); flash(request, f"Not saved: {e}", "bad")
             # under its field too, with what was pasted kept (DS-FORM-1); the session is a cookie, so a very long paste is not kept
-            request.session["bh_form"] = {"body": body if len(body) <= 1500 else "", "error": str(e)}
+            stash_form(request, "bh_form", {"body": body, "error": str(e)}, {"body": ""}, "; what you pasted was too long to bring back, so paste it again")
     return RedirectResponse("/settings#accounts/history", status_code=303)
 
 
@@ -841,7 +842,8 @@ async def appearance_save(request: Request, user=Depends(auth.require_editor)):
         return RedirectResponse(_appearance_back(dim), status_code=303)
     errors = {n: p for n, c in zip(names, colors) if (p := appearance.check_color(c)[1])}
     if errors:   # what was typed comes back, with each problem under its field
-        request.session["appearance_form"] = {"dimension": dim, "values": {n: {"color": c, "hidden": n in hidden} for n, c in zip(names, colors)}, "errors": errors}
+        stash_form(request, "appearance_form", {"dimension": dim, "values": {n: {"color": c, "hidden": n in hidden} for n, c in zip(names, colors)}, "errors": errors},
+                   {"values": {}})   # within the cookie's size (#300): the errors stay under their fields
         flash(request, f"Not saved: {len(errors)} colour{'' if len(errors) == 1 else 's'} could not be read ({', '.join(list(errors)[:3])}).", "bad")
         return RedirectResponse(_appearance_back(dim), status_code=303)
     warn = []

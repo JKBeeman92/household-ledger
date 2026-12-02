@@ -6,7 +6,7 @@ from fastapi import APIRouter, Request, Depends, Form, HTTPException
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from .. import db, auth, review, review_providers as rp
-from ..web_helpers import flash, render, month_text, _months
+from ..web_helpers import flash, render, stash_form, month_text, _months
 
 router = APIRouter()
 MONTH = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
@@ -62,7 +62,8 @@ def review_edit_save(request: Request, month: str, heading: list[str] = Form(def
         typed = [{"heading": h, "text": t, "bad": bool(h) != bool(t)} for h, t in zip(heading, text)]
         if len(typed) > 1 and not (typed[-1]["heading"] or typed[-1]["text"]):
             typed[-1]["spare"] = True   # a blank last section is still the optional one to add (reviews_edit.html)
-        request.session["review_edit"] = {"month": month, "sections": typed}
+        if not stash_form(request, "review_edit", {"month": month, "sections": typed}, {"sections": None}):   # within the cookie's size (#300)
+            flash(request, "Your edits were too long to bring back, so the stored review is shown: make them again.", "bad")
         return RedirectResponse(f"/reviews/edit/{month}" + (f"?back={quote(back)}" if back else ""), status_code=303)
     sections = [{"order": i, "heading": h, "text": t} for i, (h, t) in enumerate(pairs, 1)]
     with db.pool.connection() as conn:
