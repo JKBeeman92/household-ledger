@@ -24,6 +24,20 @@ daily, it belongs in the budgeting tool, not here. Out of scope, whatever the im
 budgeting or editing individual transactions, investment performance or allocation, reminders or notifications that want you in
 the app more than once a month, and tax preparation.
 
+## Triage
+
+Feature requests come in through the issue form (`.github/ISSUE_TEMPLATE/feature_request.yml`), most of them from the app's
+**Suggest a feature** page, which opens that form prefilled. The form labels each one `enhancement` and `needs: triage`.
+Triage moves a request out of `needs: triage` to one of two labels:
+
+- **`accepted`**: in scope (see above) and wanted; it will be implemented. Remove `needs: triage` and add `accepted`.
+- **`wontfix`**: not doing it, usually because it is out of scope or the budgeting tool already does it. Say why in a comment,
+  remove `needs: triage`, add `wontfix` and close the issue.
+
+An issue waits in `needs: triage` until it is decided; nothing else is ever left with that label. Keep the form's field ids
+(`question`, `today`, `where`, `household`, `version`): the page's link fills the form by them, and `tests/test_suggest.py`
+checks they match. Labels in the form must exist on the repository, or GitHub drops them.
+
 ## Running it locally
 
 ```sh

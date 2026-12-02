@@ -1,6 +1,6 @@
 // Runs app/web/static/settings.js against a tiny fake DOM with a stubbed fetch; prints {status, href, rowstatus} as JSON.
 // usage: node settings_harness.js <settings.js> <http status> <json body> [grid]
-// With "grid", the table has its own status line above it (settings.html, DS-FLASH-2); its text, class and Rebuild now form are printed too.
+// With "grid", the table has its own status line above it (settings.html, DS-FLASH-3); its text, class and Rebuild now form are printed too.
 const fs = require("fs");
 const [src, httpStatus, body, withGrid] = process.argv.slice(2);
 class El {

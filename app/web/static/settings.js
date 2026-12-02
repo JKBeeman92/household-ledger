@@ -18,7 +18,7 @@ var FMT = (function () {   // the household's locale and currency, as the server
     Object.keys(fields).forEach(function (k) { fd.append(k, fields[k] == null ? "" : fields[k]); });
     return fetch(url, { method: "POST", body: fd, credentials: "same-origin" }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (body) {
-        if (r.status === 401) { location.href = "/login?next=" + encodeURIComponent("/settings"); return { ok: false, errors: { _: "Signed out: sending you to sign in." } }; }
+        if (r.status === 401) { location.href = "/login?next=" + encodeURIComponent("/settings"); return { ok: false, errors: { _: "you are signed out; sending you to sign in." } }; }
         if (!r.ok && !body.errors && body.deleted === undefined) return { ok: false, errors: { _: body.detail || "server error " + r.status } };
         return body;
       });
@@ -33,8 +33,8 @@ var FMT = (function () {   // the household's locale and currency, as the server
   var flowHelp = {}; try { var fh = document.getElementById && document.getElementById("flow-help"); if (fh) flowHelp = JSON.parse(fh.textContent); } catch (e) {}
   var cats = {}; (function () { var dl = document.getElementById && document.getElementById("settings-categories"); if (dl) Array.prototype.forEach.call(dl.querySelectorAll("option"), function (o) { cats[o.value.toLowerCase()] = 1; }); })();
   function needRebuild(res) { var b = document.getElementById("rebuild-banner"); if (b && res.rebuild_needed) b.hidden = false; }
-  function status(msg, bad) {
-    var s = document.getElementById("rowstatus"); s.textContent = msg; s.className = "rowstatus " + (bad ? "bad" : "ok");
+  function status(msg, bad) {   // bad: true (Row not …), false (ok), or "warn" (saved with a caveat)
+    var s = document.getElementById("rowstatus"); s.textContent = msg; s.className = "rowstatus " + (bad === "warn" ? "warn" : bad ? "bad" : "ok");
   }
 
   document.querySelectorAll("table.edit").forEach(function (table) {
@@ -43,10 +43,10 @@ var FMT = (function () {   // the household's locale and currency, as the server
     var origKeys = kind === "events" ? ["original_m", "original_label"] : ["original"];
     var origFields = kind === "events" ? ["m", "label"] : kind === "goals" ? ["key"] : [fields[0]];   // a goal is found by its key, shown last
     var tbody = table.tBodies[0];
-    var sayBox = document.querySelector('[data-say="' + kind + '"]');   // the grid's own status line, above its table (DS-FLASH-2)
-    function gridStatus(msg, bad, rebuild) {   // falls back to the page's #rowstatus where a grid has no line of its own
+    var sayBox = document.querySelector('[data-say="' + kind + '"]');   // the grid's own status line, above its table (DS-FLASH-3)
+    function gridStatus(msg, bad, rebuild) {   // bad as for status(); falls back to the page's #rowstatus where a grid has no line of its own
       var s = sayBox && sayBox.querySelector(".rowstatus"); if (!s) { status(msg, bad); return; }
-      s.textContent = msg; s.className = "rowstatus " + (bad ? "bad" : "ok"); sayBox.className = "gridsay on";
+      s.textContent = msg; s.className = "rowstatus " + (bad === "warn" ? "warn" : bad ? "bad" : "ok"); sayBox.className = "gridsay on";
       var f = sayBox.querySelector("form"); if (f && rebuild) f.hidden = false;   // Rebuild now beside the message, once a save needs one
     }
 
@@ -160,15 +160,16 @@ var FMT = (function () {   // the household's locale and currency, as the server
       tr.querySelectorAll(".err").forEach(function (e) { e.textContent = ""; });
       tr.querySelectorAll("[aria-invalid]").forEach(function (i) { i.removeAttribute("aria-invalid"); });
       post("/settings/" + kind + "/row", body).then(function (res) {
-        if (res.ok) { delete tr.dataset.new; setOrig(tr, res.row); show(tr, res.row); back(tr); flash(tr, "Saved"); if (kind === "mapping" && res.row && res.row.category) cats[String(res.row.category).toLowerCase()] = 1; gridStatus("Saved" + (res.warning ? " (" + res.warning + ")" : "") + "." + (res.rebuild_needed ? " The dashboard shows it after a rebuild." : ""), false, res.rebuild_needed); needRebuild(res); return; }
-        var errs = res.errors || {}, first = true, fieldErr = false;
+        if (res.ok) { delete tr.dataset.new; setOrig(tr, res.row); show(tr, res.row); back(tr); flash(tr, "Saved"); if (kind === "mapping" && res.row && res.row.category) cats[String(res.row.category).toLowerCase()] = 1; gridStatus("Saved" + (res.warning ? ", but check: " + res.warning : "") + "." + (res.rebuild_needed ? " The dashboard shows it after a rebuild." : ""), res.warning ? "warn" : false, res.rebuild_needed);   /* saved with a caveat is warn, never ok (DS-FLASH-2) */ needRebuild(res); return; }
+        var errs = res.errors || {}, first = true, fieldErr = false, causes = [];
         Object.keys(errs).forEach(function (f) {
           var td = tr.querySelector('td[data-f="' + f + '"]');
-          if (!td) { gridStatus(errs[f], true); return; }
+          if (!td) { causes.push(errs[f]); return; }   // a row-level cause (no cell to show it in): said in the status line
           fieldErr = true; td.querySelector(".err").textContent = errs[f]; var i = td.querySelector("input,select"); i.setAttribute("aria-invalid", "true");
           if (first) { i.focus(); first = false; }
         });
-        if (fieldErr || !Object.keys(errs).length) gridStatus("Row not saved: fix the highlighted field.", true);
+        /* the row-level cause is never replaced by the generic line (DS-WORD-4); with field errors too, both are said */
+        gridStatus("Row not saved: " + (causes.length ? causes.join("; ") + (fieldErr ? "; also fix the highlighted field." : "") : "fix the highlighted field."), true);
       }).catch(function () { gridStatus("Row not saved: could not reach the server.", true); });
     }
     function del(tr) {
@@ -176,7 +177,7 @@ var FMT = (function () {   // the household's locale and currency, as the server
       post("/settings/" + kind + "/row/delete", origOf(tr)).then(function (res) {
         if (res.ok) { var nx = tr.nextElementSibling || tr.previousElementSibling, add = tr.closest("section, .panel, body").querySelector("[data-act=add]"); tr.remove();
           /* focus stays with the list (DS-A11Y-5): the neighbour's Edit, else its first field when it is being edited, else Add */
-          var to = nx && (nx.querySelector("[data-act=edit]") || nx.querySelector("input,select,button")); if (to) to.focus(); else if (add) add.focus(); gridStatus("Row deleted. The dashboard shows it after a rebuild.", false, res.rebuild_needed); needRebuild(res); } else gridStatus((res.errors && res.errors._) || "Row not deleted (already gone? reload the page).", true);
+          var to = nx && (nx.querySelector("[data-act=edit]") || nx.querySelector("input,select,button")); if (to) to.focus(); else if (add) add.focus(); gridStatus("Row deleted. The dashboard shows it after a rebuild.", false, res.rebuild_needed); needRebuild(res); } else gridStatus("Row not deleted: " + ((res.errors && res.errors._) || "it may already be gone; reload the page."), true);
       }).catch(function () { gridStatus("Row not deleted: could not reach the server.", true); });
     }
     Array.prototype.forEach.call(tbody.rows, function (tr) {

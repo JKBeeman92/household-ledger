@@ -239,7 +239,7 @@ def test_a_saved_goal_says_a_rebuild_is_needed_until_one_has_run(client, reset_d
 
 
 def test_every_grid_answers_a_row_save_beside_itself_with_rebuild_now(client, reset_db):
-    """DS-FLASH-2: each Settings grid has the status line settings.js writes a row save to, and a Rebuild now form it shows when the
+    """DS-FLASH-3: each Settings grid has the status line settings.js writes a row save to, and a Rebuild now form it shows when the
     save needs one, between its tools and its table (the long list stays last in its panel); the page-top #rowstatus is not the answer."""
     from app.csrf import FIELD
     page = client.get("/settings").text

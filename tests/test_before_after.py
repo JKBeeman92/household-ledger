@@ -3,11 +3,11 @@ so, categories new since the event; a life event marked as the new normal moves 
 outgo (#150) and the suggested plan's average (#162), and each says so; the mark is validated and round-tripped on every way in and
 out, reaches the review when the month is within six months after it, and the dataset is served over MCP."""
 from __future__ import annotations
-import json, shutil
+import json, re, shutil
 
 import pytest
 
-from conftest import SAMPLE, upload_files
+from conftest import ROOT, SAMPLE, upload_files
 from test_rules_defaults import build, ds
 from test_pipeline_golden import run_scripts
 from app import admin, db, mcp_endpoint, review
@@ -276,11 +276,13 @@ def test_the_check_in_says_when_the_window_moves_then_since_the_new_normal_and_t
     page = client.get("/checkin/2026-06").text
     assert "Mark Year in review as read" in page   # year mode
     assert '>Add to the plan</button>' in page and "Add “Plan" not in page and 'aria-label="Add to the plan: ' in page   # the figure once, the name in the button's
-    assert "Estimates, if the household keeps its pace. Net kept a month averages " in page and "</span> over the last 12 budget months (" in page \
+    assert "Estimates, if the household keeps its pace: not a plan. Net kept a month averages " in page and "</span> over the last 12 budget months (" in page \
         and f"over the last three). {SWITCH}</p>" in page   # the quarter step: short sentences, the 12 against the last three (DS-WORD-4)
     assert "The average of the last 12 budget months, rounded up to the next ten, where it differs from this month's plan. Adding one" in page   # the plan
     assert f"compares the plan you set with it. {SWITCH}</p>" in page   # when it moves, after what to do
-    assert "</span> over the last 12 budget months. At that pace, about " in page and f"An estimate, not a plan. {SWITCH}</dd>" in page   # the year, the same shape
+    # the year (#237): one line, the 12-month figure, and the way to the quarter step, which has the window and the note
+    assert ", at the current pace. <a href=\"#step-quarter/quarter-pace\">The quarter step</a> has the estimate in full.</dd>" in page
+    assert page.count("not a plan") == 1 and "At that pace" not in page
     assert "months of outgo, the average of the last 12 budget months." in page   # the emergency fund, in Where you stand
     assert "since Elanor is born" not in page and "the last twelve months" not in page and "The twelve-month average," not in page
     with db.pool.connection() as conn:   # past the switch: the move has eight months after it loaded
@@ -288,15 +290,14 @@ def test_the_check_in_says_when_the_window_moves_then_since_the_new_normal_and_t
         rebuild(conn)
     page = client.get("/checkin/2026-06").text
     assert f"</span> over {MOVE_SINCE} (" in page and f"The average of {MOVE_SINCE}, rounded up" in page
-    assert f"</span> over {MOVE_SINCE}. At that pace, about " in page and f"months of outgo, the average of {MOVE_SINCE}." in page
-    assert page.count(SWITCH) == 4   # the birth, still to move them, once in each place
+    assert f"months of outgo, the average of {MOVE_SINCE}." in page
+    assert page.count(SWITCH) == 3   # the birth, still to move them, once in each place (the year in review points to the quarter's)
     with db.pool.connection() as conn:
         conn.execute("UPDATE life_events SET new_normal=false"); conn.commit()
         rebuild(conn)
     page = client.get("/checkin/2026-06").text
     assert "since Elanor is born" not in page and "Averages move" not in page and "new normal" not in page
     assert "</span> over the last 12 budget months (" in page and "The average of the last 12 budget months, rounded up" in page
-    assert "</span> over the last 12 budget months. At that pace," in page
 
 
 def test_a_household_past_the_switch_averages_since_the_event_with_one_count_everywhere(client, reset_db):
@@ -387,6 +388,14 @@ def test_last_month_stamps_the_emergency_fund_and_keys_the_kept_rows(sample):
     kept = {c["category"] for c in lm["cats"] if c["mark"]}
     assert kept == {"Housing", "Debt", "Insurance"} and all(c["hidden"] == ", kept at its plan" for c in lm["cats"] if c["mark"])
     assert not any(c["hidden"] for c in lm["cats"] if not c["mark"])
+    # #238: Suggested plan, the figure the household acts on, sits next to Category, so a phone sees it without swiping the box;
+    # the rest still scroll inside it (DS-LAYOUT-1), and every figure column stays right-aligned (DS-TYPE-3)
+    heads = lm["detailHeads"]
+    assert [h["field"] for h in heads] == ["category", "suggest", "planned", "actual", "vs_plan", "avg12", "vs_avg"]
+    assert [h["text"] for h in heads][:2] == ["Category", "Suggested plan"]
+    assert heads[0]["align"] in ("left", "start") and all(h["align"] in ("right", "end") for h in heads[1:])
+    assert lm["cats"] and all(c["suggestInView"] and c["align"] in ("right", "end") for c in lm["cats"]), lm["cats"]
+    assert lm["detailOverflow"] > 0 and lm["pageOverflow"] <= 0   # the other columns scroll inside the box, not the page
     # #236: the birth has four months after it, so every window is the last 12 and says, one way, when it moves
     assert lm["avgSince"] == f"Averages use the last 12 budget months. {SWITCH}"   # its own, without the plan, the window now first
     assert s["goals"]["efSince"] == f"The latest outgo is the average of the last 12 budget months. {SWITCH}" and s["goals"]["efSinceShown"]   # under the chart's finding
@@ -394,6 +403,14 @@ def test_last_month_stamps_the_emergency_fund_and_keys_the_kept_rows(sample):
     assert lm["detailSince"] == f"The averages and the suggested plan use the last 12 budget months. {SWITCH}"
     assert lm["aheadSince"].startswith(f"The pace is the average net kept a month over the last 12 budget months. {SWITCH}")
     assert lm["aheadHead"] == "Kept, at the pace\n(last 12 budget months)"   # the header names its window, on a line of its own
+    # #240: each horizon's inputs in short rows, one figure each, and "freed" said once, in the text above them (DS-WORD-4)
+    rows = dict(lm["aheadInputs"])
+    assert lm["aheadHow"].count("Freed is a debt's monthly payment once that debt is paid off") == 1
+    for h in (3, 12, 36):
+        assert re.fullmatch(r"[+−]?\$[\d,]+ × %d( \+ \$[\d,]+ freed)? = [+−]?\$[\d,]+" % h, rows[f"In {h} months, kept"]), rows
+        assert re.fullmatch(r"\$[\d,]+", rows[f"In {h} months, paid down"])
+        assert rows[f"In {h} months, net worth"].count(" + ") == 2 and " = $" in rows[f"In {h} months, net worth"]
+    assert all(";" not in dd for _, dd in lm["aheadInputs"])   # no row strings several figures together
     assert ef["text"].count("the average of the last 12 budget months") == 1 and SWITCH in ef["text"]
     # the Average card's key says what its colours mean, as the plan card's does (DS-CHART-5), and keeps the direction in words
     assert lm["avgKey"][:4] == ["worse than usual", "better than usual", "a bar to the right is above its average, to the left below it", "for savings, giving and debt, more is better"]
@@ -404,6 +421,19 @@ def test_last_month_stamps_the_emergency_fund_and_keys_the_kept_rows(sample):
     assert st["helpOpen"] is True   # its link opens the full explanation
     assert st["yes"]["text"] == "" and st["yes"]["describedby"] == "new-normal-hint" and st["job"]["text"] == ""
     assert st["offersAfterCancel"] == 0   # Cancel removes the offer row with its edit row
+
+
+def test_last_month_detail_headers_cells_and_kept_mark_stay_in_step():
+    """#238 without a browser, so CI checks it: the Detail table's headers put Suggested plan second, the draw fills its cells in the
+    same order, and the kept rows' "=" mark goes on that cell. The browser test above checks what a phone then sees."""
+    src = (ROOT / "app" / "web" / "templates" / "dashboard.html").read_text()
+    i = src.index('<table data-source="lm_cats"')
+    thead = src[i:src.index("</thead>", i)]
+    assert re.findall(r'<th data-field="([a-z0-9_]+)"', thead) == ["category", "suggest", "planned", "actual", "vs_plan", "avg12", "vs_avg"]
+    j = src.index("dash.draw('lm-cats'")
+    body = src[j:src.index("\ndash.draw(", j + 1)]
+    assert "HL.fillTable(tb, g.data, [(r) => r.category, (r) => HL.usd0(r.suggest), (r) => HL.usd0(r.planned)," in body
+    assert "tb.rows[i].cells[1]" in body and "cells[6]" not in body
 
 
 @browser
