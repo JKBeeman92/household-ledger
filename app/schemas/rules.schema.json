@@ -15,15 +15,15 @@
     },
     "income_by_person": {
       "type": "object", "additionalProperties": {"type": "array", "items": {"type": "string"}},
-      "description": "Person -> CanonicalItem names that are that person's income, for example {\"Rosie\": [\"Paycheck\"]}. Other income is attributed to Household."
+      "description": "The earner rule. Person -> CanonicalItem names that are that person's income, for example {\"Rosie\": [\"Paycheck\"]}. Other income is attributed to Household."
     },
     "payer_prefix_by_person": {
       "type": "object", "additionalProperties": {"type": "array", "items": {"type": "string"}},
-      "description": "Person -> item-name prefixes that mark their personal spending, for example {\"Rosie\": [\"Rosie \"]}. Remember the trailing space."
+      "description": "A payer rule, by name prefix. Person -> item-name prefixes that mark their personal spending, for example {\"Rosie\": [\"Rosie \"]}. Remember the trailing space."
     },
     "payer_items_by_person": {
       "type": "object", "additionalProperties": {"type": "array", "items": {"type": "string"}},
-      "description": "Person -> explicit CanonicalItem names that are their personal spending. Tried after the prefixes; anything unmatched is Household."
+      "description": "A payer rule, by item. Person -> explicit CanonicalItem names that are their personal spending. Tried after the prefixes; anything unmatched is Household."
     },
     "employers": {
       "type": "array",

@@ -135,7 +135,7 @@ def test_roles_form_saves_names_and_blank_means_default(client, reset_db):
     with db.pool.connection() as conn:   # an explicit [] ("none") set in the JSON editor, and a name with a comma
         db.put_setting(conn, "rules", {**(db.get_setting(conn, "rules", {}) or {}), "debt_groups": [], "recurring_categories": ["Bills, monthly"]}); conn.commit()
     page = client.get("/settings").text
-    assert "Now none: set to [] in All rules as JSON.</p>" in page and ">Bills, monthly</textarea>" in page
+    assert 'name="debt_groups__none" value="1" checked>' in page and ">Bills, monthly</textarea>" in page
     r = client.post("/settings/rules/roles", data={"paycheck_items": "Salary\nContract Income", "paycheck_items__was": "",
                                                    "debt_groups": "", "debt_groups__was": "",
                                                    "recurring_categories": "Bills, monthly", "recurring_categories__was": "Bills, monthly",
@@ -172,3 +172,51 @@ def test_loan_categories_decide_the_family_loan_lines(tmp_path):
     ruled = run(tmp_path / "b", {"loan_categories": ["Kin Loan"]})
     assert plain["loan_in"] == 0 and plain["loan_out"] == 0
     assert ruled["loan_in"] == 500.0 and ruled["loan_out"] == 200.0
+
+
+def test_roles_form_says_none_with_a_box_not_json(client, reset_db):
+    """255-92: "None of these" sets a role to [] from the form; unticking it with the field blank goes back to the default."""
+    from app import db
+    page = client.get("/settings").text
+    roles = page[page.index('action="/settings/rules/roles"'):]
+    roles = roles[:roles.index("</form>")]
+    assert "<code>[]</code>" not in roles and "All rules as JSON" not in roles   # no JSON needed to say none (DS-WORD-4)
+    assert roles.count("None of these<span") == 6 and 'name="loan_categories__none" value="1">' in roles
+    with db.pool.connection() as conn:
+        db.put_setting(conn, "rules", {**(db.get_setting(conn, "rules", {}) or {}), "debt_groups": ["Debt"], "loan_categories": ["Kin Loan"]}); conn.commit()
+
+    def saved():
+        with db.pool.connection() as conn:
+            return db.get_setting(conn, "rules", {})
+
+    # just ticked: none, even though the field still shows the old names; the other fields are untouched
+    client.post("/settings/rules/roles", data={"debt_groups": "Debt", "debt_groups__was": "Debt", "debt_groups__none": "1", "debt_groups__none_was": "",
+                                               "loan_categories": "Kin Loan", "loan_categories__was": "Kin Loan", "loan_categories__none_was": ""})
+    assert saved()["debt_groups"] == [] and saved()["loan_categories"] == ["Kin Loan"]
+    assert 'name="debt_groups__none" value="1" checked>' in client.get("/settings").text
+    # left ticked and untouched: still none
+    client.post("/settings/rules/roles", data={"debt_groups": "", "debt_groups__was": "", "debt_groups__none": "1", "debt_groups__none_was": "1"})
+    assert saved()["debt_groups"] == []
+    # names typed while the box was left ticked: the names win
+    client.post("/settings/rules/roles", data={"debt_groups": "Loans", "debt_groups__was": "", "debt_groups__none": "1", "debt_groups__none_was": "1"})
+    assert saved()["debt_groups"] == ["Loans"]
+    # ticked again, then unticked with the field blank: the default
+    client.post("/settings/rules/roles", data={"debt_groups": "Loans", "debt_groups__was": "Loans", "debt_groups__none": "1", "debt_groups__none_was": ""})
+    assert saved()["debt_groups"] == []
+    client.post("/settings/rules/roles", data={"debt_groups": "", "debt_groups__was": "", "debt_groups__none_was": "1"})
+    assert "debt_groups" not in saved()
+    # unticked with names typed: the names
+    client.post("/settings/rules/roles", data={"loan_categories": "Kin Loan", "loan_categories__was": "Kin Loan", "loan_categories__none": "1", "loan_categories__none_was": ""})
+    client.post("/settings/rules/roles", data={"loan_categories": "Family Loan", "loan_categories__was": "", "loan_categories__none_was": "1"})
+    assert saved()["loan_categories"] == ["Family Loan"]
+
+
+def test_rule_keys_carry_the_checkins_words(client):
+    """255-94: the check-in and the dashboard say "the earner rule" and "the payer rules"; the JSON key list says the same."""
+    from app import schema
+    props = schema.load("rules")["properties"]
+    assert props["income_by_person"]["description"].startswith("The earner rule.")
+    assert props["payer_prefix_by_person"]["description"].startswith("A payer rule, by name prefix.")
+    assert props["payer_items_by_person"]["description"].startswith("A payer rule, by item.")
+    page = client.get("/settings").text
+    assert "<dd>The earner rule. Person -&gt;" in page and "<dd>A payer rule, by item." in page
