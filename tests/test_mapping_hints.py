@@ -1,6 +1,7 @@
 """Mapping hints (#106) and the mapping draft (#105): one suffix rule for names that drift between years, a draft that only adds rows."""
 from __future__ import annotations
-import csv, io
+import csv, io, json, re, shutil, subprocess
+from pathlib import Path
 
 import pytest
 
@@ -99,7 +100,7 @@ def test_draft_page_lists_the_unmapped_items_and_saves_only_on_add(client, two_u
     assert "Holiday" in page and "Groceries" in page and "drafted from group" in page
     with db.pool.connection() as conn:
         assert mapping(conn) == two_unmapped   # showing the draft saved nothing
-    body = page.split('name="body" spellcheck="false">')[1].split("</textarea>")[0]
+    body = page.split('aria-describedby="draft-help">')[1].split("</textarea>")[0]
     import html
     body = html.unescape(body)
     rows = list(csv.DictReader(io.StringIO(body)))
@@ -117,9 +118,62 @@ def test_draft_refuses_an_item_already_mapped_and_saves_nothing(client, two_unma
     body = "Item,CanonicalItem,Category,Flow,Note\nHoliday,Holiday,Savings,expense,\nRent,Rent,Housing,debt,\n"
     page = client.get(client.post("/settings/mapping/draft", data={"body": body}).headers["location"]).text
     assert 'id="draft-err" role="alert" tabindex="-1">Nothing saved:' in page and "line 3: item already in Item mapping on: Rent" in page
-    assert 'aria-invalid="true" aria-describedby="draft-err">Item,CanonicalItem' in page   # what was typed comes back (DS-FORM-1)
+    assert 'aria-describedby="draft-help draft-err" aria-invalid="true">Item,CanonicalItem' in page   # what was typed comes back (DS-FORM-1)
     with db.pool.connection() as conn:
         assert mapping(conn) == two_unmapped
+
+
+def test_draft_page_has_a_short_label_its_help_beside_it_and_spaced_controls(client, two_unmapped):
+    page = client.get("/settings/mapping/draft").text
+    # DS-FORM-1: a short label above the field, not muted; the instructions are help text the field points at
+    assert '<label for="draft-body">Draft rows (CSV)</label>' in page
+    assert re.search(r'<p class="muted[^"]*" id="draft-help">One row per item', page)
+    assert 'id="draft-body" name="body" spellcheck="false" aria-describedby="draft-help">' in page
+    # DS-SPACE-1: Add and Cancel sit in a row spaced from the scale, not by a bare space
+    assert re.search(r'<p class="mt-3 linkrow"><button class="btn primary" type="submit" id="draft-add">[^<]*</button><a class="btn" href="/settings#mapping">Cancel</a></p>', page)
+    settings = client.get("/settings").text
+    assert '<p class="mt-3 linkrow"><button class="btn" type="submit">Replace Item mapping from CSV</button><a class="btn" href="/settings/mapping.csv" download>' in settings
+
+
+def test_draft_add_says_why_it_is_locked_when_the_box_holds_no_rows(client, two_unmapped):
+    """DS-BTN-3: Add locks when the box is emptied; a visible line beside it says why and how to unlock it, and the button points at it."""
+    page = client.get("/settings/mapping/draft").text
+    form = page.split('action="/settings/mapping/draft"')[1].split("</form>")[0]
+    # the line sits in the form under the button, hidden until the script locks the button; the button never renders locked
+    assert re.search(r'</p>\s*(\{#.*?#\}\s*)?<p class="muted[^"]*" id="draft-locked" hidden>The box holds no rows, so there is nothing to add\. Add the header line and at least one row to unlock this\.</p>', form, re.S)
+    assert 'id="draft-add">Add 2 rows to Item mapping</button>' in form and "disabled" not in form.split('id="draft-add"')[0][-120:]
+    if shutil.which("node") is None:
+        pytest.skip("node is not installed")
+    script = next(b.split(">", 1)[1].split("</script>")[0] for b in page.split("<script nonce=")[1:] if "draft-locked" in b.split("</script>")[0])
+    head = "Item,CanonicalItem,Category,Flow,Note"
+    cases = ["", head, head + "\nA,A,Food,expense,x", "  \n\n"]
+    p = subprocess.run(["node", str(Path(__file__).parent / "js" / "draft_lock_harness.js"), json.dumps(cases)],
+                       input=script, capture_output=True, text=True)
+    assert p.returncode == 0, p.stderr
+    empty, header_only, one_row, blank = json.loads(p.stdout)
+    for locked in (empty, header_only, blank):
+        assert locked == {"label": "Add 0 rows to Item mapping", "disabled": True, "describedby": "draft-locked", "lock_hidden": False}
+    assert one_row == {"label": "Add 1 row to Item mapping", "disabled": False, "describedby": None, "lock_hidden": True}
+
+
+def _draft_table(page):
+    return page.split('aria-label="Drafted Item mapping rows"')[1].split("</table>")[0]
+
+
+def test_draft_table_shows_a_note_only_where_it_adds_to_the_category(client, two_unmapped, monkeypatch):
+    page = client.get("/settings/mapping/draft").text
+    # both golden items are drafted from their own group, so the note would only repeat the Category cell: no Note column
+    assert "drafted from group" not in _draft_table(page) and '<th scope="col">Note</th>' not in _draft_table(page)
+    assert "drafted from group" in page.split("</textarea>")[0]   # the CSV that is saved keeps every note
+    from app.routes import settings as settings_routes
+    rows = [{"item": "Pipe-weed 2", "canonical_item": "Pipe-weed", "category": "Lifestyle", "flow": "expense", "note": "drafted from group Lifestyle"},
+            {"item": "Elevenses 2", "canonical_item": "Elevenses", "category": "Food", "flow": "expense", "note": "drafted: like Elevenses"},
+            {"item": "Ale", "canonical_item": "Ale", "category": "Food", "flow": "expense", "note": "drafted from group Lifestyle (category Food, as Ale already has)"}]
+    monkeypatch.setattr(settings_routes, "draft_mapping", lambda conn: [dict(r) for r in rows])
+    table = _draft_table(client.get("/settings/mapping/draft").text)
+    assert '<th scope="col">Note</th>' in table   # a note that says more brings the column back, blank where it would repeat
+    assert '<td class="muted"></td>' in table and "drafted from group Lifestyle</td>" not in table
+    assert "drafted: like Elevenses</td>" in table and "(category Food, as Ale already has)</td>" in table
 
 
 def test_family_fix_changes_only_the_canonical_name(client, reset_db):

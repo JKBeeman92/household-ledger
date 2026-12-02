@@ -134,7 +134,7 @@ strong text use `--weight-strong`, not a typed weight. The wordmark, the current
 Spacing `--space-1 2 3 4 6 8 12 16` (4 to 64 px). Radius `--radius-sm md lg full`. Motion `--dur-fast` 120 ms, `--dur` 220 ms,
 `--dur-slow` 300 ms, `--ease`. Breakpoints: phone at 600 px, small at 820 px.
 
-- **DS-SPACE-1** Gaps and padding come from the spacing scale. A page spaces itself with the classes in `app.css` built from it (`.mt-3`, `.mb-2`, `.measure`, `.page-title`), never an inline `style`; only a custom property that carries data (`style="--edge: var(--success)"`) may be set inline.
+- **DS-SPACE-1** Gaps and padding come from the spacing scale. A page spaces itself with the classes in `app.css` built from it (`.mt-3`, `.mb-2`, `.measure`, `.page-title`), never an inline `style`; only a custom property that carries data (`style="--edge: var(--success)"`) may be set inline. Buttons and links set side by side sit in a row that spaces them from the scale and keeps the gap when it wraps (`.linkrow`), never apart by a bare space.
 - **DS-SHAPE-1** Sheets and controls are square-cornered, within what the kit's radius allows; only a count or a person is round.
 - **DS-MOTION-1** Motion shows where something came from, and lasts no longer than `--dur-slow`. Nothing moves under
   `prefers-reduced-motion`.
@@ -188,6 +188,10 @@ out falls back. Ids: `dashboard check-in close-month reviews settings day night 
 - **DS-NAV-7** The header names the app and, wider than a phone, the household; the footer does not repeat them. It carries the kit's
   `footer` words and, when `FEEDBACK_REPO` is set, the **Suggest a feature** link, nothing else; a page with a footnote of its own (the
   dashboard's, on where its figures come from) leaves it out and ends its footnote with that link instead.
+- **DS-NAV-8** On a phone a strip of tabs is one row that scrolls sideways; it never wraps into rows that push the panel below
+  the fold. The selected tab is scrolled into view, and a tab's name is its words alone: a count is read after a comma, and a
+  state such as *not saved* is its description, not part of its name (DS-A11Y-2). A tab whose sub-tab holds an edit not
+  saved carries the same mark, so leaving for another tab never hides it.
 
 ### Controls
 
@@ -235,10 +239,14 @@ out falls back. Ids: `dashboard check-in close-month reviews settings day night 
   action that happened but wants a look (a rebuild already running, a rebuild that does not reconcile, a value saved with a caveat)
   is `warn`, never `bad` (nor `ok`). A `.flash` that a template or script writes itself has no stamp, so its first words carry the verdict:
   the sign-in page (*You are signed out.*, *Not signed in:*), the upload mapping page (*Not saved:*, *Not read:*), the check-in
-  error (*Could not mark …*) and the messages the Settings grid writes in its status line, `#rowstatus` (*Saved*, *Saved, but
+  error (*Could not mark …*) and the messages a Settings grid writes in its own status line (DS-FLASH-3), or in `#rowstatus` where it has none (*Saved*, *Saved, but
   check:* in the warning colour, *Row not saved:*, *Row not deleted:*). The rebuild and stale-data banners give no verdict on an
   action; their first sentence states what is out of date. A flash's sentence is true on the page it lands on: a build summary
   that says *listed below* is not repeated on a page without that list; the flash names where the list is instead.
+- **DS-FLASH-3** A save that stays on the page (a row of a Settings grid) is answered beside what was saved, not only at the
+  top of the page: the row is marked *Saved* for a moment, and the grid's own status line, above its table, says what happened
+  to which row (*Saved “Groceries”.*, *Row deleted: “Groceries”.*) and, only when the dashboard needs a rebuild to show it,
+  says so and carries **Rebuild now**; never beside an error. Once written, the line stays in view while the grid scrolls.
 
 ### Charts
 

@@ -23,6 +23,11 @@ def is_estimate(source: str) -> bool:
     return bool(ESTIMATE_RE.search(source or ""))
 
 
+def is_interpolated(source: str) -> bool:
+    """An estimate that fills a month the series has no value for, as opposed to one carried forward until it is published."""
+    return "interpolat" in (source or "").lower()
+
+
 def _http_get(url: str) -> str:
     req = Request(url, headers={"User-Agent": "household-ledger"})
     with urlopen(req, timeout=20) as r:  # noqa: S310 (scheme checked in check_url)
