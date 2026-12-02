@@ -3,7 +3,7 @@
 {% block content %}
 <p class="eyebrow">Month-close review</p>
 <h1 class="page-title">Reviews</h1>
-{% if job %}<div class="panel mt-4" role="status">{% if job.state in ('queued', 'running') %}<p><span class="status-chip">Writing</span> The {{ job.month|month }} review is being written by {{ job.provider }}. It is stored when the model answers; <a href="/upload#review-job">follow it on Close a month</a>.</p>
+{% if job %}<div class="panel mt-4" role="status">{% if job.state in ('queued', 'running') %}<p><span class="status-chip">Writing</span> The {{ job.month|month }} review is being written by {{ job.provider|model }}. It is stored when the model answers; <a href="/upload#review-job">follow it on Close a month</a>.</p>
   {% else %}<p><span class="status-chip bad">Not written</span> The {{ job.month|month }} review failed: {{ job.error }}</p><p><a class="btn" href="/reviews/confirm?month={{ job.month }}&amp;back=/reviews">Write it again</a></p>{% endif %}</div>{% endif %}
 {% if not reviews %}{% include "_reviews_empty.html" %}
 {% else %}<div class="panel mt-4"><ul class="review-list" data-list="unbounded">

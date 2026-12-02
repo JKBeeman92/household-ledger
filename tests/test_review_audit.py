@@ -232,6 +232,11 @@ def test_list_leads_with_reviews_and_names_the_provider_for_people(client, reset
     for path in ("/reviews/history", "/reviews/provider", "/reviews/confirm?month=2025-01"):
         assert "anthropic:model-x" not in client.get(path).text and "Anthropic (model-x)" in client.get(path).text, path
     assert rp.display_of("ollama:llama-x") == "Ollama (local) (llama-x)" and rp.display_of("m") == "m" and rp.display_of("") == ""
+    with db.pool.connection() as conn:   # a job in flight names its writer the same way, on the list and on Close a month
+        conn.execute("INSERT INTO review_jobs (month, state, requested_by, provider) VALUES ('2025-01', 'running', 'x', 'anthropic:model-x')"); conn.commit()
+    for path in ("/reviews", "/upload"):
+        page = client.get(path).text
+        assert "anthropic:model-x" not in page and "being written by Anthropic (model-x)" in page, path
 
 
 def test_provider_status_and_hand_edit_are_stamps(client, reset_db, cfg):

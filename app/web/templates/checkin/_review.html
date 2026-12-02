@@ -1,5 +1,5 @@
 {# Step 8: the month-close review (app/review.py); optional. Context: c.job, c.configured, c.written #}
-{% if c.job and c.job.state in ('queued', 'running') %}<p><span class="status-chip">Writing</span> The review is being written by {{ c.job.provider }}; reload in a minute.</p>
+{% if c.job and c.job.state in ('queued', 'running') %}<p><span class="status-chip">Writing</span> The review is being written by {{ c.job.provider|model }}; reload in a minute.</p>
 {% elif c.job and c.job.state == 'failed' %}<p><span class="status-chip bad">Not written</span> {{ c.job.error }}</p>{% endif %}
 {% if not c.configured %}<p class="muted">No review provider is set up, so {{ "a new review cannot be written" if c.written else "this step is skipped" }}. Set one up to have the month read back to you.</p>
 <p><a class="btn" href="/reviews/provider">Set up a review provider</a></p>
