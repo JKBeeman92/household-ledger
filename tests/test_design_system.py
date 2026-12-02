@@ -429,3 +429,22 @@ def test_the_review_instructions_preview_lands_on_its_result_and_names_its_objec
     assert '<div class="panel mt-4" id="preview" tabindex="-1"><h2 id="preview-h">This month cannot be previewed</h2><p>Pick a budget month' in page
     assert re.search(r"<title>[^<]*</title>", page)
     assert page.index('id="preview-btn"') < page.index("const first = ta.value")   # the unsaved-edits guard runs after the button exists
+
+
+def test_hover_dims_only_while_a_mark_is_the_target():
+    """A chart dims its other marks only while the pointer is on a mark, never on the gap, a label or the axis, and never
+    on a touch screen, where :hover sticks after a tap (DS-MOTION-1: hover feedback shows what will answer the pointer)."""
+    css = re.sub(r"/\*.*?\*/", "", (WEB / "static" / "app.css").read_text(encoding="utf-8"), flags=re.S)
+    assert not re.search(r"svg:hover\s+(?:rect|path)", css), "a dim keyed on the whole svg lights no mark over a row gap"
+    block = re.search(r"@media\s*\(hover:\s*hover\)\s*\{((?:[^{}]*\{[^{}]*\})*)\s*\}", css)
+    assert block, "the dim sits inside @media (hover: hover)"
+    assert "svg:has(rect.b:hover) rect.b:not(:hover)" in block.group(1)
+    assert "svg:has(path.ring:hover) path.ring:not(:hover)" in block.group(1)
+
+
+def test_edit_row_answers_fast_and_saved_sticky_cell_stays_opaque():
+    """Opening a row for editing takes the quick ease, not the slow exit kept for the saved tint's fade-out; on the phone
+    the sticky Edit/Delete cell of a saved row keeps an opaque tint, so scrolled cells never show through it."""
+    css = re.sub(r"/\*.*?\*/", "", (WEB / "static" / "app.css").read_text(encoding="utf-8"), flags=re.S)
+    assert re.search(r"table\.edit tbody :is\(tr\.saved, tr\.editing\) td\s*\{\s*transition-duration:\s*var\(--t-fast\);\s*transition-timing-function:\s*var\(--ease\)", css)
+    assert re.search(r"table\.edit tr\.saved td\.acts\s*\{\s*background:\s*color-mix\(in srgb, var\(--success\) 14%, var\(--surface-200\)\)", css)

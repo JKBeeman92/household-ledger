@@ -45,9 +45,9 @@
 :root:not([data-motion="still"]) .hl .tip:not([hidden]) { animation: hl-in var(--t-fast) var(--ease) backwards; }
 :root:not([data-motion="still"]) .hl .chart svg :is(rect.b, path.ring) { transition: opacity var(--t-hover) var(--ease); }
 :root:not([data-motion="still"]) .hl tbody td { transition: background-color var(--t-hover) var(--ease); }
-/* a saved row's tint comes in quickly and goes out slowly when settings.js takes it away */
+/* a saved row's tint comes in quickly and goes out slowly when settings.js takes it away; a row opened for editing answers the click at once (DS-MOTION-1) */
 :root:not([data-motion="still"]) table.edit tbody td { transition: background-color var(--t-slow) var(--ease-exit); }
-:root:not([data-motion="still"]) table.edit tbody tr.saved td { transition-duration: var(--t-fast); transition-timing-function: var(--ease); }
+:root:not([data-motion="still"]) table.edit tbody :is(tr.saved, tr.editing) td { transition-duration: var(--t-fast); transition-timing-function: var(--ease); }
 /* lively: the dashboard page's parts arrive in turn, bars grow from their baseline, timelines reveal left to right, stars open
    from the centre. Only on a chart's first draw with data and when its data changes: dash-shim.js marks a redraw data-still (DS-MOTION-6). */
 .hl .page:not([hidden]) > :nth-child(2) { --i: 1; } .hl .page:not([hidden]) > :nth-child(3) { --i: 2; }
@@ -388,7 +388,8 @@ details[open]:not(#dash-root details) > summary::before { transform: translateY(
 /* on a phone a row's Edit and Delete stay in reach while the columns scroll under them */
 @media (max-width: 820px) {
   table.edit th.acts, table.edit td.acts { position: sticky; right: 0; background: var(--surface-200); border-left: 1px solid var(--line); }
-  table.edit tr.editing td.acts { position: static; background: var(--surface-300); }   /* while a row is edited its Save and Cancel scroll with it, so no focused field sits under them (DS-FOCUS-1) */
+  table.edit tr.editing td.acts { position: static; background: var(--surface-300); }
+  table.edit tr.saved td.acts { background: color-mix(in srgb, var(--success) 14%, var(--surface-200)); }   /* the sticky column keeps an opaque tint, so scrolled cells never show through it */   /* while a row is edited its Save and Cancel scroll with it, so no focused field sits under them (DS-FOCUS-1) */
 }
 .downloads { margin: var(--space-2) 0 var(--space-3); padding-left: var(--space-6); display: grid; gap: var(--space-1); max-width: 75ch; }
 
@@ -523,10 +524,13 @@ details[open]:not(#dash-root details) > summary::before { transform: translateY(
 .hl details.topic summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .hl details.topic[open] { grid-column: 1 / -1; } .hl details.topic .prose { max-width: 90ch; }
 @media print { .hl *, .hl *::before { animation: none !important; } }
-/* Hover: the mark under the pointer stays bright and its neighbours dim, so the tooltip clearly belongs to it (opacity, never a filter; its fade is in Motion, at the top) */
-.hl .chart svg:hover rect.b { opacity: var(--hover-dim); }
+/* Hover: the mark under the pointer stays bright and its neighbours dim, so the tooltip clearly belongs to it (opacity, never a filter; its fade is in Motion, at the top).
+   Only while a mark is the target: over a row gap, a label or the axis nothing dims, and a touch screen never keeps a stuck dim (DS-MOTION-1). */
+@media (hover: hover) {
+  .hl .chart svg:has(rect.b:hover) rect.b:not(:hover) { opacity: var(--hover-dim); }
+  .hl .chart.radar svg:has(path.ring:hover) path.ring:not(:hover) { opacity: calc(var(--hover-dim) * .8); }
+}
 .hl .chart svg rect.b:hover { opacity: 1; stroke: var(--ink); stroke-width: 1px; }
-.hl .chart.radar svg:hover path.ring { opacity: calc(var(--hover-dim) * .8); }
 .hl .chart.radar svg path.ring:hover { opacity: 1; stroke-width: 3px; }
 .hl .range { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); font-size: var(--text-caption); color: var(--ink-muted); }
 .hl .range label { display: inline; margin: 0; font-weight: var(--weight-strong); }
