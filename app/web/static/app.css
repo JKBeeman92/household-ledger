@@ -19,10 +19,14 @@
    marks. lively: everything. Every time is a token times --motion-scale (the --t* values below, which are not contract tokens). */
 :root { --t-fast: calc(var(--dur-fast) * var(--motion-scale)); --t: calc(var(--dur) * var(--motion-scale)); --t-slow: calc(var(--dur-slow) * var(--motion-scale));
   --t-hover: calc(var(--dur-hover) * var(--motion-scale)); --t-stagger: calc(var(--stagger) * var(--motion-scale)); }
+/* The gates sit in a cascade layer: an !important declaration in a layer beats every unlayered !important one, whatever its
+   specificity, so no kit theme.css or custom.css rule (an id selector included) can make anything move under still. */
+@layer motion-gate {
 :root[data-motion="still"] *, :root[data-motion="still"] *::before, :root[data-motion="still"] *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 /* no script ran, so no switch: the OS's reduced motion alone decides. The one prefers-reduced-motion query in this file. */
 @media (prefers-reduced-motion: reduce) {
   :root:not([data-motion]) *, :root:not([data-motion]) *::before, :root:not([data-motion]) *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
 }
 /* the named keyframes. Entrances are from-only (hl-wipe ends where the page already is), so muting one leaves the final state. */
 @keyframes app-in { from { opacity: 0; transform: translateY(var(--rise)); } }

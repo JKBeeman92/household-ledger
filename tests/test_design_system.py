@@ -274,6 +274,10 @@ def test_one_motion_switch():
     still = [d for s, d in _css_rules(css) if s.startswith(_STILL_GATES[0])]
     assert len(still) == 1 and "animation: none !important" in still[0] and "transition: none !important" in still[0]
     assert ':root[data-motion="still"] *::before' in css and ':root[data-motion="still"] *::after' in css
+    # both gates sit in a cascade layer, so a kit's unlayered !important rule (an id selector included) cannot outrank them
+    layer = re.search(r"@layer motion-gate \{(.*?)\n\}\n", css, flags=re.S)
+    assert layer and ':root[data-motion="still"] *' in layer.group(1) and "@media (prefers-reduced-motion: reduce)" in layer.group(1)
+    assert css.count("@layer") == 1, "one layer, the gates'; everything else stays unlayered so a kit can restyle it"
     for s, p, v in _motion_decls(css):
         if v.startswith("none"):
             continue
@@ -326,6 +330,10 @@ def test_head_scripts_set_data_motion():
         for needle in ("localStorage.getItem('motion')", "matchMedia('(prefers-reduced-motion: reduce)')", "dataset.motion",
                        "'still'", "'calm'", "'lively'", "addEventListener('change'"):
             assert needle in head, (name, needle)
+    # the sign-in page resolves the setting exactly as every other page does: the two scripts are the same lines
+    lines = [[l.strip() for l in (WEB / "templates" / n).read_text(encoding="utf-8").split("<body>", 1)[0].splitlines()
+              if "motion" in l.lower() or "rm.matches" in l] for n in ("base.html", "login.html")]
+    assert lines[0] and lines[0] == lines[1], lines
 
 
 def test_dashboard_steps_through_i_and_draws_through_one_helper():
