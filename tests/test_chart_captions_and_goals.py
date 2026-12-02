@@ -93,7 +93,7 @@ def test_every_chart_with_waypoints_names_them_on_a_phone_and_passes_over_series
 
 
 # The findings of the charts coloured by a name, run with the page's own helpers; HL.shown says which names the chart leaves out.
-def _findings(hidden, revealed=(), people=None):
+def _findings(hidden, revealed=(), people=None, debts=None):
     src = PAGE.read_text()
     helpers = _cut(src, "const M = (m) => HL.fmtM", "\n")
     start = src.index("const finding = (name, fn) =>")
@@ -104,6 +104,7 @@ def _findings(hidden, revealed=(), people=None):
         "people": people or [{"y": 2025, "role": "earner", "who": "Alex", "amount": 6000}, {"y": 2025, "role": "earner", "who": "Sam", "amount": 4000},
                              {"y": 2025, "role": "payer", "who": "Alex", "amount": 300}, {"y": 2025, "role": "payer", "who": "Sam", "amount": 200}, {"y": 2025, "role": "payer", "who": "Household", "amount": 500}],
         "slush": [{"y": 2025, "item": "Misc", "amount": 400}, {"y": 2025, "item": "Buffer", "amount": 100}],
+        "debts": debts or [{"item": "Car loan", "debt_type": "auto", "paid_off": False, "total": 9000}, {"item": "Card", "debt_type": "card", "paid_off": False, "total": 700}],
     }
     prog = """
 const DATA = %s, HIDDEN = %s, REVEALED = %s, out = {};
@@ -114,6 +115,7 @@ const dash = { draw: (name, fn) => { const el = {}; fn(el); out[name] = el.textC
   fmt: { pct: (d) => (v) => (v * 100).toFixed(d) + '%%', dec: (d) => (v) => v.toFixed(d) } };
 const HL = { rd: (k) => DATA[k] ? { status: 'ok', data: DATA[k] } : { status: 'none' }, fmtM: (d) => d, parseM: (m) => m, usd0: (v) => '$' + Math.round(v),
   signed: (v) => String(v), fld: (k) => k, basis: () => 'nominal', yearLabel: (y) => String(y),
+  debtsTyped: () => DATA.debts.some((r) => r.debt_type),
   shown: (chart, dim, name) => !dim || REVEALED.includes(chart) || !HIDDEN.includes(dim + ':' + name) };
 %s
 %s
@@ -137,5 +139,12 @@ def test_findings_say_when_the_series_they_name_is_hidden_on_the_chart():
     # a viewer who pressed "show" on a chart sees the name there, so its finding says nothing more
     shown = _findings(["employer:Acme", "item:Misc"], revealed=["slush"])
     assert "Acme (hidden on the chart)" in shown["fd-employer"] and "hidden" not in shown["fd-slush"]
+    assert plain["fd-debts"] == "2 debts on the timeline; the most paid is Car loan, $9000 in all."
+    assert "the most paid is Car loan (hidden on the chart), $9000" in _findings(["debt:Car loan"])["fd-debts"]
+    # a paid-off debt is drawn on the Paid off chart, so "show" there is what puts it back on the plot
+    paid = [{"item": "Car loan", "debt_type": "auto", "paid_off": True, "total": 9000}, {"item": "Card", "debt_type": "card", "paid_off": False, "total": 700}]
+    assert "Car loan (hidden on the chart)" in _findings(["debt:Car loan"], revealed=["debts"], debts=paid)["fd-debts"]
+    assert "hidden" not in _findings(["debt:Car loan"], revealed=["debts-paid"], debts=paid)["fd-debts"]
+    assert "hidden" not in _findings(["debt:Car loan"], revealed=["debts"])["fd-debts"]
     solo = _findings(["person:Alex"], people=[{"y": 2025, "role": "earner", "who": "Alex", "amount": 6000}])
     assert solo["fd-earner"] == "2025: Alex (hidden on the chart) earned all the $6000 income."

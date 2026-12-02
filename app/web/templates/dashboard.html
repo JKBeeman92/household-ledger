@@ -2171,8 +2171,13 @@ finding('ef', () => { const g = HL.rd('emergency_fund'); if (g.status !== 'ok') 
   return M(r.m) + ': emergency savings cover ' + Number(r.months).toFixed(1) + ' months of outgo' + (tg == null ? '' : ', against a target of ' + tg) + '.'; });
 finding('dti', () => { const g = HL.rd('debt_to_income'); if (g.status !== 'ok') return; const r = lastWith(g.data, (x) => x.dti_12 != null); if (!r) return;
   return M(r.m) + ': debt payments are ' + P1(r.dti_12) + ' of gross pay' + (r.housing_dti_12 != null ? ', housing ' + P1(r.housing_dti_12) : '') + ', over the trailing twelve months.'; });
+// a name the finding gives that its chart leaves out (hidden, and not shown here by this viewer) says so, or the line would name a
+// series the reader cannot find on the plot (DS-CHART-6)
+const nm = (chart, dim, name) => name + (HL.shown(chart, dim, name) ? '' : ' (hidden on the chart)');
 finding('debts', () => { const g = HL.rd('debts'); if (g.status !== 'ok' || !g.data.length) return; const top = [...g.data].sort((a, b) => Number(b.total) - Number(a.total))[0];
-  return g.data.length + (g.data.length === 1 ? ' debt' : ' debts') + ' on the timeline; the most paid is ' + top.item + ', ' + $(top.total) + ' in all.'; });
+  // the debt sits on the Paid off chart when debtRows folds it there, so that is the chart whose hidden note and "show" it follows
+  const on = HL.debtsTyped() && !!top.paid_off ? 'debts-paid' : 'debts';
+  return g.data.length + (g.data.length === 1 ? ' debt' : ' debts') + ' on the timeline; the most paid is ' + nm(on, 'debt', top.item) + ', ' + $(top.total) + ' in all.'; });
 finding('nw', () => { const g = HL.rd('net_worth'); if (g.status !== 'ok' || !g.data.length) return; const rows = [...g.data].sort((a, b) => a.m < b.m ? -1 : 1), r = rows[rows.length - 1];
   return 'Net worth is ' + $(r.net_worth) + ' at ' + M(r.m) + (r.change == null ? '' : ', ' + (Number(r.change) >= 0 ? 'up ' : 'down ') + $(Math.abs(Number(r.change))) + ' on the month before') + '.'; });
 finding('net', () => { const g = HL.rd('yearly'); if (g.status !== 'ok' || !g.data.length) return; const r = [...g.data].sort((a, b) => Number(a.y) - Number(b.y)).pop(); const n = Number(r[HL.fld('net')]);
@@ -2183,15 +2188,12 @@ const lmGap = (field, up, down, keep) => () => { const g = dash.data('lm_cats');
 finding('lm-var', lmGap('vs_plan', 'Spending furthest over plan:', 'furthest under plan:', (r) => r.flow !== 'income'));
 finding('lm-avg', lmGap('vs_avg', 'Furthest above its average:', 'furthest below it:', (r) => r.flow !== 'income'));
 // The charts coloured by a name state what the data says, hidden names included: hiding is display only (DS-CHART-6), as for the
-// debts and net worth findings above. A yearly finding is of the latest year in the period, labelled as the axis labels it, so a
+// net worth finding above. A yearly finding is of the latest year in the period, labelled as the axis labels it, so a
 // partial year says how many months it has ("2026 (6 mo)").
 const pct0 = (v) => dash.fmt.pct(0)(v);
 const spanOf = (ms) => { const s = [...ms].sort(); return s[0] === s[s.length - 1] ? M(s[0]) : M(s[0]) + ' to ' + M(s[s.length - 1]); };
 const latestYear = (rows) => rows.map((r) => String(r.y)).sort().pop();
 const sumBy = (rows, key, val) => [...d3.rollup(rows, (v) => d3.sum(v, val), key)].sort((a, b) => b[1] - a[1]);
-// a name the finding gives that its chart leaves out (hidden, and not shown here by this viewer) says so, or the line would name a
-// series the reader cannot find on the plot (DS-CHART-6)
-const nm = (chart, dim, name) => name + (HL.shown(chart, dim, name) ? '' : ' (hidden on the chart)');
 finding('monthly', () => { const g = HL.rd('monthly'); if (g.status !== 'ok' || !g.data.length) return; const f = HL.fld;
   const rows = g.data, inc = (r) => Number(r[f('income')]), out = (r) => Number(r[f('spend')]) + Number(r[f('debt')]);
   const net = d3.sum(rows, (r) => Number(r[f('net')])), kept = (net >= 0 ? 'kept ' : 'drew down ') + $(Math.abs(net));
