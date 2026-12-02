@@ -6,14 +6,14 @@ import json, re
 
 import pytest
 
-from conftest import ROOT
+from conftest import ROOT, make_client
 from app import brand_kit
 
 WEB = ROOT / "app" / "web"
 OWN = [WEB / "static" / "app.css", *sorted((WEB / "static").glob("*.js")), *sorted((WEB / "templates").rglob("*.html"))]
 KITS = {"bearings": WEB / "static" / "brand", "red-book": ROOT / "examples" / "brand-kits" / "red-book",
         "war-of-the-ring": ROOT / "examples" / "brand-kits" / "war-of-the-ring"}
-GLYPH_IDS = {"dashboard", "check-in", "close-month", "reviews", "settings", "day", "night", "sign-out", "savings-rate", "net-worth", "emergency-fund"}
+GLYPH_IDS = {"dashboard", "check-in", "close-month", "reviews", "settings", "day", "night", "motion", "sign-out", "savings-rate", "net-worth", "emergency-fund"}
 
 
 @pytest.mark.parametrize("path", OWN, ids=lambda p: p.name)
@@ -145,7 +145,7 @@ def test_the_phone_header_is_two_rows_and_every_admin_button_keeps_its_name(clie
     assert re.search(r"\.topbar \{ margin-bottom: var\(--space-4\); \}", phone) and re.search(r"\.shell \{ padding-top: var\(--space-2\); \}", phone)
     page = client.get("/").text
     admin = page[page.index('class="admin"'):page.index('aria-label="Pages"')]
-    for label in ("Settings", "Day", "Night"):
+    for label in ("Settings", "Day", "Night", "Lively"):
         assert f'<span class="lbl">{label}</span>' in admin
     assert admin.count("<svg") == admin.count('class="lbl"')   # every glyph has its label beside it
     design = (ROOT / "docs" / "DESIGN.md").read_text(encoding="utf-8")
@@ -334,6 +334,32 @@ def test_head_scripts_set_data_motion():
     lines = [[l.strip() for l in (WEB / "templates" / n).read_text(encoding="utf-8").split("<body>", 1)[0].splitlines()
               if "motion" in l.lower() or "rm.matches" in l] for n in ("base.html", "login.html")]
     assert lines[0] and lines[0] == lines[1], lines
+
+
+def test_the_motion_switch_is_in_the_header_and_on_the_sign_in_page(client, monkeypatch):
+    """DS-MOTION-2, DS-NAV-2, DS-NAV-3, DS-GLYPH-2: a button beside the day and night switch, and in the sign-in card, with its glyph,
+    a label that is the setting it is on, and a name that says what a press changes it to; motion.js (not an inline handler,
+    which the CSP blocks) cycles it, stores the choice and sets data-motion at once."""
+    import dataclasses
+    from app import auth
+    header = client.get("/").text
+    monkeypatch.setattr(auth, "settings", dataclasses.replace(auth.settings, auth_disabled=False))   # signed out: the sign-in page
+    login = make_client(csrf=True).get("/login")
+    assert login.status_code == 200
+    for path, page in (("/", header), ("/login", login.text)):
+        btn = re.search(r'<button type="button" class="btn" id="motion-toggle" aria-label="([^"]+)">(.*?)</button>', page, re.S)
+        assert btn, path
+        assert btn.group(1) == "Motion: Lively. Switch to Calm", path
+        assert "/brand/glyphs.svg#motion" in btn.group(2) and '<span class="lbl">Lively</span>' in btn.group(2), path
+        assert '<script src="/static/motion.js"></script>' in page and page.index('id="motion-toggle"') < page.index("/static/motion.js"), path
+        assert "onclick" not in btn.group(0)
+    assert header.index('id="theme-toggle"') < header.index('id="motion-toggle"') < header.index('aria-label="Pages"')   # in the admin row
+    js = (WEB / "static" / "motion.js").read_text(encoding="utf-8")
+    for needle in ("getElementById('motion-toggle')", "['lively', 'calm', 'still']", "localStorage.setItem('motion'", "html.dataset.motion = next",
+                   "Motion: ${words[m]}. Switch to ${words[after(m)]}", ".lbl"):
+        assert needle in js, needle
+    css = (WEB / "static" / "app.css").read_text(encoding="utf-8")
+    assert ".login .card #motion-toggle .lbl" in css   # glyph alone on a phone, like the header's (DS-GLYPH-2)
 
 
 def test_dashboard_steps_through_i_and_draws_through_one_helper():

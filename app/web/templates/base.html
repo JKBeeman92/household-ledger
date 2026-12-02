@@ -29,6 +29,8 @@
       {# on a phone each shows its glyph alone and keeps its label for a screen reader (.lbl; DS-NAV-2, DS-GLYPH-2) #}
       {% if user and user.is_editor %}<a class="btn" href="/settings" {% if active == 'settings' %}aria-current="page"{% endif %}>{{ glyph('settings') }} <span class="lbl">Settings</span></a>{% endif %}
       <button type="button" class="btn" id="theme-toggle" aria-label="Switch to day mode"><span class="sun">{{ glyph('day') }} <span class="lbl">Day</span></span><span class="moon">{{ glyph('night') }} <span class="lbl">Night</span></span></button>
+      {# Lively, Calm or Still (DS-MOTION-2): the label is the setting it is on, the name adds what a press changes it to; motion.js #}
+      <button type="button" class="btn" id="motion-toggle" aria-label="Motion: Lively. Switch to Calm">{{ glyph('motion') }} <span class="lbl">Lively</span></button>
       {# a POST with the token, so another site cannot sign anyone out #}
       {% if user %}<form class="signout" method="post" action="/logout">{{ csrf_field(request) }}<button class="btn" type="submit" title="{{ user.email }}">{{ glyph('sign-out') }} <span class="lbl">Sign out</span></button></form>{% endif %}
     </div>
@@ -51,6 +53,7 @@
   {# the header already names the app and the household; a page with a footnote of its own (the dashboard) empties this block #}
   {% block shellfoot %}<p class="foot">{{ words.footer }}{% if user and feedback_repo() %}{% if words.footer %} · {% endif %}<a href="/suggest">Suggest a feature</a>{% endif %}</p>{% endblock %}
 </div>
+<script src="/static/motion.js"></script>
 <script nonce="{{ csp_nonce(request) }}">
   document.getElementById('theme-toggle').addEventListener('click', () => {
     const cur = document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
