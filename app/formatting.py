@@ -117,16 +117,29 @@ def date(v, locale: str = "en-US") -> str:
     return format_date(d, "d MMM y", locale=loc) if loc.language == "en" else format_skeleton("yMMMd", d, locale=loc)
 
 
-def datetime(v, locale: str = "en-US") -> str:
-    """A moment: "1 Nov 2026, 14:05". Times are shown as stored (the server's clock), to the minute."""
+def _utc(v: dt.datetime) -> dt.datetime:
+    """A stored moment in UTC. The columns are TIMESTAMPTZ, so psycopg hands back an aware datetime in the database session's
+    time zone, which nothing pins; converting here makes a page say the same whatever that zone is. A naive datetime is taken
+    to be UTC already."""
+    return v.astimezone(dt.timezone.utc) if v.tzinfo else v
+
+
+def datetime(v, locale: str = "en-US", zone: bool = True) -> str:
+    """A moment, in UTC, to the minute: "1 Nov 2026, 14:05 UTC". In a table whose column head says "(UTC)", `zone=False`
+    gives "1 Nov 2026, 14:05" (DS-WORD-6)."""
     if not isinstance(v, dt.datetime):
         return date(v, locale)
-    return f"{date(v, locale)}, {v.strftime('%H:%M')}"
+    v = _utc(v)
+    return f"{date(v, locale)}, {v.strftime('%H:%M')}" + (" UTC" if zone else "")
 
 
-def time(v, locale: str = "en-US") -> str:
-    """The time of day alone, for a moment earlier today: "14:05:09"."""
-    return v.strftime("%H:%M:%S") if isinstance(v, (dt.datetime, dt.time)) else DASH
+def time(v, locale: str = "en-US", zone: bool = True) -> str:
+    """The time of day alone, for a moment earlier today, in UTC: "14:05:09 UTC" (`zone=False` drops the label)."""
+    if isinstance(v, dt.datetime):
+        v = _utc(v)
+    elif not isinstance(v, dt.time):
+        return DASH
+    return v.strftime("%H:%M:%S") + (" UTC" if zone else "")
 
 
 def month(v, locale: str = "en-US") -> str:
