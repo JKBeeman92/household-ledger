@@ -1,5 +1,7 @@
 {% extends "base.html" %}
 {% block title %}{{ household.title }}{% endblock %}
+{# the footnote at the foot of #dash-root says where the figures come from and when they change, so the shell's footer would say it twice #}
+{% block shellfoot %}{% endblock %}
 {% block content %}
 
 <div id="dash-root" class="hl{% if not span.has_data %} empty{% endif %}">
@@ -555,7 +557,7 @@
       </div>
     </div>
   </section>
-  <p class="foot">Built from your budget tool's monthly exports, a transactions file and a budget file per budget month{% if span.has_data %}, {{ span.first_month|month }} through {{ span.last_month|month }}{% endif %}. The figures change when the ledger is rebuilt (Close a month); real figures use the price index with {{ span.cpi_base_long }} as the base month.</p>
+  <p class="foot">Built from your budget tool's monthly exports, a transactions file and a budget file per budget month{% if span.has_data %}, {{ span.first_month|month }} through {{ span.last_month|month }}{% endif %}. The figures change when the ledger is rebuilt (Close a month); real figures use the price index with {{ span.cpi_base_long }} as the base month.{% if user and feedback_repo() %} · <a href="/suggest">Suggest a feature</a>{% endif %}</p>
 </div>
 
 <script nonce="{{ csp_nonce(request) }}">(() => {

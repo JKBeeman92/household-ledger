@@ -25,7 +25,7 @@ until you confirm. The files are kept exactly as uploaded, so a profile correcte
 {% for f in plan.files %}
 <section class="panel mt-4">
   <h2><span class="mono">{{ f.filename }}</span></h2>
-  {% if f.error %}<p class="flash bad">{{ f.error }}</p>{% else %}
+  {% if f.error %}<p class="flash bad">Not read: {{ f.error }}</p>{% else %}
   <p class="muted">{{ f.rows }} rows. The first {{ f.sample|length }}:</p>
   <div class="tablewrap" role="region" tabindex="0" aria-label="First rows of {{ f.filename }}"><table class="plain"><thead><tr>{% for h in f.header %}<th scope="col">{{ h }}</th>{% endfor %}</tr></thead>
     <tbody>{% for r in f.sample %}<tr>{% for h in f.header %}<td>{{ r[h] }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>

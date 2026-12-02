@@ -58,7 +58,14 @@ def _decision_text(ctx, d) -> str:
 templates.env.globals["auto_text"] = pass_context(_decision_text)
 
 
+# a flash's colour is never its only verdict (DS-COLOR-4): base.html stamps this word before the text (DS-FLASH-2)
+FLASH_WORDS = {"ok": "Done", "warn": "Check", "bad": "Not done"}
+templates.env.globals["flash_words"] = FLASH_WORDS
+
+
 def flash(request: Request, text: str, kind: str = "ok"):
+    """Show `text` at the top of the next page. `kind` is "ok" when it happened, "warn" when it happened but something needs a
+    look (a rebuild already running, a value saved with a caveat), "bad" when it did not happen."""
     # reassign rather than append in place: the session only persists when a key is set, so a flash added to a pending list would be lost
     request.session["flashes"] = [*request.session.get("flashes", []), {"text": text, "kind": kind}]
 
