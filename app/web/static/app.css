@@ -5,8 +5,8 @@
 /* Tokens added to the contract with the design system. A kit written before them still works: :where() has no specificity,
    so a kit's own :root value always wins over these, whichever file loads first. */
 :where(:root) {
-  --text-caption: 13px; --text-small: 14px; --text-body: 16px; --text-heading: 18px; --text-title: 26px; --text-display: 48px;
-  --weight-heading: 600; --weight-strong: 600; --tracking-caps: .08em;
+  --text-caption: 13px; --text-small: 14px; --text-body: 16px; --text-heading: 19px; --text-title: 28px; --text-display: 48px;
+  --weight-heading: 600; --weight-strong: 600; --tracking-caps: .1em;
   --dur-fast: 120ms; --dur: 220ms; --dur-slow: 300ms; --ease: cubic-bezier(.2, .7, .2, 1);
   --graticule: transparent; --glyph-weight: 1.7;
 }
@@ -19,14 +19,14 @@ body { background-image: linear-gradient(var(--graticule) 1px, transparent 1px),
 h1, h2, h3 { font-family: var(--font-display); font-weight: var(--weight-heading); }
 h1 { font-size: var(--text-title); }
 /* a skip link, first in the page: off-screen until it has the keyboard (DS-A11Y-4) */
-.skip { position: absolute; left: -999px; top: var(--space-2); z-index: 100; background: var(--surface-200); color: var(--ink); border: 2px solid var(--ink); border-radius: var(--radius-sm); padding: var(--space-2) var(--space-3); }
+.skip { position: absolute; left: -999px; top: var(--space-2); z-index: 100; background: var(--surface-200); color: var(--ink); border: 2px solid var(--ink); border-radius: var(--radius-sm); padding: var(--space-2) var(--space-3); display: inline-flex; align-items: center; min-height: 44px; box-sizing: border-box; }   /* 44 px tall, a phone target too (DS-LAYOUT-2) */
 .skip:focus { left: var(--space-2); }
 main:focus { outline: none; }
 .glyph { width: 1.15em; height: 1.15em; flex: none; vertical-align: -.2em; }
 /* the mark has a day cut and a night cut; night is the default mode, as in the theme */
 .mark-day { display: none !important; } :root[data-theme="light"] .mark-day { display: inline-block !important; } :root[data-theme="light"] .mark-night { display: none !important; }
 a { color: var(--accent); }
-.shell { max-width: 1280px; margin: 0 auto; padding-block: var(--space-4) var(--space-12); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.shell { max-width: 1280px; margin: 0 auto; padding-block: var(--space-4) var(--space-12); padding-left: max(var(--space-4), env(safe-area-inset-left, 0px)); padding-right: max(var(--space-4), env(safe-area-inset-right, 0px)); }
 /* Header: the name at the left, administration at the right, and the monthly pages as index tabs standing on a ruled line. */
 .topbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); padding: var(--space-3) 0 0; border-bottom: 2px solid var(--ink); margin-bottom: var(--space-6); }
 .topbar .household { color: var(--ink-muted); font-size: var(--text-small); }
@@ -57,7 +57,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible, .hl .tbl:focus-vis
 .sheet-stack::before { transform: translate(7px, 9px) rotate(.9deg); } .sheet-stack::after { transform: translate(3px, 5px) rotate(-.5deg); }
 .sheet-stack > * { position: relative; z-index: 1; }
 .eyebrow { font-size: var(--text-caption); font-weight: 700; letter-spacing: var(--tracking-caps); text-transform: uppercase; color: var(--accent-2-text, var(--accent-2)); margin: 0 0 var(--space-1); }
-label { display: block; font-weight: 600; margin-bottom: var(--space-1); }
+label { display: block; font-weight: var(--weight-strong); margin-bottom: var(--space-1); }
 input[type=file], input[type=text], input[type=search], input[type=number], input[type=month], input[type=url], input[type=password], input[type=email], input:not([type]), textarea, select { font: inherit; color: var(--ink); background: var(--surface-300); border: 1px solid var(--line-strong); border-radius: var(--radius-sm); padding: var(--space-2) var(--space-3); width: 100%; box-sizing: border-box; }
 textarea.json { font-family: var(--font-mono); font-size: var(--text-caption); min-height: 22rem; }
 .flash { padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); border-left: 3px solid var(--info); background: var(--surface-200); margin-bottom: var(--space-4); }
@@ -81,7 +81,7 @@ table.plain tbody th { color: var(--ink); }
 :root[data-theme="light"] #theme-toggle .sun { display: none; } :root[data-theme="light"] #theme-toggle .moon { display: inline; }
 .btn:disabled, .btn[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
 .keyhelp { margin: var(--space-3) 0; } .keyhelp summary { cursor: pointer; color: var(--ink-muted, var(--ink)); }
-.keyhelp dl { margin: var(--space-2) 0; } .keyhelp dt { margin-top: var(--space-2); font-weight: 600; } .keyhelp dd { margin: 0; max-width: 70ch; }
+.keyhelp dl { margin: var(--space-2) 0; } .keyhelp dt { margin-top: var(--space-2); font-weight: var(--weight-strong); } .keyhelp dd { margin: 0; max-width: 70ch; }
 /* settings row editors */
 .stack { display: grid; gap: var(--space-4); }
 .stack > * { min-width: 0; }  /* grid items default to min-content width; let wide editor tables scroll inside .tablewrap instead of widening the page */
@@ -93,7 +93,7 @@ table.edit tr.editing td { vertical-align: top; background: var(--surface-300); 
 table.edit td .err { color: var(--danger); font-size: var(--text-caption); min-height: 0; }
 table.edit [aria-invalid=true] { border-color: var(--danger); }
 .tools { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; } .tools > .err { flex-basis: 100%; margin: 0; order: 0; }   /* an error in a row of fields gets its own line, right under them (DS-FORM-1) */ .tools input[type=search] { max-width: 18rem; }
-.rowstatus { min-height: 1.4em; margin: var(--space-3) 0 0; } .rowstatus.ok { color: var(--success); } .rowstatus.bad { color: var(--danger); }
+.rowstatus { min-height: 1.4em; margin: var(--space-3) 0 0; } .rowstatus.ok { color: var(--success); } .rowstatus.bad { color: var(--danger); } .rowstatus.warn { color: var(--warning); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
 /* ---- Phones and small tablets (issue #24): tabs scroll, year tables keep their first column, radars stack, 44 px tap targets.
@@ -104,7 +104,7 @@ table.edit [aria-invalid=true] { border-color: var(--danger); }
   .topbar nav { margin-left: 0; padding: var(--space-1) var(--space-1) 0; box-sizing: border-box; width: 100%; flex-wrap: nowrap; overflow-x: auto; scroll-snap-type: x proximity;   /* the padding keeps a tab's focus ring inside the scroller */ -webkit-overflow-scrolling: touch; }
   .topbar nav a, .btn { min-height: 44px; min-width: 44px; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1); white-space: nowrap; scroll-snap-align: start; flex: none; }
   .topbar .household { font-size: var(--text-caption); }
-  .linkrow a, .flash a, th .sortbtn, #pass-through-panel td a { display: inline-flex; align-items: center; min-height: 44px; }   /* a link alone in a table cell is a control too (DS-LAYOUT-2) */
+  .linkrow a, .flash a, th .sortbtn, #pass-through-panel td a, .downloads li > a:first-child { display: inline-flex; align-items: center; min-height: 44px; }   /* a link alone in a table cell, or leading its own list item, is a control too (DS-LAYOUT-2) */
   input[type=search] { min-height: 44px; }
   .hidebox { display: inline-flex; align-items: center; gap: var(--space-1); min-height: 44px; min-width: 44px; } .hidebox input { width: 1.5rem; height: 1.5rem; margin: 0; }   /* Chart appearance: the hide box is a phone-sized target (issue 132) */
   input[type=file], input[type=text], input[type=number], input[type=month], input[type=url], input[type=password], input[type=email], input:not([type]), select { min-height: 44px; }
@@ -145,19 +145,22 @@ table.edit [aria-invalid=true] { border-color: var(--danger); }
   #dash-root.hl .tile .v { font-size: var(--text-heading); }
   .login .card { padding: var(--space-6); max-width: calc(100vw - 32px); }
 }
+@media (max-width: 600px) {
+  /* the header in two rows, not three (DS-NAV-2): the admin buttons show their glyph alone and keep the label for a screen reader
+     (DS-GLYPH-2), so they share the wordmark's row; the household's name, which the dashboard's eyebrow says, is left out */
+  .topbar .admin .btn .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .topbar .admin .btn { position: relative; }
+  .topbar .household { display: none; }
+  .topbar { margin-bottom: var(--space-4); }
+  .shell { padding-top: var(--space-2); }
+}
 
-/* A short checklist in place of a paragraph: one line per thing to have ready. */
-.checks { list-style: none; padding: 0; margin: var(--space-2) 0 var(--space-3); display: grid; gap: var(--space-2); }
-.checks li { position: relative; padding-left: 1.6rem; }
-.checks li::before { content: ""; position: absolute; left: .2rem; top: .45em; width: .75rem; height: .4rem; border-left: 2px solid var(--success); border-bottom: 2px solid var(--success); transform: rotate(-45deg); }
-.checks code { font-size: .85em; overflow-wrap: anywhere; }
 /* upload drop zone and per-file results */
 .dropzone { border: 2px dashed var(--line-strong); border-radius: var(--radius-md); padding: var(--space-4); }
 .dropzone.over { border-color: var(--accent); background: var(--surface-300); }
 .file-list { margin: var(--space-2) 0 0; padding-left: var(--space-6); }
-.upload-results { margin: 0; padding-left: var(--space-6); }
-.upload-results li { border-left: 3px solid var(--success); padding-left: var(--space-3); margin-bottom: var(--space-1); list-style: none; }
-.upload-results li.bad { border-left-color: var(--danger); }
+.upload-results { margin: 0; padding-left: 0; }   /* no bullets, so no bullet indent: a wrapped line starts under the stamp */
+.upload-results li { margin-bottom: var(--space-1); list-style: none; }   /* each file's verdict is its stamp (DS-STATUS-1), not a coloured edge */
 /* ---- Accessibility (issue #15): definition popover for dotted <dfn> terms (hover, focus, tap), keyboard focus on panels ---- */
 .dfn-pop { position: absolute; z-index: 50; max-width: min(24rem, calc(100vw - 16px)); box-sizing: border-box; background: var(--surface-300); color: var(--ink); border: 1px solid var(--line-strong); border-radius: var(--radius-md); box-shadow: var(--shadow-md); padding: var(--space-2) var(--space-3); font-size: var(--text-small); line-height: 1.45; }
 .dfn-pop[hidden] { display: none; }
@@ -205,7 +208,7 @@ table.edit [aria-invalid=true] { border-color: var(--danger); }
 }
 /* Settings editors */
 .formgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: var(--space-3) var(--space-4); }
-.formgrid label, .panel > label { font-weight: 600; } .formgrid input, .panel > label input { margin-top: var(--space-1); font-weight: 400; }
+.formgrid label, .panel > label { font-weight: var(--weight-strong); } .formgrid input, .panel > label input { margin-top: var(--space-1); font-weight: 400; }
 .flowlist { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--space-1) var(--space-3); margin: var(--space-2) 0; }
 .flowlist dt, .flowlist dd { margin: 0; }
 table.edit .hint { font-size: var(--text-caption); color: var(--ink-muted); margin-top: var(--space-1); max-width: 22rem; white-space: normal; }
@@ -219,7 +222,7 @@ table.balances-form .hint { font-size: var(--text-caption); margin-top: var(--sp
 table.balances-form input { width: 9.5rem; max-width: 100%; }
 @media (max-width: 600px) { table.balances-form input { width: 7.5rem; } table.balances-form td:first-child { min-width: 9rem; } }
 table.edit tr.saved td { background: color-mix(in srgb, var(--success) 14%, transparent); transition: background-color calc(var(--dur-slow) * 2) var(--ease); }
-table.edit .rowmsg { margin-left: var(--space-2); color: var(--success); font-weight: 600; }
+table.edit .rowmsg { margin-left: var(--space-2); color: var(--success); font-weight: var(--weight-strong); }
 th .sortbtn { all: unset; cursor: pointer; font: inherit; color: inherit; } th .sortbtn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 th[aria-sort="ascending"] .sortbtn::after { content: " ▲"; } th[aria-sort="descending"] .sortbtn::after { content: " ▼"; }
 @media (max-width: 820px) { th .sortbtn { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; } }   /* after the reset above, which would clear it (DS-LAYOUT-2) */
@@ -240,7 +243,7 @@ th[aria-sort="ascending"] .sortbtn::after { content: " ▲"; } th[aria-sort="des
 .defs form.inline select { min-width: 8rem; width: auto; }
 /* Debt against income (issue 145), Last month tab: label, then the ratio, then the trailing year and the cap */
 dl.dti { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--space-2) var(--space-4); margin: var(--space-3) 0 0; }
-dl.dti dt { font-weight: 600; } dl.dti dd { margin: 0; } dl.dti .v { font-weight: 600; font-variant-numeric: tabular-nums; }
+dl.dti dt { font-weight: var(--weight-strong); } dl.dti dd { margin: 0; } dl.dti .v { font-weight: var(--weight-strong); font-variant-numeric: tabular-nums; }
 @media (max-width: 600px) { dl.dti { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); } dl.dti dd { margin-bottom: var(--space-2); } }
 /* The monthly check-in (issue 164): numbered steps that open in place */
 .checkin-steps { list-style: none; margin: var(--space-4) 0; padding: 0; display: grid; gap: var(--space-3); }
@@ -295,6 +298,7 @@ dl.dti.long-labels { grid-template-columns: minmax(0, 40ch) minmax(14ch, 1fr); }
 .bare-list { list-style: none; margin: 0; padding: 0; }
 .rule-row { padding: var(--space-3) 0; border-top: 1px solid var(--line); }
 .fields-row { display: flex; gap: var(--space-4); align-items: end; flex-wrap: wrap; }
+.fields-row.from-top { align-items: start; margin-top: var(--space-3); }   /* an error under one field (DS-FORM-1) does not lift the others */
 .tokenline { display: flex; gap: var(--space-2); align-items: center; }
 .label-inline { display: inline; font-weight: 400; }
 .bare-fieldset { border: 0; padding: 0; margin: var(--space-3) 0 0; }

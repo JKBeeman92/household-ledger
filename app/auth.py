@@ -298,7 +298,8 @@ async def finish_login(request: Request) -> RedirectResponse:
     groups = set(claims.get("groups") or [])
     if not _admitted(groups):
         request.session.clear()
-        raise HTTPException(status_code=403, detail=f"{claims.get('email', 'this account')} is not in an allowed group ({', '.join(settings.allowed_groups)})")
+        log.warning("sign-in refused: %s is not in an allowed group (%s)", claims.get("email", "?"), ", ".join(settings.allowed_groups))
+        raise HTTPException(status_code=403, detail="this account is not in an allowed group. Ask whoever runs this app to add it to one.")
     await run_in_threadpool(_drop, request.session.get("sid"))
     sid = secrets.token_urlsafe(32)
     await run_in_threadpool(_store, sid, claims.get("sub", ""), claims.get("email", ""), token, sorted(groups))
