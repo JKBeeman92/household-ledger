@@ -285,8 +285,8 @@
         <p class="finding" data-draw="fd-goal" data-source="goal_month goals"></p>
         <ul class="key row"><li><span class="key-mark fix" aria-hidden="true"></span>each month: the twelve-month trailing share</li><li><span class="key-mark wp" aria-hidden="true"></span>a target, floor or cap, with its figure</li><li><span class="key-mark" aria-hidden="true">↑</span>above target is good for giving and savings, bad for housing</li></ul>
       <div class="chart" data-draw="goal-lines" data-source="goal_month goals"></div>
-        <details class="datatable"><summary>Show the figures as a table</summary><div class="tbl short" role="region" tabindex="0" aria-label="The three ratios, figures"><table><thead><tr><th scope="col">Month</th><th scope="col">Giving / gross</th><th scope="col">Planned savings / gross</th><th scope="col">Housing and utilities / take-home</th></tr></thead><tbody data-draw="dt-goal-lines" data-source="goal_month"></tbody></table></div></details>
       <div class="legend"><span data-c="0">Giving / gross</span><span data-c="4">Planned savings / gross</span><span data-c="2">Housing and utilities / take-home</span></div>
+        <details class="datatable"><summary>Show the figures as a table</summary><div class="tbl short" role="region" tabindex="0" aria-label="The three ratios, figures"><table><thead><tr><th scope="col">Month</th><th scope="col">Giving / gross</th><th scope="col">Planned savings / gross</th><th scope="col">Housing and utilities / take-home</th></tr></thead><tbody data-draw="dt-goal-lines" data-source="goal_month"></tbody></table></div></details>
       <details class="how"><summary>How to read this</summary><p>Each line is a share over the last twelve months, one ring a month; the filled dot at the right, with its dotted level, is your target, floor or cap. Above it is good for giving and savings, and bad for housing. Twelve months smooth out a three-paycheck month or a lump payment, so a change in habit takes a few months to show.</p><p>Giving and planned savings are shares of gross: the stated annual salary spread evenly across months. Housing and utilities are a share of take-home: the paychecks that actually landed.</p></details>
     </div>
     <div class="card">
@@ -303,8 +303,8 @@
         <p class="finding" data-draw="fd-dti" data-source="debt_to_income"></p>
         <ul class="key row"><li><span class="key-mark fix" aria-hidden="true"></span>each month: the twelve-month trailing share of gross</li><li><span class="key-mark wp" aria-hidden="true"></span>your cap, when set</li><li><span class="key-mark" aria-hidden="true">↓</span>lower is better</li></ul>
       <div class="chart" data-draw="dti-lines" data-source="debt_to_income goals"></div>
-        <details class="datatable"><summary>Show the figures as a table</summary><div class="tbl short" role="region" tabindex="0" aria-label="Debt against income, figures"><table><thead><tr><th scope="col">Month</th><th scope="col">All debt / gross</th><th scope="col">Housing / gross</th><th scope="col">All debt / take-home</th><th scope="col">Housing / take-home</th></tr></thead><tbody data-draw="dt-dti" data-source="debt_to_income"></tbody></table></div></details>
       <div class="legend"><span data-c="0">All debt / gross</span><span data-c="2">Housing / gross</span></div>
+        <details class="datatable"><summary>Show the figures as a table</summary><div class="tbl short" role="region" tabindex="0" aria-label="Debt against income, figures"><table><thead><tr><th scope="col">Month</th><th scope="col">All debt / gross</th><th scope="col">Housing / gross</th><th scope="col">All debt / take-home</th><th scope="col">Housing / take-home</th></tr></thead><tbody data-draw="dt-dti" data-source="debt_to_income"></tbody></table></div></details>
       <details class="how"><summary>How to read this</summary><p>Debt payments, and housing payments, as a share of gross pay, each over the trailing twelve months so a month with an extra payment does not whip the line around. Housing is the housing categories plus any mortgage-type debt (Last month tab, "Debt against income"). The waypoints are the caps you set on Settings → Goals (dti_cap, housing_dti_cap); without one there is no waypoint, because lenders' rules of thumb are theirs, not a household's. With no gross pay recorded there is nothing to draw.</p></details>
     </div>
     <div class="grid">
@@ -750,29 +750,44 @@ window.HL = (() => {
   // stands for runs across as a dotted course (it has not happened)
   // several goals on one chart: labels are spaced so they never overprint (ty: where the label sits); a label pushed off its own level
   // gets a short leader to its dot, so it is never read as naming the series it now sits on
-  const WP_ROOM = 18;   // a chart with waypoints keeps this much room at the right, past its last month, for them
-  const WP_NARROW = 340;   // a plot narrower than this (a phone) has no room for the words: each dot gets a number, named in a list under the plot
-  const waypoint = (svg, x1, x2, yv, label, ty = yv - 7, tag = label) => { const g = svg.append('g').attr('class', 'waypoint');
-    g.append('line').attr('x1', x1).attr('x2', x2).attr('y1', yv).attr('y2', yv).attr('stroke', 'var(--accent-2)').attr('stroke-width', 1.5).attr('stroke-dasharray', '1 5').attr('stroke-linecap', 'round');
-    g.append('circle').attr('cx', x2 - 5).attr('cy', yv).attr('r', 5).attr('fill', 'var(--accent-2)');
-    g.append('title').text(label);
-    if (ty - (yv - 7) > 1) g.append('line').attr('class', 'wp-leader').attr('x1', x2 - 12).attr('y1', ty - 4).attr('x2', x2 - 9).attr('y2', yv + 3)
-      .attr('stroke', 'var(--accent-2)').attr('stroke-width', 1).attr('stroke-linecap', 'round');
-    g.append('text').attr('x', x2 - 14).attr('y', ty).attr('text-anchor', 'end').attr('fill', 'var(--accent-2-text, var(--ink))')
-      .attr('paint-order', 'stroke').attr('stroke', 'var(--surface-200)').attr('stroke-width', 5).attr('stroke-linejoin', 'round').text(tag);   // a halo: the tracks never show through
+  const WP_ROOM = 30;   // a chart with waypoints keeps this much room at the right, past its last month, for the dots and (a phone) their numbers
+  const WP_NARROW = 340;   // a plot narrower than this (a phone) has no room for the words: each marker gets a number, named in a list under the plot
+  const WP_R = 5;   // a waypoint dot's radius
+  const WP_NUM = 14;   // a number's height: on a phone, goals closer than this share one marker and one number
+  const wpX = (x2) => x2 - 16;   // the markers' centre: 5px clear of the last month's ring, with room at their right for a number
+  // one marker for goals whose dots would touch (DS-CHART-3): each goal keeps its own dotted level, and one dot (one goal) or one capsule
+  // spanning their levels (several) stands at the right edge, so dots never pile into a blob. grp: {items: [{y, label}], top, bottom}
+  const wpMarker = (svg, x1, x2, grp) => { const g = svg.append('g').attr('class', 'waypoint'), cx = wpX(x2);
+    for (const w of grp.items) g.append('line').attr('x1', x1).attr('x2', cx).attr('y1', w.y).attr('y2', w.y).attr('stroke', 'var(--accent-2)').attr('stroke-width', 1.5).attr('stroke-dasharray', '1 5').attr('stroke-linecap', 'round');
+    if (grp.items.length === 1) g.append('circle').attr('cx', cx).attr('cy', grp.top).attr('r', WP_R).attr('fill', 'var(--accent-2)');
+    else g.append('rect').attr('class', 'wp-group').attr('x', cx - WP_R).attr('y', grp.top - WP_R).attr('width', 2 * WP_R).attr('height', grp.bottom - grp.top + 2 * WP_R).attr('rx', WP_R).attr('fill', 'var(--accent-2)');
+    g.append('title').text(grp.items.map((w) => w.label).join('; '));
     g.raise();
     return g; };
-  // items: [{y (screen), label}]; labels at least 15px apart, highest first. el: the chart, which on a phone gets the list naming each number
+  const wpText = (g, x, y, anchor, text) => g.append('text').attr('x', x).attr('y', y).attr('text-anchor', anchor).attr('fill', 'var(--accent-2-text, var(--ink))')
+    .attr('paint-order', 'stroke').attr('stroke', 'var(--surface-200)').attr('stroke-width', 5).attr('stroke-linejoin', 'round').text(text);   // a halo: the tracks never show through
+  // items: [{y (screen), label}]. Goals are grouped, highest first, while the next level is closer than a dot's width (a number's height
+  // on a phone). With room, each goal's words sit left of the marker, at least 15px apart; a label pushed off its own level gets a
+  // leader from its end to its level on the marker. On a phone with two or more goals, each marker carries one number in the column at
+  // its right, clear of every series, and el (the chart) gets the list naming each number's goals; a single goal keeps its words.
   const waypoints = (svg, x1, x2, items, el) => {
-    const list = items.filter((w) => w && Number.isFinite(w.y)).sort((a, b) => a.y - b.y), narrow = x2 - x1 < WP_NARROW; let last = -Infinity;
-    list.forEach((w, i) => { const ty = Math.max(w.y - 7, last + 15); last = ty; waypoint(svg, x1, x2, w.y, w.label, ty, narrow ? String(i + 1) : w.label); });
-    if (!narrow || !el || !list.length) return;
+    const list = items.filter((w) => w && Number.isFinite(w.y)).sort((a, b) => a.y - b.y);
+    const narrow = x2 - x1 < WP_NARROW && list.length > 1, near = narrow ? WP_NUM : 2 * WP_R, cx = wpX(x2), groups = [];
+    for (const w of list) { const g = groups[groups.length - 1]; if (g && w.y - g.bottom < near) { g.items.push(w); g.bottom = w.y; } else groups.push({ items: [w], top: w.y, bottom: w.y }); }
+    let last = -Infinity;
+    groups.forEach((grp, i) => { const g = wpMarker(svg, x1, x2, grp);
+      if (narrow) { wpText(g, cx + WP_R + 3, (grp.top + grp.bottom) / 2 + 4, 'start', String(i + 1)); return; }
+      for (const w of grp.items) { const own = w.y - 7 < 12 ? w.y + 16 : w.y - 7, ty = Math.max(own, last + 15); last = ty;   // a goal at the top of the plot has its words under its level
+        if (ty - own > 1) g.append('line').attr('class', 'wp-leader').attr('x1', cx - 10).attr('y1', ty - 4).attr('x2', cx - WP_R - 1).attr('y2', w.y)
+          .attr('stroke', 'var(--accent-2)').attr('stroke-width', 1.25).attr('stroke-linecap', 'round');
+        wpText(g, cx - 12, ty, 'end', w.label); } });
+    if (!narrow || !el) return;
     const ul = Object.assign(document.createElement('ul'), { className: 'key row wp-list' });
-    ul.append(...list.map((w, i) => { const li = document.createElement('li'), mk = document.createElement('span'), n = document.createElement('b');
+    ul.append(...groups.map((grp, i) => { const li = document.createElement('li'), mk = document.createElement('span'), n = document.createElement('b');
       mk.className = 'key-mark wp'; mk.setAttribute('aria-hidden', 'true'); n.textContent = String(i + 1); n.setAttribute('aria-hidden', 'true');
-      li.append(mk, n, ' ' + w.label); return li; }));
+      li.append(mk, n, ' ' + grp.items.map((w) => w.label).join(', ')); return li; }));
     el.append(ul); };
-  return { money, pct, basis, fld, parseM, fmtM, mo, day, empty, fixes, waypoint, waypoints, WP_ROOM, WP_NARROW, colors, tip, esc, margins, stackChart, legend, fillTable, usd0, edgeTicks,
+  return { money, pct, basis, fld, parseM, fmtM, mo, day, empty, fixes, waypoints, WP_ROOM, WP_NARROW, colors, tip, esc, margins, stackChart, legend, fillTable, usd0, edgeTicks,
            revealed, shown, hiddenNote, evColor, evGroups, EV_TARGET, evText, eventMarks, onChart, KIND_WORDS, mIdx, REF };
 })();
 // ---- period filter (issue #116): one range for every timeline, resolved against the LOADED months, not today's date ----

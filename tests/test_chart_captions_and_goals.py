@@ -40,14 +40,18 @@ const all = (n, tag) => [...(n.tag === tag ? [n] : []), ...n.kids.flatMap((k) =>
 
 def _waypoints(width, items):
     src = PAGE.read_text()
-    code = _cut(src, "  const WP_ROOM = 18;", "    el.append(ul); };")
+    code = _cut(src, "  const WP_ROOM = 30;", "    el.append(ul); };")
     prog = FAKE_DOM + code + f"""
 const svg = mk('svg'), el = mk('div');
 waypoints(svg, 40, 40 + {width}, {json.dumps(items)}, el);
 const groups = svg.kids.filter((g) => g.attrs.class === 'waypoint');
 process.stdout.write(JSON.stringify({{
-  dots: groups.map((g) => ({{ title: all(g, 'title')[0].txt, text: all(g, 'text').map((t) => t.txt), leader: all(g, 'line').some((l) => l.attrs.class === 'wp-leader'),
-                             fill: all(g, 'circle')[0].attrs.fill }})),
+  dots: groups.map((g) => {{ const m = [...all(g, 'circle'), ...all(g, 'rect')][0];
+    return {{ title: all(g, 'title')[0].txt, text: all(g, 'text').map((t) => t.txt), leader: all(g, 'line').some((l) => l.attrs.class === 'wp-leader'), fill: m.attrs.fill,
+             shape: m.tag, top: m.tag === 'rect' ? m.attrs.y : m.attrs.cy - m.attrs.r, bottom: m.tag === 'rect' ? m.attrs.y + m.attrs.height : m.attrs.cy + m.attrs.r,
+             mx: m.tag === 'rect' ? m.attrs.x + m.attrs.width / 2 : m.attrs.cx, tx: all(g, 'text').map((t) => [t.attrs.x, t.attrs['text-anchor']]),
+             levels: all(g, 'line').filter((l) => l.attrs.class !== 'wp-leader').map((l) => l.attrs.y1),
+             leaders: all(g, 'line').filter((l) => l.attrs.class === 'wp-leader').map((l) => Math.hypot(l.attrs.x2 - l.attrs.x1, l.attrs.y2 - l.attrs.y1)) }}; }}),
   list: all(el, 'ul').map((u) => ({{ cls: u.className, items: u.kids.map((li) => li.textContent) }})) }}));"""
     return _node(prog)
 
@@ -57,20 +61,52 @@ GOALS = [{"y": 249, "label": "giving target 7%"}, {"y": 231, "label": "giving fl
 
 def test_goal_waypoints_on_a_phone_are_numbered_and_named_under_the_plot():
     """207-05 at 390 px (a 330 px plot): every goal is named with its amount, not only in an SVG <title> a finger cannot reach."""
-    out = _waypoints(330, GOALS)
-    assert [d["title"] for d in out["dots"]] == ["housing cap 30%", "giving floor 5%", "planned savings target 4%", "giving target 7%"]
-    assert [d["text"] for d in out["dots"]] == [["1"], ["2"], ["3"], ["4"]]   # each dot carries its number, highest first
-    assert out["list"] == [{"cls": "key row wp-list", "items": ["1 housing cap 30%", "2 giving floor 5%", "3 planned savings target 4%", "4 giving target 7%"]}]
-    assert all(d["fill"] == "var(--accent-2)" for d in out["dots"])
-    assert [d["leader"] for d in out["dots"]] == [False, False, True, True]   # the clustered ones are pushed down, and point back to their dots
+    out = _waypoints(330, [GOALS[3], {"y": 200, "label": "giving floor 5%"}])
+    assert [d["text"] for d in out["dots"]] == [["1"], ["2"]]   # each dot carries its number, highest first
+    assert out["list"] == [{"cls": "key row wp-list", "items": ["1 housing cap 30%", "2 giving floor 5%"]}]
+    assert all(d["fill"] == "var(--accent-2)" and d["shape"] == "circle" for d in out["dots"])
+
+
+# The sample household on a phone (ux-critique, DS-CHART-3): giving target 7%, giving floor 5% and planned savings target 4% sit within
+# about 6px, and their dots piled into one blob with three numbers on the Giving line's last rings.
+CLUSTER = [{"y": 150, "label": "giving target 7%"}, {"y": 154, "label": "giving floor 5%"}, {"y": 156, "label": "planned savings target 4%"}, {"y": 40, "label": "housing cap 30%"}]
+
+
+def test_goals_whose_dots_would_touch_share_one_marker_and_one_number_on_a_phone():
+    out = _waypoints(330, CLUSTER)
+    x2 = 40 + 330
+    assert [d["shape"] for d in out["dots"]] == ["circle", "rect"]   # one capsule for the three, not three dots on top of each other
+    one, three = out["dots"]
+    assert three["levels"] == [150, 154, 156] and three["top"] <= 150 - 5 and three["bottom"] >= 156 + 5   # it spans every level it stands for
+    assert [d["text"] for d in out["dots"]] == [["1"], ["2"]] and not any(d["leader"] for d in out["dots"])
+    assert out["list"] == [{"cls": "key row wp-list", "items": ["1 housing cap 30%", "2 giving target 7%, giving floor 5%, planned savings target 4%"]}]
+    last_ring = x2 - 30 + 4   # the last month sits WP_ROOM (30) in from the edge; a ring is at most r=4
+    for d in out["dots"]:
+        assert d["mx"] - 5 > last_ring   # the marker stands clear of every series' last ring
+        (tx, anchor), = d["tx"]
+        assert anchor == "start" and tx > d["mx"] + 5 and tx <= x2 - 7   # the number is in the column right of the marker, never over a series
+    # goals a little further apart than a dot's width but closer than a number's height still share one number on a phone
+    assert [d["shape"] for d in _waypoints(330, [{"y": 100, "label": "a"}, {"y": 112, "label": "b"}])["dots"]] == ["rect"]
+
+
+def test_a_single_goal_on_a_phone_keeps_its_words():
+    """ux-critique low: one target needs no numbered key; the plot has room for its words."""
+    out = _waypoints(330, [{"y": 100, "label": "target 6.0 months"}])
+    assert [d["text"] for d in out["dots"]] == [["target 6.0 months"]] and out["list"] == []
 
 
 def test_goal_waypoints_at_desktop_width_keep_their_words_and_point_to_their_dots():
     out = _waypoints(1200, GOALS)
-    assert [d["text"] for d in out["dots"]] == [["housing cap 30%"], ["giving floor 5%"], ["planned savings target 4%"], ["giving target 7%"]]
+    assert [d["text"] for d in out["dots"]] == [["housing cap 30%"], ["giving floor 5%"], ["planned savings target 4%", "giving target 7%"]]
+    assert [d["shape"] for d in out["dots"]] == ["circle", "circle", "rect"]   # 243 and 249 are closer than a dot's width: one capsule
     assert out["list"] == []   # the words are beside the dots; no list
-    assert [d["leader"] for d in out["dots"]] == [False, False, True, True]
+    assert [d["leader"] for d in out["dots"]] == [False, False, True]
+    assert all(n >= 4 for d in out["dots"] for n in d["leaders"])
+    out = _waypoints(1200, CLUSTER)
+    assert [d["shape"] for d in out["dots"]] == ["circle", "rect"] and out["dots"][1]["text"] == ["giving target 7%", "giving floor 5%", "planned savings target 4%"]
     assert _waypoints(1200, [{"y": 100, "label": "target 6.0 months"}])["dots"][0]["leader"] is False   # a label on its own level needs none
+    top = _waypoints(1200, [{"y": 10, "label": "target 6.0 months"}])["dots"][0]   # a goal at the top of the plot: its words go under its level, not off the chart
+    assert top["leader"] is False and top["tx"] == [[1200 + 40 - 16 - 12, "end"]]
 
 
 def test_every_chart_with_waypoints_names_them_on_a_phone_and_passes_over_series_2():
@@ -87,9 +123,13 @@ def test_every_chart_with_waypoints_names_them_on_a_phone_and_passes_over_series
     for chart, body in bodies.items():
         if chart != "goal-lines":
             assert "c[1]" not in body, chart
-    tail = page[page.index('data-draw="dt-goal-lines"'):]
+    tail = page[page.index('data-draw="goal-lines"'):]
     legend = tail[tail.index('<div class="legend">'):tail.index("</div>", tail.index('<div class="legend">'))]
     assert 'data-c="1"' not in legend and '<span data-c="4">Planned savings / gross</span>' in legend, legend
+    # DS-COLOR-4 (ux-critique low): the key sits right under its plot, never below the figures table a reader may have opened
+    for chart in ("goal-lines", "dti-lines"):
+        tail = page[page.index(f'data-draw="{chart}"'):]
+        assert tail.index('<div class="legend">') < tail.index('<details class="datatable">'), chart
 
 
 # The findings of the charts coloured by a name, run with the page's own helpers; HL.shown says which names the chart leaves out.

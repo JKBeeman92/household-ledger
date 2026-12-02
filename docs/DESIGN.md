@@ -246,7 +246,9 @@ out falls back. Ids: `dashboard check-in close-month reviews settings day night 
 - **DS-CHART-2** What has not happened is a dotted course.
 - **DS-CHART-3** A goal is a filled waypoint in `--accent-2`, with its name and amount beside it. A label moved off its own level
   so it does not overprint another gets a short leader to its dot. Where the plot is too narrow for the words (a phone), each dot
-  carries a number instead, and a list under the plot gives each number's name and amount. A chart with waypoints passes over
+  carries a number instead, and a list under the plot gives each number's name and amount; a lone goal keeps its words. Goals
+  whose dots would touch (levels closer than a dot's width, or a number's height on a phone) share one marker, a capsule spanning
+  their levels, and on a phone one number in the column right of the markers, never over a series. A chart with waypoints passes over
   `--series-2`, which a kit may set to `--accent-2`'s colour (the shipped kit does), so no series reads as a goal.
 - **DS-CHART-4** Series take `--series-1` to `--series-8` in order, on every chart. A chart coloured by a name (a category, an
   employer, a person, a debt, an account type, a catch-all item, a life-event kind) asks `dash.colorFor(dimension, name, i)`, never the
