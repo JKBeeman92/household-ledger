@@ -49,6 +49,10 @@ def test_the_long_file_list_has_the_shared_filter_box(client, held_sample):
     # the box sits inside the disclosure, above the table, so the list stays the last thing in its panel
     i = page.index('id="loaded-months"')
     assert page.index("<summary", i) < page.index('id="loaded-filter"') < page.index('id="loaded-table"')
+    # every row names its month as its group, so the filter keeps a month's rows, and its Delete, together
+    body = page[page.index("<tbody>", page.index('id="loaded-table"')):page.index("</tbody>", page.index('id="loaded-table"'))]
+    rows = re.findall(r"<tr[^>]*>", body)
+    assert len(rows) == int(box.group(1)) and all(re.fullmatch(r'<tr data-group="\d{4}-\d{2}">', r) for r in rows), rows[:3]
 
 
 def test_a_short_file_list_has_no_filter_box(client, reset_db):
@@ -113,4 +117,34 @@ def test_the_filter_hides_rows_and_says_what_it_left():
         [[False, False, True], "Showing 2 of 3 files."],
         [[True, True, True], "No file matches “zzz”."],
         [[False, False, False], ""],
+    ]
+
+
+GROUP_HARNESS = r"""
+const fs = require('fs');
+class El { constructor(attrs) { Object.assign(this, attrs); this.listeners = {}; }
+  getAttribute(k) { return this.attrs[k]; } addEventListener(t, f) { this.listeners[t] = f; } }
+// Loaded months: a month's budget_items row comes first and is the only one with the month's Delete.
+const rows = [['2025-02', 'Feb 2025 budget_items b2.csv Delete Feb 2025'], ['2025-02', 'Feb 2025 transactions t2.csv'],
+              ['2025-01', 'Jan 2025 budget_items b1.csv Delete Jan 2025'], ['2025-01', 'Jan 2025 transactions t1.csv']]
+  .map(([g, t]) => ({ textContent: t, hidden: false, dataset: { group: g } }));
+const say = { textContent: 'x' };
+const inp = new El({ value: '', dataset: { filterTable: 't', filterOne: 'file', filterMany: 'files' }, attrs: { 'aria-describedby': 'say' } });
+global.document = { querySelectorAll: () => [inp], getElementById: (id) => ({ t: { tBodies: [{ rows }] }, say }[id]) };
+eval(fs.readFileSync(process.argv[1], 'utf8'));
+const out = [];
+for (const q of ['t2.csv', 'transactions', 'zzz']) { inp.value = q; inp.listeners.input(); out.push([rows.map((r) => r.hidden), say.textContent]); }
+console.log(JSON.stringify(out));
+"""
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_the_filter_keeps_a_months_rows_together_so_its_delete_stays_in_view():
+    """A match on a month's second row (transactions) also shows its first row, the one that carries the month's Delete."""
+    p = subprocess.run(["node", "-e", GROUP_HARNESS, str(STATIC / "filter-table.js")], capture_output=True, text=True, timeout=30)
+    assert p.returncode == 0, p.stderr
+    assert json.loads(p.stdout) == [
+        [[False, False, True, True], "Showing 1 of 4 files."],
+        [[False, False, False, False], "Showing 2 of 4 files."],
+        [[True, True, True, True], "No file matches “zzz”."],
     ]
