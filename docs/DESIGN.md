@@ -124,7 +124,8 @@ strong text use `--weight-strong`, not a typed weight. The wordmark, the current
 
 - **DS-TYPE-1** Sizes come from the scale. Nothing is set below `--text-caption`.
 - **DS-TYPE-2** Headings and headline figures are in the display face; nothing else is.
-- **DS-TYPE-3** Figures that are compared down a column are tabular and right-aligned.
+- **DS-TYPE-3** Figures that are compared down a column are tabular and right-aligned. A mark on some rows (an estimate) sits in
+  a slot every row keeps, explained once under the table, so it never pushes one row's digits out of line.
 - **DS-TYPE-4** Running text is no wider than 75 characters.
 - **DS-TYPE-5** The shipped kit serves its own font files. The app calls no outside host for type.
 
@@ -223,6 +224,9 @@ out falls back. Ids: `dashboard check-in close-month reviews settings day night 
 
 - **DS-TILE-1** A headline figure is a label, the figure in the display face, and one line saying what it is compared with.
 - **DS-TABLE-1** A table has a strong rule under its head and light rules between rows; numbers right, words left.
+- **DS-TABLE-2** A short table (four columns or fewer) fits at 390 px without scrolling: its name column and heads wrap, and a
+  row's notes (*new this quarter*, a stamp) sit on a second line under the name, never under a figure, so the column the table
+  is for is in view at first sight.
 - **DS-STATUS-1** A status is a stamp (`.status-chip`): a word in spaced capitals inside a double rule, in the verdict's colour.
   The word is fixed (DS-WORD-1): on the dashboard a gauge or a month against its plan says *On track*, *Needs a look* or
   *No goal set*, and the amount beside it (*$630 short*, *over the cap*) is plain text, not a second pill. A list does not stamp

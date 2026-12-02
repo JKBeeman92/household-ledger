@@ -93,7 +93,7 @@ def test_the_quarter_names_each_change_column_and_keeps_the_key_line_whole():
     """low 8 (DS-A11Y-2): each Change header says which quarter it is against; low 9: the key line is one flex item."""
     assert '<th scope="col" class="num">Change</th>' not in PAGE[PAGE.index('id="q-compare"'):PAGE.index('data-draw="q-compare" data-source')]
     assert "dash.draw('q-head-prev-ch'" in PAGE and "dash.draw('q-head-ago-ch'" in PAGE
-    assert "<li><span><i>also last year</i>: the same move happened a year before" in PAGE
+    assert "<li id=\"q-also-key\"><span><span class=\"muted\">also a year before</span>: the same move happened a year before" in PAGE   # styled as the cell (207-13)
 
 
 def test_the_look_ahead_inputs_are_short_rows_and_freed_is_defined_once_in_each_card():
@@ -163,6 +163,7 @@ def test_the_fixes_in_a_browser(sample, width, theme):   # noqa: F811
     for t in (q["compare"], q["year"], q["movers"]):
         assert not re.search(s["hyphen"], t) and "−" in t
     assert q["alsoItems"] == 1
+    assert q["alsoHidden"] is True   # the sample's previous-quarter table says it once under the table; no row is stamped
     # a change that rounds to nothing is "no change" in both quarter tables, as the check-in says it (review finding 2)
     assert "Debt payments$275$275no change$275no change" in q["compare"] and "(0%)" not in q["compare"]
     # the check-in: the look ahead's sentences, the net worth line, no rule keys

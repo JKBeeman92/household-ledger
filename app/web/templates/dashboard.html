@@ -73,7 +73,7 @@
       <h2 id="monthly-chart">Income against outgo, by budget month</h2>
         <p class="finding" data-draw="fd-monthly" data-source="monthly"></p>
         <ul class="key row"><li>three lines, each named at its right end: income, living spend, and the thinner spend plus debt</li><li><span class="key-mark" aria-hidden="true">=</span>outgo is living spend plus debt payments</li><li><span class="key-mark" aria-hidden="true">−</span>transfers and exclusions left out (Method tab)</li><li><span class="key-mark ln dot" aria-hidden="true"></span>dotted markers are life events, a number where several fall within a month: tap, hover or tab to one, or open the list below the chart</li><li><span class="key-mark ahead" aria-hidden="true"></span>after the last month, a Coming up strip: the next 12 months’ payoffs, yearly bills, tax deadlines, planned purchases and life events</li></ul>
-      <details class="how"><summary>How to read this</summary><p>Each ring is a month. The gap between income and spend plus debt is the month’s net. A month where spend plus debt sits above income was funded from savings or a one-off inflow. Spikes in income are bonuses, tax refunds, stimulus or severance; spikes in spend are usually a tax bill, a trip or a project.</p></details><details class="datatable"><summary>Show the figures as a table</summary><div class="tbl short" role="region" tabindex="0" aria-label="Income against outgo, figures"><table><thead><tr><th scope="col">Month</th><th scope="col">Income</th><th scope="col">Living spend</th><th scope="col">Spend + debt</th><th scope="col">Net</th></tr></thead><tbody data-draw="dt-monthly" data-source="monthly events"></tbody></table></div></details>
+      <details class="how"><summary>How to read this</summary><p>Each ring is a month. The gap between income and spend plus debt is the month’s net kept. A month where spend plus debt sits above income was funded from savings or a one-off inflow. Spikes in income are bonuses, tax refunds, stimulus or severance; spikes in spend are usually a tax bill, a trip or a project.</p></details><details class="datatable"><summary>Show the figures as a table</summary><div class="tbl short" role="region" tabindex="0" aria-label="Income against outgo, figures"><table><thead><tr><th scope="col">Month</th><th scope="col">Income</th><th scope="col">Living spend</th><th scope="col">Spend + debt</th><th scope="col">Net</th></tr></thead><tbody data-draw="dt-monthly" data-source="monthly events"></tbody></table></div></details>
       <div class="ev-filter" data-draw="ev-filter" data-source="events"></div>
       <div class="chart" data-draw="monthly" data-source="monthly events coming_up"></div>
       <details class="how evlist"><summary>Life events in this period</summary><ul class="key row events" data-list="unbounded" data-draw="event-list" data-source="events monthly coming_up" aria-label="Life events"></ul></details>
@@ -121,7 +121,7 @@
       <div class="card">
         <h2 id="annual-chart">By year</h2>
         <ul class="key row"><li><span class="key-mark" aria-hidden="true">=</span>net is income − spend − debt</li><li>the latest year may be partial (Position tab)</li></ul>
-      <details class="how"><summary>How to read this</summary><p>The latest year may cover only part of a year; the Months column on the Position tab says how many. Net is income minus spend minus debt payments. Three bars per year. When the income bar clears the other two combined, the year was positive. A year with fewer than twelve months loaded has shorter bars than a full year would.</p></details><details class="datatable"><summary>Show the figures as a table</summary><div class="tbl short" role="region" tabindex="0" aria-label="By year, figures"><table><thead><tr><th scope="col">Year</th><th scope="col">Income</th><th scope="col">Living spend</th><th scope="col">Debt payments</th><th scope="col">Net</th></tr></thead><tbody data-draw="dt-annual" data-source="yearly"></tbody></table></div></details>
+      <details class="how"><summary>How to read this</summary><p>The latest year may cover only part of a year; the Months column on the Position tab says how many. Net kept is income minus living spend minus debt payments. Three bars per year. When the income bar clears the other two combined, the year was positive. A year with fewer than twelve months loaded has shorter bars than a full year would.</p></details><details class="datatable"><summary>Show the figures as a table</summary><div class="tbl short" role="region" tabindex="0" aria-label="By year, figures"><table><thead><tr><th scope="col">Year</th><th scope="col">Income</th><th scope="col">Living spend</th><th scope="col">Debt payments</th><th scope="col">Net</th></tr></thead><tbody data-draw="dt-annual" data-source="yearly"></tbody></table></div></details>
         <div class="chart" data-draw="annual" data-source="yearly"></div>
         <div class="legend"><span data-c="0">Income</span><span data-c="1">Living spend</span><span data-c="3">Debt payments</span></div>
       </div>
@@ -395,21 +395,21 @@
   <!-- ===================== POSITION ===================== -->
   <section id="quarter" class="page" role="tabpanel" aria-labelledby="tab-quarter" tabindex="0" hidden>
     <p class="intro" data-draw="q-intro" data-source="quarter_review">The latest quarter against the one before and the same quarter a year before.</p>
-    <div class="card">
+    <div class="card" id="q-compare-card">
       <h2 id="q-compare">The quarter, a month at a time</h2>
       <ul class="key row"><li>each figure is a month's average, so a partial quarter compares fairly</li></ul>
       <details class="how"><summary>How to read this</summary><p>A quarter is three budget months, counted from the year's first month (January unless changed in Settings). Each figure is the quarter's total divided by its months, so a quarter with only two months loaded is compared fairly; it says so. "A year before" is the same quarter of the year before, which takes out the seasons; when that quarter is not loaded the column says so rather than showing zero. Real figures (the toggle) are in one month's prices.</p></details>
       <div class="tbl" role="region" tabindex="0" aria-labelledby="q-compare"><table><thead><tr><th scope="col">Figure</th><th scope="col" class="num" data-draw="q-head-this" data-source="quarter_review">This quarter</th><th scope="col" class="num" data-draw="q-head-prev" data-source="quarter_review">Previous</th><th scope="col" class="num" data-draw="q-head-prev-ch" data-source="quarter_review">Change from the previous</th><th scope="col" class="num" data-draw="q-head-ago" data-source="quarter_review">A year before</th><th scope="col" class="num" data-draw="q-head-ago-ch" data-source="quarter_review">Change from a year before</th></tr></thead><tbody data-draw="q-compare" data-source="quarter_review"></tbody></table></div>
       <p class="note" data-draw="q-balances" data-source="quarter_review"></p>
     </div>
-    <div class="card">
+    <div class="card" id="q-movers-card">
       <h2 id="q-movers">What moved</h2>
-      <ul class="key row"><li>the biggest moves in living spend, in dollars a month</li><li>debt and savings lines follow, marked (debt or savings)</li><li><span><i>also last year</i>: the same move happened a year before, so it is a season or a yearly bill, not a new habit</span></li></ul>
+      <ul class="key row"><li>the biggest moves in living spend, in dollars a month</li><li>debt and savings lines follow, marked debt or savings under a name that does not say so</li><li id="q-also-key"><span><span class="muted">also a year before</span>: the same move happened a year before, so it is a season or a yearly bill, not a new habit</span></li></ul>
       <details class="how"><summary>How to read this</summary><p>The categories whose monthly spending changed most, in dollars, against the previous quarter and against the same quarter a year before.</p></details>
-      <div class="grid"><div><h3 class="sub" id="q-movers-prev-h">Against the previous quarter</h3><div class="tbl short" role="region" tabindex="0" aria-labelledby="q-movers q-movers-prev-h"><table><thead><tr><th scope="col">Category</th><th scope="col" class="num">A month now</th><th scope="col" class="num">Then</th><th scope="col" class="num">Change</th></tr></thead><tbody data-draw="q-movers-prev" data-source="quarter_review" data-list="unbounded"></tbody></table></div></div>
-        <div><h3 class="sub" id="q-movers-ago-h">Against a year before</h3><div class="tbl short" role="region" tabindex="0" aria-labelledby="q-movers q-movers-ago-h"><table><thead><tr><th scope="col">Category</th><th scope="col" class="num">A month now</th><th scope="col" class="num">Then</th><th scope="col" class="num">Change</th></tr></thead><tbody data-draw="q-movers-ago" data-source="quarter_review" data-list="unbounded"></tbody></table></div></div></div>
+      <div class="grid"><div><h3 class="sub" id="q-movers-prev-h">Against the previous quarter</h3><div class="tbl short movers" role="region" tabindex="0" aria-labelledby="q-movers q-movers-prev-h"><table><thead><tr><th scope="col">Category</th><th scope="col" class="num">A month now</th><th scope="col" class="num">Then</th><th scope="col" class="num">Change</th></tr></thead><tbody data-draw="q-movers-prev" data-source="quarter_review" data-list="unbounded"></tbody></table></div><p class="note" data-draw="q-movers-prev-note" data-source="quarter_review"></p></div>
+        <div><h3 class="sub" id="q-movers-ago-h">Against a year before</h3><div class="tbl short movers" role="region" tabindex="0" aria-labelledby="q-movers q-movers-ago-h"><table><thead><tr><th scope="col">Category</th><th scope="col" class="num">A month now</th><th scope="col" class="num">Then</th><th scope="col" class="num">Change</th></tr></thead><tbody data-draw="q-movers-ago" data-source="quarter_review" data-list="unbounded"></tbody></table></div><p class="note" data-draw="q-movers-ago-note" data-source="quarter_review"></p></div></div>
     </div>
-    <div class="card">
+    <div class="card" id="q-next-card">
       <h2 id="q-next">The next quarter</h2>
       <ul class="key row"><li>estimates: the same months a year before, so a season keeps its shape</li><li>what falls due in it</li></ul>
       <dl class="dti" data-draw="q-next" data-source="quarter_review"></dl>
@@ -438,10 +438,10 @@
     <p class="intro">The year-end view: what came in, what went out, what was kept, and the debts that were paid down and taken on.</p>
     <div class="card">
       <h2 id="yearly-table">Year by year</h2>
-        <ul class="key row"><li><span class="key-mark" aria-hidden="true">%</span>savings rate is net ÷ income</li><li><span class="key-mark" aria-hidden="true">$</span>real columns in {{ span.cpi_base_long }} prices (Method)</li></ul>
-      <details class="how"><summary>How to read this</summary><p>Savings rate is net ÷ income, both as they reach the budget (take-home): positive means the year added to savings, negative means it drew them down. Savings rate incl. pre-tax saving adds the 401(k), 403(b), HSA and similar saving taken from pay before it reaches the budget, as stated per person on Settings → Goals, to both sides; it shows "—" until one is stated. Real columns restate each month in {{ span.cpi_base_long }} prices using the price index (Method tab).</p></details>
+        <ul class="key row"><li><span class="key-mark" aria-hidden="true">%</span>savings rate is net kept ÷ income</li><li><span class="key-mark" aria-hidden="true">$</span>real columns in {{ span.cpi_base_long }} prices (Method)</li></ul>
+      <details class="how"><summary>How to read this</summary><p>Savings rate is net kept ÷ income, both as they reach the budget (take-home): positive means the year added to savings, negative means it drew them down. Savings rate incl. pre-tax saving adds the 401(k), 403(b), HSA and similar saving taken from pay before it reaches the budget, as stated per person on Settings → Goals, to both sides; it shows "—" until one is stated. Real columns restate each month in {{ span.cpi_base_long }} prices using the price index (Method tab).</p></details>
       <div class="tbl" role="region" tabindex="0" aria-labelledby="yearly-table"><table data-source="yearly" data-row-key="y"><thead><tr>
-        <th data-field="y">Year</th><th data-field="months">Months</th><th data-field="income">Income</th><th data-field="spend">Living spend</th><th data-field="debt">Debt payments</th><th data-field="net">Net</th><th data-field="savings_rate">Savings rate</th><th data-field="savings_rate_pretax">Savings rate incl. pre-tax saving</th><th data-field="income_real">Income (real)</th><th data-field="spend_real">Spend (real)</th><th data-field="net_real">Net (real)</th>
+        <th data-field="y">Year</th><th data-field="months">Months</th><th data-field="income">Income</th><th data-field="spend">Living spend</th><th data-field="debt">Debt payments</th><th data-field="net">Net kept</th><th data-field="savings_rate">Savings rate</th><th data-field="savings_rate_pretax">Savings rate incl. pre-tax saving</th><th data-field="income_real">Income (real)</th><th data-field="spend_real">Living spend (real)</th><th data-field="net_real">Net kept (real)</th>
       </tr></thead><tbody data-draw="yearly"></tbody></table></div>
     </div>
     <div class="grid">
@@ -460,7 +460,7 @@
         <ul class="key row"><li><span class="key-mark fix" aria-hidden="true"></span>net worth at each month-end</li><li><span class="key-mark ln dot" aria-hidden="true"></span>dotted: a debt in it is estimated</li><li><span class="key-mark" aria-hidden="true">▼</span>accounts added</li></ul>
         <div class="chart" data-draw="nw-chart" data-source="balances net_worth"></div>
         <div class="legend" data-draw="nw-legend" data-source="balances"></div>
-        <details class="datatable"><summary>Show the figures as a table</summary><div class="tbl short" role="region" tabindex="0" aria-label="Net worth, figures"><table><thead><tr><th scope="col">Month</th><th scope="col">Assets</th><th scope="col">Debts</th><th scope="col">Net worth</th><th scope="col">Change</th><th scope="col">You did</th><th scope="col">Happened</th></tr></thead><tbody data-draw="dt-nw" data-source="net_worth"></tbody></table></div></details>
+        <details class="datatable"><summary>Show the figures as a table</summary><div class="tbl short" role="region" tabindex="0" aria-label="Net worth, figures"><table><thead><tr><th scope="col">Month</th><th scope="col">Assets</th><th scope="col">Debts</th><th scope="col">Net worth</th><th scope="col">Change</th><th scope="col">You did</th><th scope="col">Happened</th></tr></thead><tbody data-draw="dt-nw" data-source="net_worth"></tbody></table></div><p class="note" data-draw="dt-nw-note" data-source="net_worth"></p></details>
         <details class="how"><summary>How to read this</summary><p>Assets stack above zero and debts below, by account type; the track of rings is net worth, assets less debts. Where a debt had no balance entered for a month its figure is estimated (from the one before, a month's interest and the payments since): that month's ring and track are dotted; enter it at Close a month to make them solid. A triangle marks a month in which accounts were added, so a step up there is new accounts, not progress. Colours follow the order of the types until each type gets a colour of its own.</p></details>
       </div>
       <div class="card">
@@ -726,7 +726,7 @@ window.HL = (() => {
     el.replaceChildren(...names.map((n, i) => [n, cs ? cs.get(n) : colors()[(i + (o.skip || 0)) % colors().length]])
       .filter(([n]) => shown(o.chart, o.dimension, n)).map(([n, c]) => { const s = document.createElement('span'); s.style.setProperty('--sw', c); s.textContent = n; return s; })); };
   const fillTable = (tbody, rows, cells) => {
-    tbody.replaceChildren(...rows.map((r) => { const tr = document.createElement('tr'); for (const c of cells) { const td = document.createElement('td'); tr.appendChild(td); const v = c(r, td); td.textContent = v == null ? '—' : v; } return tr; }));
+    tbody.replaceChildren(...rows.map((r) => { const tr = document.createElement('tr'); for (const c of cells) { const td = document.createElement('td'); tr.appendChild(td); const v = c(r, td); if (v instanceof Node) td.replaceChildren(v); else td.textContent = v == null ? '—' : v; } return tr; }));
   };
   const mo = (m) => (m ? fmtM(parseM(m)) : '—');
   const dayFmt = (() => { try { return new Intl.DateTimeFormat(dash.locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }); } catch (e) { return new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }); } })();
@@ -1410,7 +1410,9 @@ dash.draw('lm-bills', (el) => { el.replaceChildren(); const soon = billsSoon(); 
 // the quarter (#147): quarter_review, a month at a time; real figures follow the basis toggle
 const qr = () => { const g = dash.data('quarter_review'); return g.status === 'ok' && g.data[0] ? g.data[0] : null; };
 const qName = (lbl) => lbl ? lbl.replace('-Q', ' Q') : '';
-dash.draw('q-intro', (el) => { const r = qr(); if (!r) { el.replaceChildren('No quarter is built yet. It appears once a month is loaded and the ledger rebuilt. ', Object.assign(document.createElement('a'), { className: 'btn', href: '/upload', textContent: 'Go to Close a month' })); return; }
+dash.draw('q-intro', (el) => { const r = qr();
+  for (const id of ['q-compare-card', 'q-movers-card', 'q-next-card']) document.getElementById(id).hidden = !r;   // DS-EMPTY-1: no quarter, no empty cards; the sentence and its button are the whole state
+  if (!r) { el.replaceChildren('No quarter is built yet. It appears once a month is loaded and the ledger rebuilt. ', Object.assign(document.createElement('a'), { className: 'btn', href: '/upload', textContent: 'Go to Close a month' })); return; }
   el.textContent = `${qName(r.quarter)}: ${HL.fmtM(HL.parseM(r.first))} to ${HL.fmtM(HL.parseM(r.last))}` + (r.partial ? `, ${r.months} of 3 months so far, compared a month at a time.` : ', against the one before and the same quarter a year before.'); });
 dash.draw('q-head-this', (el) => { const r = qr(); el.textContent = r ? qName(r.quarter) + (r.partial ? ` (${r.months} of 3)` : '') : 'This quarter'; });
 dash.draw('q-head-prev', (el) => { const r = qr(); el.textContent = r && r.previous ? qName(r.previous.quarter) : 'Previous'; });
@@ -1431,15 +1433,31 @@ dash.draw('q-balances', (el) => { const r = qr(); el.textContent = ''; if (!r) r
   if (r.net_worth_change != null) bits.push(`Net worth ${sg(r.net_worth_change)} over the quarter`); if (r.debt_change != null) bits.push(`debt balances ${sg(r.debt_change)}`);
   el.textContent = bits.length ? bits.join('; ') + '.' : 'Net worth and debt balances need month-end balances (Settings → Accounts).'; });
 const x0real = (m) => [...(m.by_dollars || []), ...(m.set_apart || [])].every((x) => x.per_month_real != null);
+// "also a year before" on most rows says nothing row by row: when half the rows or more carry it, one sentence under the table says it instead
+const qWord = (n) => ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][n] || String(n);
+const qSeason = (rows) => { const n = rows.filter((x) => !x.new && x.also_last_year).length;
+  if (!n || n * 2 < rows.length) return { stamp: true, note: '' };
+  if (rows.length === 1) return { stamp: false, note: 'This move also happened a year before: a season or a yearly bill, not a new habit.' };
+  const who = n === rows.length ? `All ${qWord(n)} moves` : `${qWord(n)} of the ${qWord(rows.length)} moves`;
+  return { stamp: false, note: who[0].toUpperCase() + who.slice(1) + ' also happened a year before: seasons or yearly bills, not new habits.' }; };
+const qRows = (m) => [...m.by_dollars.map((x) => [x, false]), ...(m.set_apart || []).slice(0, 3).map((x) => [x, true])];
+// a row's notes go under its name, which stays in view on a phone, so the Change figure is never pushed out of the box (DS-TABLE-2)
+const qNotes = (x, apart, stamp) => [apart && !/savings|debt/i.test(x.category) ? 'debt or savings' : '',
+  x.new ? 'new this quarter' : x.also_last_year && stamp ? 'also a year before' : ''].filter(Boolean).join(' · ');
+// the key's "also a year before" line is there only while a row in either table carries the stamp (DS-WORD-3)
+const qStamped = () => { const r = qr(); return !!r && ['movers_previous', 'movers_year_ago'].some((k) => { const m = r[k]; if (!m) return false;
+  const xs = qRows(m).map(([x]) => x); return qSeason(xs).stamp && xs.some((x) => !x.new && x.also_last_year); }); };
 const qMovers = (key) => (tb) => { tb.replaceChildren(); const r = qr(), m = r && r[key]; if (!m) { const tr = document.createElement('tr'), td = document.createElement('td'); td.colSpan = 4; td.textContent = r ? 'That quarter is not loaded.' : '—'; tr.append(td); tb.append(tr); return; }
-  const sg = HL.signed;
+  const sg = HL.signed, rows = qRows(m), season = qSeason(rows.map(([x]) => x));
   const rl = HL.basis() === 'real' && x0real(m);   // the Real/Nominal toggle, like the table above (a build before 0.8.0 has nominal only)
-  const row = (x, apart) => { const tr = document.createElement('tr'); const note = x.new ? 'new this quarter' : x.also_last_year ? 'also last year' : '';
-    [x.category + (apart ? ' (debt or savings)' : ''), HL.usd0(rl ? x.per_month_real : x.per_month), HL.usd0(rl ? x.was_real : x.was), sg(rl ? x.change_real : x.change)].forEach((c, i) => { const td = document.createElement(i ? 'td' : 'th'); if (!i) td.scope = 'row'; else td.className = 'num'; td.textContent = c;
-      if (i === 3 && note) { td.append(document.createElement('br'), Object.assign(document.createElement('span'), { className: 'muted', textContent: note })); }   /* a second line: the figure keeps its column */
+  const row = (x, apart) => { const tr = document.createElement('tr'), note = qNotes(x, apart, season.stamp);
+    [x.category, HL.usd0(rl ? x.per_month_real : x.per_month), HL.usd0(rl ? x.was_real : x.was), sg(rl ? x.change_real : x.change)].forEach((c, i) => { const td = document.createElement(i ? 'td' : 'th'); if (!i) td.scope = 'row'; else td.className = 'num'; td.textContent = c;
+      if (!i && note) { td.append(document.createElement('br'), Object.assign(document.createElement('span'), { className: 'muted', textContent: note })); }   /* a second line under the name */
       tr.append(td); }); tb.append(tr); };
-  for (const x of m.by_dollars) row(x, false);
-  for (const x of (m.set_apart || []).slice(0, 3)) row(x, true); };
+  for (const [x, apart] of rows) row(x, apart); };
+const qMoversNote = (key) => (el) => { const r = qr(), m = r && r[key], note = m ? qSeason(qRows(m).map(([x]) => x)).note : ''; el.textContent = note;   // empty, it takes no room
+  const k = document.getElementById('q-also-key'); if (k) k.hidden = !qStamped(); };
+dash.draw('q-movers-prev-note', qMoversNote('movers_previous')); dash.draw('q-movers-ago-note', qMoversNote('movers_year_ago'));
 dash.draw('q-movers-prev', qMovers('movers_previous')); dash.draw('q-movers-ago', qMovers('movers_year_ago'));
 dash.draw('q-next', (el) => { el.replaceChildren(); const r = qr(); if (!r) return; const n = r.next, add = (dt, dd) => { const a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = dt; b.textContent = dd; el.append(a, b); };
   add(qName(n.quarter), `${HL.fmtM(HL.parseM(n.months[0]))} to ${HL.fmtM(HL.parseM(n.months[2]))}`);
@@ -2134,7 +2152,11 @@ table('employer', 'employer', byM, [(r) => M(r.m), (r) => r.employer || 'Unknown
 table('goal-lines', 'goal_month', byM, [(r) => M(r.m), (r) => P1(r.giving_share_12), (r) => P1(r.joy_share_12), (r) => P1(r.housing_share_12)], mSpan);
 table('debts', 'debts', (rows) => [...rows].sort((a, b) => a.first < b.first ? -1 : 1), [(r) => r.item + (r.paid_off && HL.debtsTyped() ? ' (paid off)' : ''), (r) => r.debt_type || '—', (r) => M(r.first), (r) => M(r.last), (r) => String(r.months), (r) => $(r.total)],
   (rows) => rows.length ? [M(rows.map((r) => r.first).sort()[0]), M(rows.map((r) => r.last).sort().pop())] : []);
-table('nw', 'net_worth', byM, [(r) => M(r.m), (r) => $(r.assets), (r) => $(r.debts), (r) => $(r.net_worth) + (r.estimated ? ' (est.)' : ''), (r) => r.change == null ? '—' : $(r.change), (r) => r.you_did == null ? '—' : $(r.you_did), (r) => r.happened == null ? '—' : $(r.happened)], mSpan, 'nw-chart');   // its chart is nw-chart
+// DS-TYPE-3: every Net worth cell ends in the same slot, a * on a month with an estimated debt balance, so the digits stay in line
+const nwCell = (r) => { const f = document.createDocumentFragment(); f.append($(r.net_worth), Object.assign(document.createElement('span'), { className: 'est', textContent: r.estimated ? '*' : '' }));
+  f.lastChild.setAttribute('aria-hidden', 'true'); if (r.estimated) f.append(Object.assign(document.createElement('span'), { className: 'visually-hidden', textContent: ', estimated' })); return f; };
+dash.draw('dt-nw-note', (el) => { const g = HL.rd('net_worth'); el.textContent = g.status === 'ok' && g.data.some((r) => r.estimated) ? '* includes an estimated debt balance' : ''; });   // empty, it takes no room
+table('nw', 'net_worth', byM, [(r) => M(r.m), (r) => $(r.assets), (r) => $(r.debts), (r) => nwCell(r), (r) => r.change == null ? '—' : $(r.change), (r) => r.you_did == null ? '—' : $(r.you_did), (r) => r.happened == null ? '—' : $(r.happened)], mSpan, 'nw-chart');   // its chart is nw-chart
 table('ef', 'emergency_fund', byM, [(r) => M(r.m), (r) => r.emergency == null ? '—' : $(r.emergency), (r) => $(r.outgo), (r) => r.months == null ? '—' : Number(r.months).toFixed(1)], mSpan, 'ef-lines');
 table('dti', 'debt_to_income', byM, [(r) => M(r.m), (r) => P1(r.dti_12), (r) => P1(r.housing_dti_12), (r) => P1(r.dti_takehome_12), (r) => P1(r.housing_takehome_12)], mSpan, 'dti-lines');
 // DS-CHART-5: the catch-all envelopes and the radar stars, as figures too
