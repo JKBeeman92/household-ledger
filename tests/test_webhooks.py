@@ -95,7 +95,9 @@ def test_test_event_is_signed_with_a_timestamp_and_logged(client, reset_db, stub
     assert row["ok"] and row["http_status"] == 200 and row["event"] == "test" and row["target"] == "https://ntfy.bagend.lan" and "second-breakfast" not in json.dumps(row, default=str)
     page = client.get("/webhooks").text
     assert "Delivered" in page and "ntfy.bagend.lan" in page
-    assert '<th class="num">Time</th>' in page and '<td class="num mono">' in page   # durations right-aligned and tabular (DS-TABLE-1)
+    assert '<th class="num">Took</th>' in page and '<td class="num mono">' in page   # durations right-aligned and tabular (DS-TABLE-1)
+    row_html = page.split('<tbody>')[1].split('</tr>')[0]
+    assert '<td>—</td>' in row_html and "<td></td>" not in row_html   # a test event has no month: an em dash, never a blank (DS-WORD-6)
 
 
 def test_build_completed_after_a_successful_rebuild(client, reset_db, stub):
