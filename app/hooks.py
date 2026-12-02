@@ -48,6 +48,31 @@ def check_url(url: str) -> str | None:
     return None
 
 
+REACH = "Check the URL, and that the receiver is running and reachable from this server."
+
+
+def plain_failure(error: str) -> str:
+    """A failed delivery's `error` (as `deliver` logs it) said in words: the cause and what to do next (DS-WORD-4).
+    The raw text stays in the delivery log; this is for the flash a person reads."""
+    kind, _, detail = error.partition(": ")
+    if kind == "ValueError" and detail:   # check_url refused the stored URL
+        return f"{detail[:1].upper()}{detail[1:]}. Save a valid URL."
+    if kind in ("ConnectTimeout", "ReadTimeout", "WriteTimeout", "PoolTimeout", "TimeoutException"):
+        return f"It did not answer within {TIMEOUT:g} seconds. {REACH}"
+    if kind in ("ConnectError", "ProxyError"):
+        return f"The server could not connect to it. {REACH}"
+    if error == "redirect not followed":
+        return "It answered with a redirect, and redirects are not followed. Save the address it redirects to."
+    if error.startswith("receiver answered HTTP "):
+        return f"It answered HTTP {error.rsplit(' ', 1)[1]}, not a success. Check the receiver's own log."
+    return f"The request failed. {REACH}"
+
+
+def host(url: str) -> str:
+    """The host (and port) of `url`, which is all a page or a flash names; the path can carry a token."""
+    return urlsplit(url).netloc.rpartition("@")[2]
+
+
 def config(conn) -> dict:
     c = db.get_setting(conn, SETTING, {}) or {}
     return {"url": str(c.get("url") or ""), "secret": str(c.get("secret") or ""), "enabled": bool(c.get("enabled"))}

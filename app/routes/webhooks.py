@@ -31,7 +31,7 @@ def webhooks_save(request: Request, url: str = Form(""), secret: str = Form(""),
             flash(request, "Not saved: enabling hooks needs a URL and a shared secret.", "bad")
         else:
             db.put_setting(conn, hooks.SETTING, {"url": url, "secret": secret if url else "", "enabled": bool(enabled and url)}); conn.commit()
-            flash(request, "Saved." if url else "Webhook removed.")
+            flash(request, f"Saved the webhook to {hooks.host(url)}." if url else "Webhook removed.")
     return RedirectResponse("/webhooks", status_code=303)
 
 
@@ -43,5 +43,7 @@ def webhooks_test(request: Request, user=Depends(auth.require_editor)):
             flash(request, "Save a URL and a shared secret first.", "bad")
         else:   # sent even while hooks are switched off, so a receiver can be set up before it is enabled; the person is waiting, so this one is synchronous
             res = hooks.deliver(conn, cfg, hooks.build_payload(conn, "test", note="A test event from the Webhooks page."))
-            flash(request, "Test event delivered." if res["ok"] else f"Test failed: {res['error']}.", "ok" if res["ok"] else "bad")
+            to = hooks.host(cfg["url"])   # the raw error stays in the delivery log; the flash says it in words
+            flash(request, f"Test event delivered to {to}." if res["ok"] else f"Test not delivered to {to}. {hooks.plain_failure(res['error'])}",
+                  "ok" if res["ok"] else "bad")
     return RedirectResponse("/webhooks", status_code=303)

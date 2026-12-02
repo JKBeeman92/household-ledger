@@ -219,3 +219,17 @@ def test_tokens_survive_an_idp_outage_at_the_recheck(idp, browser):
     age_check(RECHECK + 1)
     assert browser.get("/api/status").status_code == 401     # the session fails closed
     assert make_client(csrf=False).get("/api/status", headers=bearer(tok)).status_code == 200
+
+
+def test_empty_list_says_what_will_appear_and_a_reload_mints_nothing(client, reset_db):
+    """#207 re-check (207-47, 207-49, 207-50, 207-52): DS-EMPTY-1, DS-ONCE-1, DS-WORD-4, DS-BACK-1."""
+    page = client.get("/settings/tokens").text
+    assert "No tokens yet. Each token you create is listed here" in page and '<a class="btn" href="#tokname">Name a token</a>' in page
+    assert 'id="tokname"' in page
+    assert '<p><a class="back" href="/settings">Back to Settings</a></p>' in page   # its own line, not the end of the intro
+    r, _ = create(client, "Hobbiton script")
+    assert "history.replaceState(null, '', '/settings/tokens')" in r.text   # a reload of the shown-once page is a GET
+    assert "No tokens yet" not in client.get("/settings/tokens").text
+    tid = sql("SELECT id FROM api_tokens")[0]["id"]
+    r = client.post(f"/settings/tokens/{tid}/revoke", follow_redirects=True)
+    assert "Revoked Hobbiton script. Anything using it can no longer reach the ledger." in r.text and "401" not in r.text.split("</h1>")[0]
