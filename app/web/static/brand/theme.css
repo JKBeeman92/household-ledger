@@ -38,6 +38,7 @@
   --radius-sm: 2px; --radius-md: 2px; --radius-lg: 4px; --radius-full: 999px;
   --dur-fast: 120ms; --dur: 220ms; --dur-slow: 300ms; --ease: cubic-bezier(.2, .7, .2, 1);
   --hover-lift: 1px; --press-scale: .98; --hover-tint: 6%; --hover-glow: none;   /* a button rises a hair, a press sinks, no glow */
+  --ambient-backdrop: bl-drift; --ambient-mark: bl-sway; --ambient-busy: bl-sweep; --dur-ambient: 24s; --ambient-count: 3;   /* the portolan lattice drifts and the seal sways, three slow cycles, then rest */
   --glyph-weight: 1.7;
 }
 :root[data-theme="light"] {   /* day */

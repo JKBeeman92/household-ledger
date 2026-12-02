@@ -32,7 +32,8 @@ var FMT = (function () {   // the household's locale and currency, as the server
   }
   var flowHelp = {}; try { var fh = document.getElementById && document.getElementById("flow-help"); if (fh) flowHelp = JSON.parse(fh.textContent); } catch (e) {}
   var cats = {}; (function () { var dl = document.getElementById && document.getElementById("settings-categories"); if (dl) Array.prototype.forEach.call(dl.querySelectorAll("option"), function (o) { cats[o.value.toLowerCase()] = 1; }); })();
-  function needRebuild(res) { var b = document.getElementById("rebuild-banner"); if (b && res.rebuild_needed) b.hidden = false; }
+  function needRebuild(res) {   // shown by this save, not already there: it nudges once (app.css, lively)
+    var b = document.getElementById("rebuild-banner"); if (b && res.rebuild_needed && b.hidden) { b.classList.add("nudge"); b.hidden = false; } }
   function status(msg, bad) {   // bad: true (Row not …), false (ok), or "warn" (saved with a caveat)
     var s = document.getElementById("rowstatus"); s.textContent = msg; s.className = "rowstatus " + (bad === "warn" ? "warn" : bad ? "bad" : "ok");
   }

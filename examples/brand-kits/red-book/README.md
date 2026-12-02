@@ -13,6 +13,10 @@ It also brings its own flourish words (`words.json`: "The tale of the month") an
 a tooled book, a leaf, the mountain, a round door); the other glyphs fall back to the default set. The glyphs are plain drawings
 that show the override at work.
 
+Its motion is a book's: nothing drifts or sways (`--ambient-backdrop: none`, `--ambient-mark: none`), buttons neither rise nor
+press, everything runs at four fifths of Bearings' speed (`--motion-scale: .8`), and `custom.css` redefines `app-in` so a panel
+settles like ink, a fade with no rise. The viewer's motion switch still decides how much moves.
+
 No restart is needed. The fonts come from Google Fonts, which the default Content-Security-Policy already allows. Delete the
 files from the brand directory to go back to the built-in Bearings kit. `tests/test_contrast.py` checks this kit
-against the same WCAG pairs as the built-in theme.
+against the same WCAG pairs as the built-in theme, and `tests/test_brand_motion.py` checks its motion tokens and keyframes.

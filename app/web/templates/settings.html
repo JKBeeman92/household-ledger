@@ -6,8 +6,8 @@
 <h1 class="page-title">Settings</h1>
 <p class="muted measure">Everything the pipeline decides from is here, as data. Edit and save; the dashboard keeps its figures until a rebuild, and <strong>Rebuild now</strong> appears beside what you saved, and in a banner at the top, until one has run. Each editor validates its format before saving.</p>
 <p class="linkrow muted">Elsewhere: <a href="/reviews/provider">Review provider</a> <a href="/settings/tokens">API tokens</a> <a href="/settings/sources">Sources</a> <a href="/webhooks">Webhooks</a>{% if feedback_repo() %} <a href="/suggest">Suggest a feature</a>{% endif %}</p>
-{% if brand_problems %}<details class="keyhelp edge warn edge-note measure" id="brand-problems"><summary>Your theme fails {{ brand_problems|length }} contrast check{{ '' if brand_problems|length == 1 else 's' }}</summary>
-  <p class="muted">The <code>theme.css</code> in <code>BRAND_DIR</code> leaves some text or marks too faint to read, or lacks a token the app draws with. Override those tokens per mode in the kit's own <code>theme.css</code> (docs/BRANDING.md, "Building a kit from an existing design system"). The same lines are in the container log.</p>
+{% if brand_problems %}<details class="keyhelp edge warn edge-note measure" id="brand-problems"><summary>Your theme fails {{ brand_problems|length }} check{{ '' if brand_problems|length == 1 else 's' }}</summary>
+  <p class="muted">The <code>theme.css</code> in <code>BRAND_DIR</code> leaves some text or marks too faint to read, lacks a token the app draws with, or sets its motion outside what the app allows. Override those tokens per mode in the kit's own <code>theme.css</code> (docs/BRANDING.md, "Building a kit from an existing design system" and "Motion: tune, replace or mute it"). The same lines are in the container log.</p>
   <ul>{% for p in brand_problems %}<li class="mono">{{ p }}</li>{% endfor %}</ul></details>{% endif %}
 <form id="csrf-form" hidden>{{ csrf_field(request) }}</form>
 <p id="rowstatus" class="rowstatus" role="status" aria-live="polite"></p>

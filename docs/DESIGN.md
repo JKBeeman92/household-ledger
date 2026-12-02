@@ -139,9 +139,11 @@ Motion `--dur-fast` 120 ms, `--dur` 220 ms, `--dur-slow` 300 ms, `--ease`, `--ea
 sequences step by `--stagger` (40 ms), entrances travel `--rise` (4 px). Hover and press: `--dur-hover` (`--dur-fast`),
 `--hover-lift` (0 px; Bearings 1 px, how far a button rises under the pointer), `--press-scale` (.98, `1` turns the press off),
 `--hover-tint` (6%, the ink mixed into a hovered tab, row or summary), `--hover-glow` (`none`, a shadow that fades in on a layer
-of its own), `--hover-dim` (.45, the opacity of a chart's other marks while one is inspected). A kit written before these gets the
-fallbacks at the top of `app.css`.
-A kit sets how motion looks (the tokens); the app sets where motion happens, and the viewer sets how much.
+of its own), `--hover-dim` (.45, the opacity of a chart's other marks while one is inspected). Ambient: `--ambient-backdrop`,
+`--ambient-mark`, `--ambient-busy` (keyframe names; `none` mutes), `--dur-ambient` 24 s, `--ambient-count` 3 (or `infinite`),
+`--ease-ambient`, `--dur-busy` 1.4 s. A kit written before these gets the fallbacks at the top of `app.css`.
+A kit sets how motion looks (the tokens, and in `custom.css` the keyframes it names or redefines: `app-in`, `bl-drift`, `bl-sway`,
+`bl-sweep`); the app sets where motion happens, and the viewer sets how much.
 
 - **DS-SPACE-1** Gaps and padding come from the spacing scale. A page spaces itself with the classes in `app.css` built from it (`.mt-3`, `.mb-2`, `.measure`, `.page-title`), never an inline `style`; only a custom property that carries data (`style="--edge: var(--success)"`) may be set inline. Buttons and links set side by side sit in a row that spaces them from the scale and keeps the gap when it wraps (`.linkrow`), never apart by a bare space.
 - **DS-SHAPE-1** Sheets and controls are square-cornered, within what the kit's radius allows; only a count or a person is round.
@@ -150,9 +152,15 @@ A kit sets how motion looks (the tokens); the app sets where motion happens, and
   most six times.
 - **DS-MOTION-2** One switch: `<html data-motion>` is `lively`, `calm` or `still`, and is set before the page paints. A choice
   stored in this browser wins; with none stored, a system that asks for reduced motion gets `still`, and any other gets `lively`.
-  Under `still` nothing animates or transitions. `calm` keeps feedback and entrances but has no loops, lifts, staggers or
-  per-mark chart motion. No kit and no `custom.css` can make anything move under `still`. The switch is in the header of every
+  Under `still` nothing animates or transitions. `calm` keeps feedback, entrances and a running job's bar but has no other loops,
+  and no lifts, staggers or per-mark chart motion. No kit and no `custom.css` can make anything move under `still`. The switch is in the header of every
   page and in a corner of the sign-in card; it cycles Lively, Calm, Still and keeps the choice in this browser.
+- **DS-MOTION-3** Ambient motion runs only on the sign-in backdrop and mark and the dashboard masthead's mark (in `lively`), and
+  on a running job's bar (in `calm` and `lively`: the build, a review being written). It moves by transform or opacity, never
+  flashes, and never runs on the graticule, a table, a figure or a chart. A decorative cycle takes at least 8 s and rests after
+  `--ambient-count` cycles (a kit may choose `infinite`; the motion switch is the pause), and no page has more than two decorative
+  loops. A job's bar sweeps every `--dur-busy` until the job's state changes; the stamp beside it says the same in words. The
+  header's mark sways once under the pointer or focus, never by itself, since it is on every page.
 - **DS-MOTION-4** Hover is decoration. Every hover effect also answers `:focus-visible` (a row: `:focus-within`), so the
   keyboard sees what the pointer sees; a chart's marks are the one exception, because the keyboard reads their figures in the
   table after the chart (DS-CHART-5). Only something that acts lifts or presses, and a lift needs `(hover: hover)`, so a touch
@@ -326,7 +334,7 @@ out falls back. Ids: `dashboard check-in close-month reviews settings day night 
 
 ## 6. Accessibility
 
-WCAG 2.1 AA is the floor (DS-COLOR-3, DS-COLOR-4, DS-FOCUS-1, DS-LAYOUT-2, DS-GLYPH-2, DS-CHART-5, DS-MOTION-1, DS-MOTION-2, DS-MOTION-4), and:
+WCAG 2.1 AA is the floor (DS-COLOR-3, DS-COLOR-4, DS-FOCUS-1, DS-LAYOUT-2, DS-GLYPH-2, DS-CHART-5, DS-MOTION-1, DS-MOTION-2, DS-MOTION-3, DS-MOTION-4), and:
 
 - **DS-A11Y-1** Everything works from the keyboard, in an order that follows the page.
 - **DS-A11Y-2** Every control has a name that says what it does, without its neighbours.

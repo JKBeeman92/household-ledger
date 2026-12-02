@@ -1,0 +1,4 @@
+/* The Red Book's own motion (docs/BRANDING.md, "Motion: tune, replace or mute it"). custom.css loads after app.css, so a
+   @keyframes here replaces the app's one of the same name: entrances settle like ink on the page, a fade that slows as it ends,
+   with no rise. Like every kit keyframe it moves only opacity and transform, and under the viewer's Still nothing runs at all. */
+@keyframes app-in { from { opacity: 0; } 60% { opacity: .85; } }

@@ -27,7 +27,9 @@ def test_token_pairs_meet_wcag(theme, mode):
 
 @pytest.mark.parametrize("theme", THEMES)
 def test_shipped_themes_pass_the_start_up_check(theme):
-    assert check(read(THEMES[theme])) == []
+    # the whole kit, as check_dir reads it: theme.css and, beside it, the custom.css whose keyframes its motion tokens may name
+    custom = THEMES[theme].with_name("custom.css")
+    assert check(read(THEMES[theme]), custom_css=custom.read_text(encoding="utf-8") if custom.exists() else "") == []
 
 
 @pytest.mark.parametrize("theme", THEMES)
