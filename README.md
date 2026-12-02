@@ -68,6 +68,7 @@ You need: a host with Docker Compose (amd64 or arm64), a hostname with HTTPS in 
 
 ```sh
 mkdir -p /srv/ledger/{db,brand,seed,import,backups}
+chmod 755 /srv/ledger/db   # the database runs as its own user inside db/; 700/750 (a strict umask) stops it starting
 cp docker-compose.yml .env.example /srv/ledger/ && cd /srv/ledger && mv .env.example .env
 openssl rand -hex 24    # POSTGRES_PASSWORD
 openssl rand -hex 32    # SESSION_SECRET
