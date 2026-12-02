@@ -49,9 +49,21 @@ async def auth_callback(request: Request):
         return _login_error(FAILED)
 
 
-@router.get("/logout")
+@router.post("/logout")
 async def logout(request: Request):
+    """Sign out. A POST with the session's CSRF token (the app-level check), so another site cannot sign a household member out.
+    Not editor-guarded: a viewer signs out too."""
     return RedirectResponse(await auth.logout(request), status_code=303)
+
+
+@router.get("/logout", response_class=HTMLResponse)
+def logout_page(request: Request):
+    """A bookmark, an old link or a provider's page may still GET /logout. Rather than a bare 405, which leaves the person on an error
+    with no way on, it shows the Sign out button (one press, with the token); someone already signed out goes to /signed-out."""
+    user = auth.current_user(request)
+    if not user:
+        return RedirectResponse("/signed-out", status_code=303)
+    return render(request, "signout.html", user)
 
 
 @router.get("/signed-out", response_class=HTMLResponse)

@@ -32,6 +32,8 @@ a { color: var(--accent); }
 .topbar .household { color: var(--ink-muted); font-size: var(--text-small); }
 .topbar .admin { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-left: auto; }
 .topbar .admin .btn { display: inline-flex; align-items: center; gap: var(--space-1); }
+.topbar .admin form.signout { display: contents; }   /* Sign out is a form (a POST); its button sits in the row like the links beside it */
+.topbar .admin form.signout button.btn { margin-top: 0; }
 .topbar .admin a[aria-current="page"] { color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
 .topbar .wordmark { font-family: var(--font-display); font-weight: 700; letter-spacing: .01em; font-size: var(--text-heading); color: var(--ink); text-decoration: none; display: flex; align-items: center; gap: var(--space-2); }
 .topbar .wordmark img { width: 30px; height: 30px; }

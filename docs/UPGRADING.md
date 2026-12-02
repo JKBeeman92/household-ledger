@@ -104,6 +104,13 @@ In both cases, put back your 0.9.x compose file as a whole: the release's file, 
 Starting the 1.0.0 app on `postgres/` would apply its migrations there, and the rollback needs `postgres/` as 0.9.x left it. Then
 `docker compose up -d` and follow the steps from step 1.
 
+### Sign out is a button that posts
+
+`/logout` now ends a session only on a `POST` that carries the page's form token, so another site can no longer sign a household
+member out with a link or an image. The **Sign out** button does this for you. A bookmark or a script that opens `/logout` with a
+`GET` now gets a page with the Sign out button (one press) instead of being signed out, or `/signed-out` if no one is signed in.
+Nothing changes at the identity provider: its `post_logout_redirect_uri` is still `/signed-out`.
+
 ### MCP and the review no longer name an account
 
 Three places still carried an account's name out of the box, against the privacy line: the `goals` dataset (and the `goals()` tool)

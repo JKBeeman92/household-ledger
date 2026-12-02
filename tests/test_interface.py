@@ -185,6 +185,8 @@ def collect(client, reset_db) -> dict:
         for ev, kw in webhook_events().items():
             p = hooks.build_payload(conn, ev, None, **{k: extra.get(k, "x") for k in kw})
             events[ev] = sorted([*p, *(f"{k}.{s}" for k, v in p.items() if k not in kw and isinstance(v, dict) for s in v)])
+    health = client.get("/healthz")
+    assert health.status_code == 200
     metrics = sorted({ln.split()[2] for ln in client.get("/metrics").text.splitlines() if ln.startswith("# TYPE ")})
     ledger_cols = client.get("/export/ledger.csv").text.splitlines()[0].split(",")
     zip_files = sorted(zipfile.ZipFile(io.BytesIO(client.get("/export/settings.zip").content)).namelist())
@@ -206,7 +208,7 @@ def collect(client, reset_db) -> dict:
     snap = static_sections()
     assert sorted(zip_files) == snap["settings_zip_files"]["settings.zip"]
     return {**snap, "datasets": datasets, "mcp_datasets": public, "mcp_results": results, "webhooks": events,
-            "metrics": {"/metrics": metrics}, "ledger_csv": {"ledger.csv": ledger_cols}}
+            "metrics": {"/metrics": metrics}, "ledger_csv": {"ledger.csv": ledger_cols}, "http": {"/healthz": _keys(health.json())}}
 
 
 # ------------------------------------------------------------------------------------------------------------- the tests
@@ -275,10 +277,10 @@ def test_an_addition_fails_until_the_snapshot_is_regenerated(monkeypatch):
 
 def test_the_doc_names_everything_the_snapshot_records():
     """docs/INTERFACE.md lists the interface exhaustively: every dataset, MCP tool, webhook event, command, setting, file and metric
-    the snapshot holds is named in it (fields and flags are in the snapshot, which the doc points to)."""
+    the snapshot holds, and the HTTP endpoint it records (`/healthz`), is named in it (fields and flags are in the snapshot, which the doc points to)."""
     snap, doc = json.loads(SNAPSHOT.read_text()), DOC.read_text()
     names = [*snap["datasets"], *snap["mcp_tools"], *snap["webhooks"], *(c.split()[0] for c in snap["cli"]), *snap["env"][".env.example"],
-             *snap["settings_zip_files"]["settings.zip"], *snap["metrics"]["/metrics"]]
+             *snap["settings_zip_files"]["settings.zip"], *snap["metrics"]["/metrics"], *snap["http"]]
     missing = sorted({n for n in names if f"`{n}`" not in doc})
     assert not missing, f"docs/INTERFACE.md does not name: {missing}"
 

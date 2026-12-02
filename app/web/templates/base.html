@@ -25,7 +25,8 @@
       {# on a phone each shows its glyph alone and keeps its label for a screen reader (.lbl; DS-NAV-2, DS-GLYPH-2) #}
       {% if user and user.is_editor %}<a class="btn" href="/settings" {% if active == 'settings' %}aria-current="page"{% endif %}>{{ glyph('settings') }} <span class="lbl">Settings</span></a>{% endif %}
       <button type="button" class="btn" id="theme-toggle" aria-label="Switch to day mode"><span class="sun">{{ glyph('day') }} <span class="lbl">Day</span></span><span class="moon">{{ glyph('night') }} <span class="lbl">Night</span></span></button>
-      {% if user %}<a class="btn" href="/logout" title="{{ user.email }}">{{ glyph('sign-out') }} <span class="lbl">Sign out</span></a>{% endif %}
+      {# a POST with the token, so another site cannot sign anyone out #}
+      {% if user %}<form class="signout" method="post" action="/logout">{{ csrf_field(request) }}<button class="btn" type="submit" title="{{ user.email }}">{{ glyph('sign-out') }} <span class="lbl">Sign out</span></button></form>{% endif %}
     </div>
     <nav aria-label="Pages">
       <a href="/" {% if active == 'dashboard' %}aria-current="page"{% endif %}>{{ glyph('dashboard') }} Dashboard</a>
