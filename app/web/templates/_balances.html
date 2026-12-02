@@ -11,8 +11,7 @@
   {% else %}
   <p>What each account stood at on the last day of the budget month, from its statement or app. A suggestion is filled in; saving it unchanged confirms it.</p>
   <details class="how"><summary>How the suggestion is worked out</summary><p class="muted">For a debt, the balance before plus a month's interest (at its APR, when given) less the month's payment and escrow; for an asset, the balance before. A debt left blank is estimated on the charts, an asset carried.</p></details>
-  <p class="muted">
-    {% if bal.months|length > 1 %}<a href="/settings#accounts/history">Earlier months</a> are entered as balances history.{% endif %}</p>
+  {% if bal.months|length > 1 %}<p class="muted"><a href="/settings#accounts/history">Earlier months</a> are entered as balances history.</p>{% endif %}
   {% if not next_url %}<form method="get" action="/upload#balances" class="tools"><label>Month <select name="balances_month" aria-label="Month-end to enter">{% for m in bal.months %}<option value="{{ m }}" {% if m == bal.month %}selected{% endif %}>{{ m|month_short }}</option>{% endfor %}</select></label> <button class="btn" type="submit">Show that month's balances</button></form>{% endif %}
   {% set bf = request.session.pop("bal_form", None) %}{% set bf = bf if bf and bf.month == bal.month else none %}
   <form method="post" action="/balances/{{ bal.month }}">{{ csrf_field(request) }}{% if next_url %}<input type="hidden" name="next" value="{{ next_url }}#step-balances">{% endif %}

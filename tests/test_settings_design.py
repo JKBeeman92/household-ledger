@@ -136,7 +136,7 @@ def test_the_goal_checklist_error_sits_under_its_field_and_lands_on_the_row(clie
     r = client.post(f"/goals/{key}/confirm", data={"value": "lots of it"})
     assert r.headers["location"] == f"/upload#goal-{key}"
     page = client.get("/upload").text
-    assert f'id="goal-{key}" name="value"' in page and 'value="lots of it"' in page and f'aria-describedby="goal-{key}-err"' in page
+    assert f'id="goal-{key}" name="value"' in page and 'value="lots of it"' in page and f'aria-describedby="goal-{key}-hint goal-{key}-err" aria-invalid="true"' in page
     assert f'id="goal-{key}-err" role="alert"' in page and re.search(rf'aria-label="Save [^"]+"[^>]*>Save</button>', page)
     assert 'value="lots of it"' not in client.get("/upload").text
 
@@ -217,3 +217,25 @@ def test_the_goal_checklist_button_never_shares_its_word_with_a_stamp(client, lo
     buttons = re.findall(r'<button class="btn" type="submit" aria-label="([^"]+)">([^<]+)</button>', part)
     assert buttons and all(word == "Save" and label.startswith("Save ") for label, word in buttons), buttons
     assert ">Confirm<" not in part and "Confirm each" not in page
+
+
+def test_balances_panel_has_no_empty_paragraph_with_one_month(client, reset_db, tmp_path):
+    """The Earlier months line is emitted only with its link: one month loaded (a fresh install) leaves no blank paragraph."""
+    for p in sorted((GOLDEN / "exports").glob("c0ffee-01-2025-*.csv")):
+        (tmp_path / p.name).write_bytes(p.read_bytes())
+    upload_files(client, tmp_path)
+    page = client.get("/upload").text
+    part = page[page.index('id="balances"'):page.index('id="balances"') + 4000]
+    assert "Earlier months" not in part
+    assert not re.search(r'<p class="muted">\s*</p>', part)
+
+
+def test_goal_checklist_note_describes_its_field(client, loaded):
+    """WCAG 1.3.1 / 3.3.2: each goal field is described by its last-confirmed note, not only by an error when there is one."""
+    page = client.get("/upload").text
+    part = page[page.index('id="checklist"'):]
+    part = part[:part.index("</ul>")]
+    keys = re.findall(r'<input id="goal-([^"]+)" name="value"', part)
+    assert keys
+    for k in keys:
+        assert f'aria-describedby="goal-{k}-hint"' in part and f'id="goal-{k}-hint"' in part
