@@ -204,7 +204,8 @@ out falls back. Ids: `dashboard check-in close-month reviews settings day night 
   never shows it. Several locked controls in one panel may share one line, if that line is in view beside them: controls inside a
   `<details>` get their own line inside it, since a closed `<details>` hides them from a line outside it.
 - **DS-FORM-1** A field has a visible label above it, a shoal ground and a strong border. An error sits under its field in
-  words, and the field is marked `aria-invalid`.
+  words, and the field is marked `aria-invalid`. A form whose fields are all required says so in one line above them
+  (*All four fields are required.*) rather than with a marker on each label.
 - **DS-FORM-2** A form that cannot be saved as it stands (an uploaded file that could not be read) does not show its fields or
   its save button. Its message names the cause and the remedy, and the one action that works (*Discard these files*) sits
   directly under that message, not at the foot of the page.
