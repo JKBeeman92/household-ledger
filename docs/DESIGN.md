@@ -200,6 +200,13 @@ out falls back. Ids: `dashboard check-in close-month reviews settings day night 
 - **DS-FORM-2** A form that cannot be saved as it stands (an uploaded file that could not be read) does not show its fields or
   its save button. Its message names the cause and the remedy, and the one action that works (*Discard these files*) sits
   directly under that message, not at the foot of the page.
+- **DS-FORM-3** A form that repeats a group of fields (a review's sections) puts each group in a `<fieldset>` whose legend
+  names it (*Section 2*); the labels inside say only what the field is (*Heading*, *Text*). A blank group offered for adding
+  one more says so in its legend (*Add a section (optional)*) and in a line under it, so it never reads as one left unfilled.
+  A group the person cleared that comes back after a refused save says it will go (*Section 2 (will be removed)*) the same way.
+- **DS-FORM-4** A page that is a question (*Write the November 2026 review?*) asks it only when the page can answer it. When
+  it cannot (the month is not built), the heading says so as a statement, the words say why and what to do, and the remedy
+  is the one primary button.
 - **DS-FOCUS-1** Keyboard focus is a 2 px `--focus` ring, 2 px off the control, on every control without exception: buttons,
   fields, links, the wordmark and disclosure summaries. A box that scrolls keeps room for the ring of what is inside it.
 
@@ -254,6 +261,10 @@ out falls back. Ids: `dashboard check-in close-month reviews settings day night 
 - **DS-LIST-1** A list that grows with the household's data is the last thing in its panel, or sits behind a count
   (`AGENTS.md`, "Long lists").
 - **DS-EMPTY-1** An empty state says what will appear and what to do first, with the button that does it.
+- **DS-BACK-1** A page opened from Settings (Sources, API tokens, Webhooks) has *Back to Settings* as a link of its own
+  (`a.back`) right under its intro, never at the end of a paragraph, so it is in the same place and a full target on a phone.
+- **DS-ONCE-1** A page that shows something once (a new API token) is the answer to a POST, and a reload or Back never repeats
+  that POST: the page turns its own history entry into a GET of the list, so a reload lists what exists and creates nothing.
 - **DS-FIRST-1** The first view of every page answers its question before it explains itself: the figure, then the method.
 - **DS-MONTH-1** Budget month, not calendar month, everywhere; the term carries its definition.
 

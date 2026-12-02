@@ -42,7 +42,7 @@ def test_confirmation_unconfigured_and_bad_month(client, month, cfg):
     page = client.get(f"/reviews/confirm?month={month}").text
     assert "Not configured" in page and "disabled" in page
     assert client.get("/reviews/confirm?month=nope").status_code == 303
-    assert "Upload that month" in client.get("/reviews/confirm?month=1999-01").text
+    assert "January 1999 is not built yet" in client.get("/reviews/confirm?month=1999-01").text
 
 
 def test_history_lists_prompt_and_model(client, month):
@@ -115,8 +115,9 @@ def test_prompt_preview_is_exact_context_without_provider_call(client, month, ht
         exact = review.prompt_for(conn, month)
     page = client.get(f"/reviews/prompt?month={month}").text
     assert str(escape(exact)) in page and http[0] == []
-    assert "Upload that month" in client.get("/reviews/prompt?month=1999-01").text
-    assert "Pick a budget month" in client.get("/reviews/prompt?month=bad").text
+    assert "January 1999 is not built yet. Upload its files on Close a month" in client.get("/reviews/prompt?month=1999-01").text
+    bad = client.get("/reviews/prompt?month=bad").text
+    assert "Pick a budget month" in bad and '<h2 id="preview-h">This month cannot be previewed</h2>' in bad and ">No preview<" not in bad
 
 
 def test_context_carries_prior_review_life_events_and_goal_confirmations(client, month):
@@ -192,6 +193,56 @@ def test_write_review_again_and_back_to_the_check_in(client, reset_db):
     assert r.headers["location"] in ("/checkin/2025-01#step-review", "/upload#review-job")   # no provider here: the flash says why, on Close a month or the step
     r = client.post("/review/generate", data={"month": "2025-01", "confirm": "yes", "back": "//evil.example"})
     assert r.headers["location"] == "/"
+
+
+# ---------------------------------------------------------------- 1.0.0 UX re-check: review errors in plain words, the spare section, h3 size
+def test_an_unbuilt_month_is_named_in_words_and_the_page_states_it(client, month):
+    """207-65 (DS-WORD-4, DS-WORD-6, DS-FORM-4): the month is written for people, the heading is a statement rather than a question
+    the page cannot answer, and the remedy is the one primary button."""
+    page = client.get("/reviews/confirm?month=1999-01").text
+    assert '<h1 class="page-title">The January 1999 review cannot be written yet</h1>' in page and "review?</h1>" not in page
+    assert "January 1999 is not built yet. Upload its files on Close a month and rebuild first." in page
+    assert "1999-01 is" not in page and "not a built month" not in page
+    assert page.count('class="btn primary"') == 1 and '<a class="btn primary" href="/upload">Close a month</a>' in page
+    prompt = client.get("/reviews/prompt?month=1999-01").text
+    assert "January 1999 is not built yet" in prompt and "1999-01 is" not in prompt and "first.." not in prompt
+    with db.pool.connection() as conn, pytest.raises(review.MonthNotBuilt) as e:
+        review.build_context(conn, "1999-01")
+    assert isinstance(e.value, ValueError) and e.value.month == "1999-01"   # callers that catch ValueError still do
+
+
+def test_edit_form_names_each_section_and_marks_the_spare_one(client, month):
+    """207-68 (DS-FORM-3): each section is a fieldset named by its legend; the blank one at the end says it is optional."""
+    client.post("/review/generate", data={"month": month, "confirm": "yes"})
+    page = client.get(f"/reviews/edit/{month}").text
+    n = len(SECTIONS["sections"])
+    assert page.count('<fieldset class="panel mt-3 review-section">') == n + 1
+    assert all(f"<legend>Section {i}</legend>" in page for i in range(1, n + 1)) and f"<legend>Section {n + 1}</legend>" not in page
+    assert page.count("<legend>Add a section (optional)</legend>") == 1 and 'id="spare-hint"' in page
+    assert f'<label for="h{n + 1}">Heading</label>' in page and ">Heading 1<" not in page
+    assert page.index("Add a section (optional)") > page.index(f"<legend>Section {n}</legend>")
+    # a refused save brings back what was typed; a blank last section is still the optional one, and is not marked as an error
+    r = client.post(f"/reviews/edit/{month}", data={"heading": ["Only heading", ""], "text": ["", ""]})
+    again = client.get(r.headers["location"]).text
+    assert "<legend>Section 1</legend>" in again and "<legend>Add a section (optional)</legend>" in again
+    assert 'value="Only heading"' in again and 'aria-invalid="true" aria-describedby="e1"' in again and 'id="e2"' not in again
+    # a section cleared in the middle comes back saying it will be removed, not as one left unfilled; the spare stays optional
+    r = client.post(f"/reviews/edit/{month}", data={"heading": ["Kept", "", "Half", ""], "text": ["Body", "", "", ""]})
+    mid = client.get(r.headers["location"]).text
+    assert "<legend>Section 2 (will be removed)</legend>" in mid and 'id="gone2"' in mid and 'aria-describedby="gone2"' in mid
+    assert "<legend>Section 3</legend>" in mid and "<legend>Add a section (optional)</legend>" in mid and 'id="gone4"' not in mid
+
+
+def test_an_h3_in_a_panel_is_on_the_type_scale():
+    """207-23 (DS-TYPE-1): an h3 inside a sheet (Reset on the instructions page, Recent reviews, a stored review's sections) took the
+    browser's 1.17em, which is not on the scale."""
+    import re
+    from pathlib import Path
+    css = (Path(__file__).resolve().parent.parent / "app" / "web" / "static" / "app.css").read_text()
+    rule = re.search(r"^\.panel h3 \{([^}]*)\}", css, re.M)
+    assert rule and "font-size: var(--text-body)" in rule.group(1) and "font-weight: var(--weight-strong)" in rule.group(1)
+    legend = re.search(r"^fieldset\.panel > legend \{([^}]*)\}", css, re.M)
+    assert legend and "font-size: var(--text-heading)" in legend.group(1)
 
 
 def test_one_empty_state_on_the_list_and_history(client, reset_db, cfg):

@@ -2,10 +2,11 @@
 {% block title %}Confirm review · {{ household.title }}{% endblock %}
 {% block content %}
 <p class="eyebrow">Month-close review</p>
-<h1 class="page-title">Write the {{ month|month }} review{{ " again" if existing }}?</h1>
+{% if error %}<h1 class="page-title">The {{ month|month }} review cannot be written yet</h1>
+{% else %}<h1 class="page-title">Write the {{ month|month }} review{{ " again" if existing }}?</h1>{% endif %}
 <div class="panel w-confirm mt-4">
-  {% if error %}<p>{{ error }}. Upload that month and rebuild first.</p>
-  <p><a class="btn" href="/upload">Close a month</a> <a class="btn ml-2" href="{{ back }}">Cancel</a></p>
+  {% if error %}<p>{{ error }}</p>
+  <p><a class="btn primary" href="/upload">Close a month</a> <a class="btn ml-2" href="{{ back }}">Cancel</a></p>
   {% else %}
   <p>This sends the {{ month|month }} figures to <strong>{{ prov.display }}</strong>: {% if tokens < 1500 %}under a page{% else %}about {{ ((tokens / 700) | round | int) }} pages{% endif %} of text.</p>
   <ul class="muted">
