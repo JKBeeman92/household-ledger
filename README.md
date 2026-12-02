@@ -972,6 +972,20 @@ household and has a Test connection button. The stored review records `provider:
 it (one real review used about 7,900), and a reply that stops at the limit is reported as such. An OpenAI-compatible server that
 checks the limit against the model's context length (vLLM does) may need a lower value. Replies wrapped in markdown fences or prose are tolerated.
 
+## Suggest a feature
+
+**Suggest a feature** (linked from the footer of every page, and from Settings) drafts a feature request and opens GitHub's issue
+form for this repository, prefilled with it, in a new tab. You read it over there and submit it under your own GitHub account;
+nothing is sent until you press Submit on github.com, and the app makes no call of its own. The link is built in the browser, so
+what you type never reaches the app's server or its access log. The one thing attached without being typed is the app's version.
+The issue is public: leave out amounts, names and anything from your books. A link holds about 2,000 characters; when the text
+is longer, the end of the longest fields is cut, and the page says which and by how much, so you can paste the rest on GitHub.
+Without JavaScript the button opens the empty form with only the version filled in. Viewers can use it as well as editors.
+
+`FEEDBACK_REPO` (`owner/name`, default `JKBeeman92/household-ledger`) is the repository the link points to; set it empty to hide
+the page and its links (the page then answers 404), for example on a fork that takes no requests. Requests arrive labelled
+`enhancement` and `needs: triage`; [CONTRIBUTING.md](CONTRIBUTING.md#triage) says what happens next.
+
 ## Local development
 
 ```sh
@@ -992,7 +1006,9 @@ makes outbound calls only to the identity provider (sign-in and the group re-che
 provider you configured when you press Generate review, to the price-index source when you press Fetch latest on the CPI page, and
 to the webhook URL an editor set on the Webhooks page ([docs/WEBHOOKS.md](docs/WEBHOOKS.md)). Only derived figures are sent, never
 transactions. The pages themselves load nothing from outside: the shipped brand kit serves its own fonts, and the charting
-library is vendored. (A brand kit you mount may import fonts from a font service; that is the kit's choice.)
+library is vendored. (A brand kit you mount may import fonts from a font service; that is the kit's choice.) [Suggest a
+feature](#suggest-a-feature) only opens a link to github.com in a new tab, with no referrer; what it carries is what you typed and
+the version, and nothing goes until you submit it there.
 
 ## License
 
