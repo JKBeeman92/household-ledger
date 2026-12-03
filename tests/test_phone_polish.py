@@ -34,6 +34,8 @@ def test_charts_with_no_rows_draw_their_empty_state():
     # eng-frontend-5: the two draws that threw, and the stacked chart that drew a $1 axis
     assert "if (!rows.length) { HL.empty(el, 'Income and outgo show here once a month is loaded." in DASH
     assert "if (!xs.length) { empty(el," in DASH
+    for draw in ("dash.draw('net', (el) => {", "const keys = ['income', 'spend', 'debt'], names = ["):   # the yearly bars and net kept by year drew a NaN zero line
+        i = DASH.index(draw); assert "if (!rows.length) { HL.empty(el, 'Each year shows here" in DASH[max(0, i - 200):i + 600], draw
     assert re.search(r"const lmName = \(\) => \{[^\n]*\^\\d\{4\}-\\d\{2\}/\.test", DASH)
 
 
