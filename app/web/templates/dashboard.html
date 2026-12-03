@@ -2226,9 +2226,9 @@ dash.draw('goal-params', (tb) => {
 
 })();</script>
 
-<script src="/static/a11y.js"></script>
+<script src="{{ static_url('a11y.js') }}"></script>
 {% endblock %}
-{% block head %}<meta name="ledger-currency" content="{{ fmt.currency }}"><meta name="ledger-locale" content="{{ fmt.locale }}"><script type="application/json" id="ledger-appearance" nonce="{{ csp_nonce(request) }}">{{ appearance|tojson }}</script><script src="/static/dash-shim.js"></script><script nonce="{{ csp_nonce(request) }}">
+{% block head %}<meta name="ledger-currency" content="{{ fmt.currency }}"><meta name="ledger-locale" content="{{ fmt.locale }}"><script type="application/json" id="ledger-appearance" nonce="{{ csp_nonce(request) }}">{{ appearance|tojson }}</script><script src="{{ static_url('dash-shim.js') }}"></script><script nonce="{{ csp_nonce(request) }}">
 // Segmented switches inside a card ([data-switch]): each button shows its own panel (data-show) and hides its siblings'.
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-switch] button[data-show]'); if (!b) return;

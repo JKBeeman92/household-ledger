@@ -13,12 +13,20 @@ from fastapi.templating import Jinja2Templates
 from . import brand_kit, db, feedback, formatting, review_providers
 from .csrf import csrf_field
 from .security import csp_nonce
+from .settings_export import app_version
 
 ROOT = Path(__file__).resolve().parent
 templates = Jinja2Templates(directory=ROOT / "web" / "templates")
 templates.env.globals["csrf_field"] = csrf_field   # every POST form calls this; renders the hidden token input (app/csrf.py)
 templates.env.globals["glyph"] = brand_kit.glyph         # {{ glyph("check-in") }}: a decorative glyph beside its label (docs/DESIGN.md)
 templates.env.globals["feedback_repo"] = lambda: feedback.repo()   # empty hides Suggest a feature's links (#256)
+def static_url(path: str) -> str:
+    """/static/<path>?v=<app version>: a new release is a new URL, so an upgrade never pairs new pages with old CSS or JS (see StaticAssets)."""
+    return f"/static/{path}?v={_ASSET_VERSION}"
+
+
+_ASSET_VERSION = app_version()
+templates.env.globals["static_url"] = static_url   # every /static URL in a template goes through this (tests/test_asset_cache.py)
 templates.env.globals["csp_nonce"] = csp_nonce     # every inline <script> carries nonce="{{ csp_nonce(request) }}" (app/security.py)
 
 
