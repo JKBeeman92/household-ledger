@@ -37,6 +37,7 @@ def _register_formatters(env) -> None:
     env.filters["money"] = pass_context(money)
     env.filters["number"] = loc(formatting.number)
     env.filters["plain"] = formatting.plain
+    env.filters["setup_line"] = review_providers.setup_line
     env.filters["share"] = loc(formatting.share)
     env.filters["date"] = loc(formatting.date)
     env.filters["datetime"] = loc(formatting.datetime)

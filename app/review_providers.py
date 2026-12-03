@@ -18,6 +18,16 @@ PROVIDERS = {"anthropic": "Anthropic", "openai": "OpenAI-compatible", "ollama": 
 SETTING = "review"
 
 
+def setup_line(problem: str | None) -> str | None:
+    """The display layer for `problem()` (which logs and tests read as is): what an editor sees in place of a variable name, and how to
+    turn the optional feature on (DS-WORD-4). The admin's Review provider page still names the variable beside it."""
+    if not problem:
+        return None
+    what = ("no API key is added yet" if "API_KEY" in problem else "no server address is entered yet" if "BASE_URL" in problem
+            else "no model is chosen yet" if "MODEL" in problem or "no model" in problem else "the provider is not recognised")
+    return f"Reviews are optional and not set up yet: {what}. Turn them on under Review provider."
+
+
 @dataclass(frozen=True)
 class Provider:
     name: str

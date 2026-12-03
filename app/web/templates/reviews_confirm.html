@@ -9,7 +9,7 @@
 <div class="panel w-confirm mt-4">
   {% if error %}<p>{{ error }}</p>
   <p><a class="btn primary" href="/upload">Close a month</a> <a class="btn ml-2" href="{{ back }}">Cancel</a></p>
-  {% elif problem %}<p><span class="status-chip bad">Not ready</span>No review provider is ready: {{ problem }}. {{ remedy }}</p>
+  {% elif problem %}<p><span class="status-chip">Not set up</span>{{ problem|setup_line }}</p>
   {% if existing %}<p>The {{ month|month }} review written by {{ existing.model|model }} on {{ existing.generated_at|date }} stays as it is.</p>{% endif %}
   <p><a class="btn primary" href="/reviews/provider">Set up a review provider</a> <a class="btn ml-2" href="{{ back }}">Cancel</a></p>
   {% else %}

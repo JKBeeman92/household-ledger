@@ -189,3 +189,16 @@ def test_after_an_upload_close_a_month_offers_the_check_in(client, loaded):
     assert page.count('class="btn primary"') == 1   # Upload and rebuild stays the view's one primary (DS-BTN-1)
     finish_latest(client); client.post("/checkin/2025-04/complete")
     assert "See the April 2025 check-in" in client.get("/upload").text
+
+
+def test_empty_install_checkin_leads_with_the_first_step_and_books_is_not_done(client, reset_db):
+    """ux-marketing-5: with nothing loaded, Clean books must not read done ("reconciles, every item mapped"); the page says what to do first."""
+    assert status("2026-11")["books"] == "todo"
+    page = client.get("/checkin/2026-11").text
+    assert 'id="checkin-first"' in page and "First, load a month." in page and "every item mapped" not in page
+    assert "Nothing is loaded for this month yet" in page
+
+
+def test_loaded_checkin_has_no_first_panel_and_names_itself_a_check_in(client, loaded):
+    page = client.get("/checkin/2025-04").text
+    assert 'id="checkin-first"' not in page and "Check-in · " in page and "Quarterly check-in" not in page

@@ -9,13 +9,19 @@ def _problems(conn, month):
     return rec, un
 
 
+def _ok(rec) -> int:
+    return sum(v for k, v in (rec.get("counts") or {}).items() if k.startswith("OK"))   # as Close a month counts them
+
+
 def _status(conn, month, state):
     rec, un = _problems(conn, month)
     bits = ([f"{len(rec['problems'])} envelope-month{'s' * (len(rec['problems']) != 1)} do not reconcile"] if not rec["clean"] else []) + \
            ([f"{len(un)} unmapped item{'s' * (len(un) != 1)}"] if un else [])
     if not bits:
-        n = sum(v for k, v in (rec.get("counts") or {}).items() if k.startswith("OK"))   # as Close a month counts them
-        return "done", f"all {n} envelope-months reconcile, and every item is mapped" if n else "reconciles, every item mapped"
+        n = _ok(rec)
+        if not n:   # nothing loaded: there is nothing to reconcile, so this step cannot be done yet
+            return "todo", "nothing to check yet: no month is loaded"
+        return "done", f"all {n} envelope-months reconcile, and every item is mapped"
     if "books" in (state.get("ack") or {}):
         return "done", "; ".join(bits) + " (acknowledged)"
     return "attention", "; ".join(bits)
@@ -23,7 +29,7 @@ def _status(conn, month, state):
 
 def _context(conn, month, state):
     rec, un = _problems(conn, month)
-    return {"rec": rec, "unmapped": un, "acked": "books" in (state.get("ack") or {})}
+    return {"rec": rec, "unmapped": un, "acked": "books" in (state.get("ack") or {}), "loaded": bool(_ok(rec))}
 
 
 register(Step("books", 20, "Clean books", _status, context=_context, in_short=True, actions=("ack",)))

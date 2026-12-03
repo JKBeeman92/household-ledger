@@ -20,7 +20,7 @@
   </form>
   <div class="panel">
     <h2>Status</h2>
-    {% if problem %}<p class="measure" id="prov-status"><span class="status-chip bad">Not ready</span>{{ problem }}. {{ remedy }} Until then, Write review and Test connection stay unavailable.</p>
+    {% if problem %}<p class="measure" id="prov-status"><span class="status-chip">Not set up</span>Reviews are optional. {{ problem }}. {{ remedy }} Until then, Write review and Test connection stay unavailable.</p>
     {% else %}<p><span class="status-chip ok">Ready</span><strong>{{ prov.display }}</strong>{% if prov.base_url %} at {{ prov.base_url }}{% endif %}. Test the connection below, then write a review.</p>
     <p><a class="btn" href="/upload#review">Write review</a></p>{% endif %}
     <form method="post" action="/reviews/test">{{ csrf_field(request) }}

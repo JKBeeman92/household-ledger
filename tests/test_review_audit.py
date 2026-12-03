@@ -44,7 +44,7 @@ def test_confirmation_unconfigured_and_bad_month(client, month, cfg):
     # release ux-critique (DS-FORM-4): a page that cannot be answered states so, with the cause and the remedy, and the remedy is the
     # one primary button; no dead Write review, no cost bullets, no "This sends..."
     assert f'<h1 class="page-title">The {month_text(month)} review cannot be written yet</h1>' in page and "review?</h1>" not in page
-    assert '<span class="status-chip bad">Not ready</span>No review provider is ready: ANTHROPIC_API_KEY is not set. Add the key to the server' in page
+    assert '<span class="status-chip">Not set up</span>Reviews are optional and not set up yet: no API key is added yet. Turn them on under Review provider.' in page and "ANTHROPIC_API_KEY" not in page
     assert page.count('class="btn primary"') == 1 and '<a class="btn primary" href="/reviews/provider">Set up a review provider</a>' in page
     assert " disabled>" not in page and 'id="gen-btn"' not in page and "This sends" not in page and "input tokens" not in page and "Not configured" not in page
     assert client.get("/reviews/confirm?month=nope").status_code == 303
@@ -266,7 +266,7 @@ def test_one_empty_state_on_the_list_and_history(client, reset_db, cfg):
         page = client.get(path).text
         assert "No reviews yet. A review is a few short paragraphs" in page and "Last month tab" in page, path
         assert "once its files are loaded" not in page and 'href="/upload#review"' not in page, path
-        assert '<span class="status-chip bad">Not ready</span>ANTHROPIC_API_KEY is not set' in page, path
+        assert '<span class="status-chip">Not set up</span>Reviews are optional and not set up yet: no API key is added yet.' in page and "ANTHROPIC_API_KEY" not in page, path
         assert 'class="btn primary" href="/reviews/provider">Set up a review provider<' in page, path
     cfg(anthropic_api_key="k")
     for path in ("/reviews", "/reviews/history"):
@@ -292,7 +292,7 @@ def test_list_leads_with_reviews_and_names_the_provider_for_people(client, reset
     page = client.get("/reviews").text
     assert "anthropic:model-x" not in page and "(not configured" not in page
     assert page.index('class="review-list"') < page.index("Reviews are written by Anthropic (model-x).") < page.index('href="/reviews/provider"')
-    assert "· Anthropic (model-x) ·" in page and '<span class="status-chip bad">Not ready</span>ANTHROPIC_API_KEY is not set.' in page
+    assert "· Anthropic (model-x) ·" in page and '<span class="status-chip">Not set up</span>Reviews are optional and not set up yet: no API key is added yet.' in page
     for path in ("/reviews/history", "/reviews/provider", "/reviews/confirm?month=2025-01"):
         assert "anthropic:model-x" not in client.get(path).text and "Anthropic (model-x)" in client.get(path).text, path
     assert rp.display_of("ollama:llama-x") == "Ollama (local) (llama-x)" and rp.display_of("m") == "m" and rp.display_of("") == ""
@@ -307,7 +307,7 @@ def test_provider_status_and_hand_edit_are_stamps(client, reset_db, cfg):
     """207-71: the provider's status and a hand edit are stamps (DS-STATUS-1), each followed by plain text, on every review page."""
     cfg(anthropic_api_key="")
     page = client.get("/reviews/provider").text
-    assert '<span class="status-chip bad">Not ready</span>ANTHROPIC_API_KEY is not set.' in page and "Not configured:" not in page
+    assert '<span class="status-chip">Not set up</span>Reviews are optional. ANTHROPIC_API_KEY is not set.' in page and "Not configured:" not in page
     cfg(anthropic_api_key="k")
     page = client.get("/reviews/provider").text
     assert '<span class="status-chip ok">Ready</span><strong>Anthropic (' in page and "Ready:" not in page
@@ -345,7 +345,7 @@ def test_list_and_history_name_the_month_in_each_disclosure(client, reset_db, cf
 def test_not_ready_says_the_remedy_for_its_cause(client, reset_db, cfg, env, says):
     """ux-critique (DS-WORD-4): only a missing key sends the household to .env; a model or base URL is fixed in the form beside it."""
     cfg(**env)
-    assert '<span class="status-chip bad">Not ready</span>' + says in client.get("/reviews/provider").text
+    assert '<span class="status-chip">Not set up</span>Reviews are optional. ' + says in client.get("/reviews/provider").text
 
 
 def test_a_refused_provider_save_keeps_what_was_typed_under_its_field(client, reset_db, cfg):
@@ -390,3 +390,13 @@ def test_writing_timer_is_outside_the_live_region_and_a_failure_says_what_to_do(
     assert ">Write it again<" not in client.get("/reviews").text and "Press Write review again to try again" in client.get("/reviews").text
     import inspect
     assert "generate again" not in inspect.getsource(rp) and "write it again" not in inspect.getsource(review)
+
+
+def test_unset_provider_is_neutral_and_names_no_variable_to_an_editor(client, reset_db, cfg):
+    """ux-marketing-7/8: an optional feature that is off is "Not set up" (no red chip), with one line on turning it on, and the list pages
+    do not show an environment variable; the admin's provider page still names it."""
+    cfg(anthropic_api_key="")
+    for path in ("/reviews", "/reviews/history"):
+        page = client.get(path).text
+        assert "Not ready" not in page and "ANTHROPIC_API_KEY" not in page and "Turn them on under Review provider." in page, path
+    assert "ANTHROPIC_API_KEY is not set" in client.get("/reviews/provider").text

@@ -2,9 +2,13 @@
 {% block title %}Check-in {{ ov.month|month }} · {{ household.title }}{% endblock %}
 {% block content %}
 {% set chip = {'todo': '', 'done': 'ok', 'skipped': 'info', 'attention': 'bad'} %}
-<p class="eyebrow">{{ {'month': 'Monthly', 'quarter': 'Quarterly', 'year': 'Year-end'}[ov.mode] }} check-in · {{ words.checkin_eyebrow }}{% if ov.short %} · catching up{% endif %}</p>
+<p class="eyebrow">Check-in · {{ {'month': 'monthly', 'quarter': 'quarterly', 'year': 'year-end'}[ov.mode] }} · {{ words.checkin_eyebrow }}{% if ov.short %} · catching up{% endif %}</p>
 <h1 class="page-title">{{ month_name(ov.month) }}</h1>
-<p class="muted measure">{% if ov.short %}An earlier month, so a short form: its files, clean books and balances. The full sit-down, with the review, is for {{ month_name(latest) }}.{% else %}Where the household stands, what to adjust, and when you are done. Each step opens here; work through them in order, or come back to any later: the page remembers. <a href="https://github.com/JKBeeman92/household-ledger/blob/main/docs/CHECK-IN.md">How to sit down with it</a>.{% endif %}</p>
+<p class="muted measure">{% if ov.short %}An earlier month, so a short form: its files, clean books and balances. The full sit-down, with the review, is for {{ month_name(latest) }}.{% else %}The monthly sit-down, once Close a month has loaded the month's files: where the household stands, what to adjust, and when you are done. Each step opens here; work through them in order, or come back to any later: the page remembers. <a href="https://github.com/JKBeeman92/household-ledger/blob/main/docs/CHECK-IN.md">How to sit down with it</a>.{% endif %}</p>
+{% if not latest %}<div class="panel edge" id="checkin-first" style="--edge: var(--info)">
+  <p class="m-0"><strong>First, load a month.</strong> Nothing is loaded yet, so there is nothing to check in on. Export a month from your budget tool and upload it on Close a month; the steps below fill in after that.</p>
+  <p class="mb-0"><a class="btn primary" href="/upload">Close a month</a></p>
+</div>{% endif %}
 {% if ov.missing %}<div class="panel edge warn" id="catch-up">
   <p class="m-0">{% if ov.missing|length <= 3 %}{% for m in ov.missing %}{{ month_name(m).split(' ')[0] }}{{ ', ' if not loop.last and loop.revindex > 2 else (' and ' if loop.revindex == 2 else '') }}{% endfor %} {{ 'has' if ov.missing|length == 1 else 'have' }} no check-in.{% else %}{{ ov.missing|length }} earlier months, {{ month_name(ov.missing[0]) }} to {{ month_name(ov.missing[-1]) }}, have no check-in.{% endif %}
     <a class="btn" href="/checkin/{{ ov.missing[0] }}">Catch up on earlier months</a> <span class="muted">a short form for each, oldest first; this month's full check-in after them.</span></p>

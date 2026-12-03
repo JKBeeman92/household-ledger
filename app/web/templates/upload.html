@@ -48,6 +48,8 @@ addEventListener('DOMContentLoaded', () => {
 {# the eyebrow names the latest budget month loaded, not the heading again (DS-WORD-2); the header's tab already says Close a month #}
 <p class="eyebrow">{% if months %}Latest budget month: {{ months[0]|month }}{% else %}No months loaded yet{% endif %}</p>
 <h1 class="page-title loose">Close a month</h1>
+{% if not months %}<p class="measure"><strong>First thing to do:</strong> choose a month's two exports (transactions and budget) in the box below and upload them. The other sheets on this page fill in once a month is loaded.</p>
+{% else %}<p class="muted measure">Load a month's exports and check the books. Next comes that month's <a href="/checkin">check-in</a>, then, if you use it, its <a href="/reviews">review</a>.</p>{% endif %}
 <div class="panel mt-4" id="build-panel" data-state="{{ build.state }}">
   <h2>Build status</h2>
   <p id="build-line" role="status" aria-live="polite" class="mt-0 mb-2 edge edge-note" style="--edge: var({{ '--info' if build.state in ('running', 'never') else '--success' if build.state == 'ok' else '--danger' }})">
