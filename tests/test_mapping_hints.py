@@ -212,4 +212,4 @@ def test_draft_refusal_shows_its_error_even_when_nothing_is_unmapped(client, res
     """A refused draft with no unmapped item left used to show no error at all."""
     r = client.post("/settings/mapping/draft", data={"body": "Item,CanonicalItem,Category,Flow,Note\nX,X,Cat,nonsense,\n"})
     page = client.get(r.headers["location"]).text
-    assert 'id="draft-err" role="alert"' in page and "Nothing saved:" in page
+    assert 'id="draft-err" role="alert" tabindex="-1"' in page and "Nothing saved:" in page   # focusable, so the script brings it into view

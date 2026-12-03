@@ -197,6 +197,7 @@ def test_empty_install_checkin_leads_with_the_first_step_and_books_is_not_done(c
     page = client.get("/checkin/2026-11").text
     assert 'id="checkin-first"' in page and "First, load a month." in page and "every item mapped" not in page
     assert "Nothing is loaded for this month yet" in page
+    assert page.count('class="btn primary"') == 1 and 'id="checkin-finish"' in page   # Finish stays the one primary (DS-BTN-1)
 
 
 def test_loaded_checkin_has_no_first_panel_and_names_itself_a_check_in(client, loaded):

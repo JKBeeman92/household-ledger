@@ -5,7 +5,8 @@
 <h1 class="page-title">Draft Item mapping rows</h1>
 <p><a class="back" href="/settings#mapping">Back to Item mapping</a></p>
 {% if not rows %}
-{% if draft_error %}<p class="err" id="draft-err" role="alert">Nothing saved: {{ draft_error }}.</p>{% endif %}
+{% if draft_error %}<p class="err" id="draft-err" role="alert" tabindex="-1">Nothing saved: {{ draft_error }}.</p>
+<script nonce="{{ csp_nonce(request) }}">document.getElementById('draft-err').focus();   // the reason nothing was saved, brought into view (DS-WORD-4)</script>{% endif %}
 <section class="panel" id="draft-empty"><p class="muted">Every item in your exports already has an Item mapping row: there is nothing to draft.</p></section>
 {% else %}
 <section class="panel" id="draft-review">
