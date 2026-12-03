@@ -28,7 +28,8 @@ def w(name, data):
 # months after it are loaded and until twelve have passed; one rule for the suggested plan, the look ahead's pace and the emergency fund
 import averaging as _avg   # noqa: E402
 _events = json.load(open("dash_data/events.json")) if os.path.exists("dash_data/events.json") else []
-w("plan_suggestions", _dec.plan_suggestions(rows, _rl("plan_keep_categories", ["Housing", "Debt", "Insurance"]), lambda ms: _avg.window(ms, None, _events)))   # role default
+w("plan_suggestions", _dec.plan_suggestions(rows, _rl("plan_keep_categories", ["Housing", "Debt", "Insurance"]), lambda ms: _avg.window(ms, None, _events),   # role default
+                                           _rl("goal_savings_groups", [])))   # a savings envelope keeps its plan (#300)
 _D = json.load(open("decisions.json")) if os.path.exists("decisions.json") else {"decisions": [], "checks": []}
 _checks = {(c["decision_id"], c["month"]): c for c in _D["checks"]}
 _built = {r["m"] for r in rows} | {bm for bm, _ in filenames.exports("summaries", "budget_items")}

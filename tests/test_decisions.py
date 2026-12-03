@@ -72,6 +72,17 @@ def test_plan_suggestions_match_the_last_month_tab_formula():
     assert s["Housing"]["suggest"] == 1500   # a keep category keeps its plan
 
 
+def test_a_savings_envelope_keeps_its_plan():
+    """#300 (auditor-1): what a savings envelope did not move out stays set aside, as the tax, yearly-bill and purchase figures count
+    it, so its average of what left is no plan for it: the suggestion never advises cutting it."""
+    budget = [{"m": f"2026-{i:02d}", "group": "Savings", "category": "Savings", "flow": "expense", "planned": 930, "actual": 300} for i in range(1, 7)] + \
+             [{"m": f"2026-{i:02d}", "group": "Food", "category": "Food", "flow": "expense", "planned": 700, "actual": 640} for i in range(1, 7)]
+    plain = {r["category"]: r["suggest"] for r in rules.plan_suggestions(budget, [])}
+    assert plain == {"Savings": 300, "Food": 640}   # without the rule: the average of what left, the cut the review found
+    s = {r["category"]: r for r in rules.plan_suggestions(budget, [], None, ["Savings"])}
+    assert s["Savings"]["suggest"] == 930 and s["Savings"]["avg12"] == 300 and s["Food"]["suggest"] == 640
+
+
 # ---- through the app ----
 
 @pytest.fixture

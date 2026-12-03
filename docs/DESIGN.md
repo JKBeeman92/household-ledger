@@ -59,7 +59,8 @@ reaching a waypoint, and a chart border.
   in its heading and in the words under it; an average's window (#236) is counted one way: the budget months averaged, the latest one included, so the pace, the
   emergency fund and the suggested plan say one count. Because the latest month is in its own average, a gap to that average reads
   smaller by 1/N than one to the other months alone; the Average card's How to read says so. The Last month headline's net is not
-  this window: it is set against the twelve months before. A window cut at a life event is written *the N budget months since {label}
+  this window: it is set against the twelve months before, the month left out, and says so (*the average of the 12 budget months
+  before*); on the Last month tab an average, in a figure or a key, is never called *usual*: it says *average* (a decision's *usual payment* is a median, not an average). A window cut at a life event is written *the N budget months since {label}
   ({Nov 2026}), the household's new normal*, the bracket being the first month averaged (the event's own month, or the first loaded
   after it when that month is missing), the plain one *the last N budget months*, and one still to move *From {Aug 2026} averages
   move to the new normal: {label} ({Feb 2026})*, after the window it still uses, on the dashboard and in the check-in alike; a
@@ -271,6 +272,12 @@ out falls back. Ids: `dashboard check-in close-month reviews settings day night 
   *No goal set*, and the amount beside it (*$630 short*, *over the cap*) is plain text, not a second pill. A list does not stamp
   every row that is still waiting: what is left is counted once, above the list, with one stamp (*To confirm* 2 of 6 balances),
   and a row is stamped only once it is done or needs a look of its own.
+- **DS-STATUS-2** A savings envelope (a category of the `goal_savings_groups` rule) is judged one way on every page: what it
+  did not move out is still set aside, as the tax, yearly-bill and purchase figures count it. So it is never stamped against its plan
+  and never called *short*: its chip says what it moved out and what is still set aside (*Savings $300 moved out · $630 still set
+  aside*), its bars are in the neutral colour, it is left out of *Before setting next month*, its suggested plan is its plan, and a
+  headline that beats its plan says how much of the gain is still set aside. What it did move out stays its *spent* (an Emergency
+  Fund paid into a savings account).
 - **DS-FLASH-1** After a save, a flash at the top of the page says what was saved, in the past tense, and the page returns to
   where the person was.
 - **DS-FLASH-2** A flash a route sets with `flash()` opens with a stamp that gives its verdict in a word (DS-COLOR-4): *Done* for
