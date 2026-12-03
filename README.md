@@ -696,7 +696,8 @@ budget months from the `year_start_month` rule (default 1); its label is the yea
 runs in year mode with two more steps, and that month's review gets one more section, "The year".
 
 - **Year in review** (the check-in step, and **The year** on the Quarter tab): the budget year so far against the year before. Every
-  figure is the sum of its months; when either year is partial the change is a month at a time, and a year before that is not loaded
+  figure is the sum of its months; a partial year is set against the same months of the year before when they are all loaded (year to
+  date against the year before to date, `same_months` in the dataset), else the change is a month at a time; a year before that is not loaded
   is left out, never shown as zero. With it: net worth and debt balances over the year, the debts paid off (by type), the decisions
   kept and those with the largest aims, the year's life events, the categories that moved most (nominal and real), and where next year
   leads (the look ahead's twelve months). The `year_review` dataset reaches the review and MCP.

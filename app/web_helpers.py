@@ -125,10 +125,12 @@ def _span(conn) -> dict:
         rules = db.get_setting(conn, "rules", {}) or {}
         base = rules.get("cpi_base_month") or conn.execute("SELECT max(month) m FROM cpi").fetchone()["m"] or r["b"] or "2026-09"
     bd = _dt.date(int(base[:4]), int(base[5:7]), 1)
+    src = conn.execute("SELECT source FROM cpi WHERE month=%s", (base,)).fetchone()
+    est = bool(src and re.search(r"carried|interpolat|estimat", src["source"] or "", re.I))   # the base month's index is not published yet (#300)
     loc = _format_settings(db.get_setting(conn, "household", {}) or {})["locale"]
     fy, ly = (int(r["a"][:4]) if r["a"] else bd.year), (int(r["b"][:4]) if r["b"] else bd.year)
     return {"first_year": fy, "last_year": ly, "years": ly - fy + 1, "cpi_base_short": formatting.month_short(base, loc), "cpi_base_long": formatting.month(base, loc),
-            "cpi_base_iso": base, "has_data": bool(r["a"]), "first_month": r["a"], "last_month": r["b"]}
+            "cpi_base_iso": base, "cpi_base_estimated": est, "has_data": bool(r["a"]), "first_month": r["a"], "last_month": r["b"]}
 
 
 def _months(conn):

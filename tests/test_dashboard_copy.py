@@ -121,3 +121,27 @@ def test_sample_household_loads_only_into_an_empty_install(client, reset_db):
         assert db.get_setting(conn, "household", {})["name"] == "Sample Household"
     page = client.get(client.post("/setup/sample").headers["location"]).text
     assert "only for an empty install" in page
+
+
+def test_method_tab_states_no_fixed_fact_about_the_data_and_says_how_transfers_are_found():
+    """#300 (auditor-11, auditor-12): the method describes what the code does, and no hard-coded share of the household's rows."""
+    src = (ROOT / "app" / "web" / "templates" / "dashboard.html").read_text()
+    assert "one row in thirteen" not in src and "by item name and by amount pairing" not in src
+    assert "the item's Flow setting, and a flagged row is then paired with an equal and opposite row in the same month" in src
+
+
+def test_real_dollars_label_their_figures_and_an_estimated_base():
+    """#300 (auditor-10, auditor-16): the Last month net worth card says which figures are real and which nominal; an estimated base
+    index month is labelled so; an interpolated month is not called 'until published'."""
+    src = (ROOT / "app" / "web" / "templates" / "dashboard.html").read_text()
+    assert "the changes below and the rest of this tab are nominal dollars" in src and "' (nominal)'" in src
+    assert "span.cpi_base_estimated" in src and "Interpolated (between published months)" in src
+
+
+def test_comparisons_flag_what_is_not_the_event(client, reset_db):
+    """#300 (auditor-6, layperson-5): before/after names extra-paycheck months and yearly bills; the year chart gives the same months."""
+    src = (ROOT / "app" / "web" / "templates" / "dashboard.html").read_text()
+    assert "months with an extra paycheck" in src and "a yearly bill falls on one side" in src
+    assert "Against the same ${sm.months} months of ${sm.year}" in src
+    upload_files(client, GOLDEN / "exports")
+    assert client.get("/").status_code == 200

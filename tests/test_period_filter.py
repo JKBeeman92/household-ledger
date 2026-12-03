@@ -54,3 +54,17 @@ def test_people_charts_avoid_the_good_and_bad_hues_and_shared_spend_is_a_caption
     # the people stacks and their legends start at slot 3; a person given a colour keeps it instead (#132, dash.colorFor's skip)
     assert SRC.count("skip: 2, dimension: 'person' }") == 2
     assert "HL.legend(el, payerOrder, { skip: 2, dimension: 'person', chart: 'payer' })" in SRC and "HL.legend(el, earnerOrder, { skip: 2, dimension: 'person', chart: 'earner' })" in SRC
+
+
+def test_the_period_note_sits_under_the_picker_and_says_the_tiles_keep_twelve_months():
+    """#300 (layperson-1, DS-TILE-1): the tiles are not filtered by design; the note saying so is read where the picker is."""
+    picker = SRC.index('<select id="range-pick">')
+    assert SRC.index('id="range-status"') > picker and SRC.index('id="range-status"') < SRC.index('class="tabs"')
+    assert "The tiles always show the last 12 months" in SRC
+
+
+def test_year_views_say_they_show_whole_years_and_this_year_follows_the_budget_year():
+    """#300 (auditor-8): a year-grain view under a period says it shows the whole years overlapping it; This year and Last year start
+    at the household's year_start_month, as the Quarter tab's year does."""
+    assert SRC.count('data-draw="yr-scope"') >= 6 and "the years that overlap the period" in SRC
+    assert "key === 'ytd') from = yStart(last)" in SRC and "yearOf(last) + '-01'" not in SRC
