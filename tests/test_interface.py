@@ -304,3 +304,12 @@ def test_ci_reruns_the_check_when_the_title_is_edited():
     steps = wf["jobs"]["test"]["steps"]
     assert any(s.get("run") == "python -m pytest -q" and "PR_TITLE" in s.get("env", {}) for s in steps)
     assert "edited" in wf["jobs"]["image-check"]["if"]
+
+
+def test_every_token_scope_is_named_with_what_it_reads():
+    """#300 (eng-backend-1): the scopes are part of the interface; INTERFACE.md names each and says a read token reads account names."""
+    from app import auth
+    doc = (ROOT / "docs" / "INTERFACE.md").read_text()
+    line = re.search(r"\*\*API token scopes\*\*: (.*)", doc).group(1)
+    assert re.findall(r"`([a-z+]+)`", line.split(" (")[0]) == list(auth.SCOPES)
+    assert "account names included" in doc and "only the datasets `get_dataset` serves" in doc

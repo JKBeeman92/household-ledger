@@ -64,6 +64,38 @@ def test_token_reads_api_and_metrics_and_records_last_use(client, reset_db, auth
     assert sql("SELECT last_used_at > now() - interval '10 seconds' AS fresh FROM api_tokens")[0]["fresh"]
 
 
+@pytest.mark.parametrize("scope", ["mcp", "mcp+review"])
+def test_an_mcp_token_reads_only_the_datasets_routes_and_is_refused_the_rest(client, reset_db, auth_on, scope):
+    """#300 (eng-backend-1): the agent scope reads /api/datasets and /api/dataset/{name} (the MCP allow-list, test_mcp) and nothing
+    else a token can reach: /metrics, /api/status, /api/build and the schemas say 403 insufficient_scope, the exports send it to sign-in."""
+    tok = make_token(scope)
+    assert client.get("/api/datasets", headers=bearer(tok)).status_code == 200
+    for path in ("/api/status", "/metrics", "/api/build", "/schemas/rules.schema.json"):
+        r = client.get(path, headers=bearer(tok))
+        assert r.status_code == 403 and 'error="insufficient_scope"' in r.headers["www-authenticate"], path
+        assert f"scope ({scope}) reads only /mcp and the datasets MCP serves" in r.json()["detail"], path
+    for path in ("/export/datasets.zip", "/export/ledger.csv"):
+        assert client.get(path, headers=bearer(tok), follow_redirects=False).status_code in (303, 307), path
+    for path in ("/api/dataset/balances", "/api/dataset/payoff", "/api/dataset/verify", "/api/dataset/build_meta"):
+        assert client.get(path, headers=bearer(tok)).status_code == 404, path   # off the allow-list: as if it did not exist
+
+
+def test_every_scope_is_offered_on_the_page_with_what_it_reads(client, reset_db):
+    page = client.get("/settings/tokens").text
+    assert all(f'<option value="{s}">{s}</option>' in page for s in auth.SCOPES)
+    assert "<li><code>mcp</code>: only what MCP serves, derived figures without account names" in page and "Give an agent this one" in page
+    r, tok = create(client, "Bilbo's agent", scope="mcp")
+    assert sql("SELECT scope FROM api_tokens")[0]["scope"] == "mcp" and "Scope: mcp." in r.text
+
+
+def test_the_database_takes_every_scope_and_no_other(client, reset_db):
+    import psycopg
+    for s in auth.SCOPES:
+        make_token(s, name=f"t {s}")
+    with pytest.raises(psycopg.errors.CheckViolation):
+        make_token("admin")
+
+
 def test_unknown_revoked_or_malformed_token_is_401_with_www_authenticate(client, reset_db):
     tok = make_token()
     sql("UPDATE api_tokens SET revoked_at = now()")
@@ -226,7 +258,7 @@ def test_empty_list_says_what_will_appear_and_a_reload_mints_nothing(client, res
     page = client.get("/settings/tokens").text
     assert "No tokens yet. Each token you create is listed here" in page and '<a class="btn" href="#tokname">Name a token</a>' in page
     assert 'id="tokname"' in page
-    assert 'aria-describedby="tokscope-h"' in page and 'id="tokscope-h"><code>read</code> lets a script see the ledger' in page   # the scope is explained where it is chosen
+    assert 'aria-describedby="tokscope-h"' in page and '<li><code>read</code>: every <code>/api</code> dataset, account names included' in page   # the scope is explained where it is chosen
     assert '<p><a class="back" href="/settings">Back to Settings</a></p>' in page   # its own line, not the end of the intro
     r, _ = create(client, "Hobbiton script")
     assert "history.replaceState(null, '', '/settings/tokens')" in r.text   # a reload of the shown-once page is a GET

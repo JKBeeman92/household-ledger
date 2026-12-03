@@ -5,8 +5,9 @@ process as one plain ASGI route. It is stateless and answers with plain JSON (no
 long-lived to proxy.
 
 Auth is an API token (app/auth.py, #34) and nothing else: no cookie session, not even with AUTH_DISABLED, so the app-level CSRF and
-session dependencies have nothing to protect here (they do not run on this route) and nothing to break it. Every tool needs the
-`read` scope; `save_review` also needs `read+review`.
+session dependencies have nothing to protect here (they do not run on this route) and nothing to break it. Every tool answers
+any token (`read`, or `mcp`, the agent scope that reads only what this endpoint serves); `save_review` also needs the review scope
+(`read+review` or `mcp+review`).
 
 Only derived datasets leave through here (DATASETS below is an allow-list). Transactions, merchants and notes are never exposed, and
 there is no `transactions` tool: the `verify` dataset, which carries merchant names, is deliberately not on the list."""
@@ -68,6 +69,17 @@ def _rows(conn, name: str) -> list[dict]:
     return r["rows"] if r else []
 
 
+def public_rows(conn, name: str, rows: list[dict] | None = None) -> list[dict]:
+    """A dataset on the allow-list (DATASETS) as MCP serves it: account names taken out (PUBLIC), a decision's debt named by its type.
+    One implementation for get_dataset and for an `mcp` token at /api/datasets and /api/dataset/{name} (#300)."""
+    assert name in DATASETS, name
+    rows = _rows(conn, name) if rows is None else rows
+    if name == "decisions":   # a debt in a target is named by its type, as the review names it (#167)
+        types = review.debt_types(conn)
+        rows = [{**r, "target": review.public_target(r.get("target"), types)} for r in rows]
+    return [PUBLIC[name](r) for r in rows] if name in PUBLIC else rows
+
+
 def _month(m: str) -> str:
     if not isinstance(m, str) or not MONTH.match(m):
         raise ToolError("a month looks like 2025-03 (YYYY-MM)")
@@ -118,11 +130,7 @@ def build_server() -> MCPServer:
         if name not in DATASETS:
             raise ToolError(f"unknown dataset {name!r}; available: {', '.join(DATASETS)}")
         with db.pool.connection() as conn:
-            rows = _rows(conn, name)
-            if name == "decisions":   # a debt in a target is named by its type, as the review names it (#167)
-                types = review.debt_types(conn)
-                rows = [{**r, "target": review.public_target(r.get("target"), types)} for r in rows]
-        return [PUBLIC[name](r) for r in rows] if name in PUBLIC else rows
+            return public_rows(conn, name)
 
     @mcp.tool()
     def month_summary(m: str) -> dict:
@@ -182,7 +190,7 @@ def build_server() -> MCPServer:
         Needs a token with the review scope. The review is marked as written by an agent through this token and replaces a hand-edited one."""
         tok = _caller(ctx)["token"]
         if "review" not in auth.SCOPES[tok["scope"]]:
-            raise ToolError(f"this token's scope ({tok['scope']}) does not include review; create a read+review token to save reviews")
+            raise ToolError(f"this token's scope ({tok['scope']}) does not include review; create a read+review or mcp+review token to save reviews")
         secs = _sections(sections)
         with db.pool.connection() as conn:
             _built_month(conn, m)

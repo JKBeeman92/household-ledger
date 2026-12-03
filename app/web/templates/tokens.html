@@ -3,7 +3,7 @@
 {% block content %}
 <p class="eyebrow">Configuration</p>
 <h1 class="page-title">API tokens</h1>
-<p class="muted measure">Personal tokens for scripts, monitoring and agents. Send one as <code>Authorization: Bearer &lt;token&gt;</code> to <code>/api/*</code> and <code>/metrics</code>. A token reads the ledger (<code>read</code>) and may also work on month-close reviews (<code>read+review</code>); no token can upload, rebuild or change settings, and none opens a page. Tokens stop working when revoked, or when you are no longer an editor.</p>
+<p class="muted measure">Personal tokens for scripts, monitoring and agents. Send one as <code>Authorization: Bearer &lt;token&gt;</code> to <code>/api/*</code>, <code>/metrics</code> or <code>/mcp</code>. What a token reads depends on its scope, below; no token can upload, rebuild or change settings, and none opens a page. Tokens stop working when revoked, or when you are no longer an editor.</p>
 <p><a class="back" href="/settings">Back to Settings</a></p>
 {% if new %}
 <section class="panel newtoken mt-4" aria-labelledby="newtok-h">
@@ -19,7 +19,11 @@
     <h2>Create a token</h2>
     <p><label for="tokname">Name</label><br><input type="text" id="tokname" name="name" maxlength="60" required placeholder="e.g. Bag End monitoring" autocomplete="off"></p>
     <p><label for="tokscope">Scope</label><br><select id="tokscope" name="scope" aria-describedby="tokscope-h">{% for s in scopes %}<option value="{{ s }}">{{ s }}</option>{% endfor %}</select></p>
-    <p class="muted" id="tokscope-h"><code>read</code> lets a script see the ledger; <code>read+review</code> can also work on month-close reviews.</p>
+    <ul class="muted" id="tokscope-h">
+      <li><code>read</code>: every <code>/api</code> dataset, account names included, plus <code>/metrics</code> and MCP. For your own scripts.</li>
+      <li><code>mcp</code>: only what MCP serves, derived figures without account names, at <code>/mcp</code> and <code>/api/datasets</code>. Give an agent this one.</li>
+      <li><code>+review</code> on either also saves month-close reviews.</li>
+    </ul>
     <p class="mt-3"><button class="btn primary" type="submit">Create token</button></p>
   </form>
   <div class="panel">

@@ -17,7 +17,7 @@ import psycopg
 from psycopg.rows import dict_row
 
 EX_TEMPFAIL = 75
-SCOPE_NAMES = ("read", "read+review")   # app.auth.SCOPES; spelled here so --help needs no app import (tests check they agree)
+SCOPE_NAMES = ("read", "read+review", "mcp", "mcp+review")   # app.auth.SCOPES; spelled here so --help needs no app import (tests check they agree)
 log = logging.getLogger("ledger.admin")
 SETTERS = {"import-mapping": "mapping", "set-rules": "rules", "set-events": "events", "set-goals": "goals", "set-cpi": "cpi", "set-household": "household",
            "set-accounts": "accounts", "set-balances": "balances", "set-appearance": "appearance"}   # set-appearance: chart colours and hidden names (#132)   # set-balances adds or corrects month-ends (account,YYYY-MM,amount); it never deletes
@@ -531,7 +531,7 @@ def build_parser() -> argparse.ArgumentParser:
     x = tsub.add_parser("forget-outcome", help="delete tax year YEAR's outcome"); x.add_argument("year")
     sp = sub.add_parser("new-token", help="create an API token, as Settings → API tokens does; prints the token alone on stdout, once")
     sp.add_argument("name"); sp.add_argument("--owner", required=True, help="the email of an editor this install knows: the token is theirs, listed and revocable on their page")
-    sp.add_argument("--scope", default="read", help=f"{' or '.join(SCOPE_NAMES)} (default read)")
+    sp.add_argument("--scope", default="read", help=f"{', '.join(SCOPE_NAMES)} (default read; mcp is the agent scope)")
     sp = sub.add_parser("list-tokens", help="the live API tokens (never the tokens themselves), everyone's or --owner's; read only")
     sp.add_argument("--owner")
     sp = sub.add_parser("revoke-token", help="revoke a live API token by its name (or --id); requests with it then get 401")
