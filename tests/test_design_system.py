@@ -2,6 +2,7 @@
 supplies and what each falls back to (section 7), glyphs replaced by id (DS-GLYPH-3), and the flourish words (DS-WORD-2).
 What needs an eye is left to the ux-critique workflow (AGENTS.md, "UX review")."""
 from __future__ import annotations
+from app.web_helpers import static_url
 import json, re
 
 import pytest
@@ -378,7 +379,7 @@ def test_the_motion_switch_is_in_the_header_and_on_the_sign_in_page(client, monk
             [("m-lively", "motion"), ("m-calm", "motion-calm"), ("m-still", "motion-still")], path
         assert inner.count('class="lbl"') == 1, path
         assert re.search(r'<span class="lbl"><span class="m-lively">Lively</span><span class="m-calm">Calm</span><span class="m-still">Still</span></span>', inner), path
-        assert '<script src="/static/motion.js"></script>' in page and page.index('id="motion-toggle"') < page.index("/static/motion.js"), path
+        assert f'<script src="{static_url("motion.js")}"></script>' in page and page.index('id="motion-toggle"') < page.index("/static/motion.js"), path
         assert "onclick" not in btn.group(0)
     assert header.index('id="theme-toggle"') < header.index('id="motion-toggle"') < header.index('aria-label="Pages"')   # in the admin row
     css = (WEB / "static" / "app.css").read_text(encoding="utf-8")
