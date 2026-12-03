@@ -104,6 +104,13 @@ In both cases, put back your 0.9.x compose file as a whole: the release's file, 
 Starting the 1.0.0 app on `postgres/` would apply its migrations there, and the rollback needs `postgres/` as 0.9.x left it. Then
 `docker compose up -d` and follow the steps from step 1.
 
+### A finished check-in keeps its figures
+
+Migration `0300_checkin_figures.sql` adds a `figures` column to `checkins`; it changes no existing row. From 1.0.0, finishing a
+check-in keeps the month's income, living spend, debt payments and net kept, and the check-in says **Restated since the check-in**
+when they change later. Check-ins finished before the upgrade have no figures and show no note; reopen and finish one again to start
+watching it. `settings.zip` carries the figures in `checkins.json`; an older `checkins.json` without them still loads.
+
 ### Sign out is a button that posts
 
 `/logout` now ends a session only on a `POST` that carries the page's form token, so another site can no longer sign a household

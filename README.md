@@ -481,7 +481,10 @@ the `transfer_item_names` rule, for tools that name things differently.
 **Check-in** in the top bar is the monthly sit-down as one page (`/checkin/YYYY-MM`): files, clean books, balances, last month's
 decisions, goals to confirm, where we stand, coming up, the review and next month's decisions, each with a status, then **Finish
 the check-in**, which records who and when and sends the `checkin.completed` webhook. Months without a check-in can be caught up with a short form, oldest first. The last month of a quarter or a year runs in
-quarter or year mode (`year_start_month` rule). How to sit down with it, month, quarter and year: [docs/CHECK-IN.md](docs/CHECK-IN.md).
+quarter or year mode (`year_start_month` rule). How to sit down with it, month, quarter and year: [docs/CHECK-IN.md](docs/CHECK-IN.md). Finishing also
+keeps the month's income, living spend, debt payments and net kept; if a later upload or rebuild changes them, the check-in and Close
+a month show **Restated since the check-in** with the figures before and after. Nothing is locked: a correction stays possible and is
+made visible. After an upload, Close a month links to that month's check-in.
 
 ## Accounts and balances
 
