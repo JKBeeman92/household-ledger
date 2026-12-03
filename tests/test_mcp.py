@@ -249,3 +249,29 @@ def test_bearer_post_is_not_stopped_by_csrf_and_works_on_the_real_app(client, ra
 
 def test_token_cannot_use_the_editor_routes_it_never_could(client, reset_db):
     assert client.post("/api/build", headers=bearer(make_token("read+review"))).status_code in (403, 404, 405)
+
+
+@pytest.mark.parametrize("scope", ["mcp", "mcp+review"])
+def test_an_mcp_token_reads_at_api_exactly_what_get_dataset_serves(client, loaded, scope):
+    """#300 (eng-backend-1): the agent scope opens /mcp, and /api/datasets and /api/dataset/{name} serve it the allow-list through the
+    same public transforms (mcp_endpoint.public_rows): no account name, no merchant, nothing off the list. A read token is unchanged."""
+    tok = make_token(scope, name=f"agent {scope}")
+    async def fn(s):
+        return {t.name for t in (await s.list_tools()).tools}
+    assert mcp_session(tok, fn) == READ_TOOLS | {"save_review"}
+    every = client.get("/api/datasets", headers=bearer(make_token(name="script"))).json()
+    assert {"balances", "payoff", "verify"} <= set(every)   # a read token still reads every dataset, account names included
+    served = client.get("/api/datasets", headers=bearer(tok))
+    assert served.status_code == 200 and served.headers["etag"] != client.get("/api/datasets", headers=bearer(make_token(name="s2"))).headers["etag"]
+    body = served.json()
+    assert set(body) == set(every) & set(mcp_endpoint.DATASETS) and list(body) == sorted(body)
+    accounts = {r["name"] for r in sql("SELECT name FROM accounts")}
+    assert accounts and not any(a in served.text for a in accounts) and "merchant" not in served.text.lower()
+    for name in body:
+        err, rows = call(tok, "get_dataset", {"name": name})
+        assert not err and json.loads(json.dumps(rows)) == body[name], name
+        assert client.get(f"/api/dataset/{name}", headers=bearer(tok)).json() == body[name], name
+    for name in set(every) - set(mcp_endpoint.DATASETS):
+        assert client.get(f"/api/dataset/{name}", headers=bearer(tok)).status_code == 404, name
+    err, text = call(tok, "save_review", {"m": call(tok, "list_months")[1][0]["month"], "sections": SECTIONS})
+    assert err == (scope == "mcp") and (not err or "create a read+review or mcp+review token" in text)

@@ -11,8 +11,9 @@ performance, no reminders, no tax preparation ([What this is, and isn't](#what-t
 budget. Files in the app's own [internal format](#the-internal-format) and EveryDollar's exports (the built-in profile) need no
 setup; any other tool's are read through a [source profile](#other-budget-tools) you confirm once. From them you get a reconciled
 ledger, charts across every year you load, goals, balances and net worth, a [guided check-in](docs/CHECK-IN.md) for the month,
-the quarter and the year, and a model-written month-close review. It is self-hosted, runs behind your own identity provider, and
-only derived figures ever leave it.
+the quarter and the year, and a model-written month-close review. It is self-hosted and runs behind your own identity provider.
+Only derived figures go to the review provider and to webhooks, or out through the MCP endpoint; an API token you make for your
+own scripts (`read`) reads every dataset, account names included, so give an agent an [`mcp` token](#connect-an-agent).
 
 Everything the app decides from is data you can edit on its Settings page: the item → category mapping, the CPI table for real
 dollars, goals, life-event markers, the classification rules (who earns what, which items are transfers), and the household name.
@@ -152,7 +153,7 @@ rows; `rename-category OLD NEW`, `rename-canonical OLD NEW` and `move-canonical 
 items panel does ([Roles](#roles)); `preview-mapping-migration` prints what the 0.5.0 upgrade will change in a 0.4 mapping
 ([docs/UPGRADING.md](docs/UPGRADING.md)); `rebuild` exits 0 when the build reconciles, 1 when it fails or does not reconcile, and 75 when another rebuild is running;
 `import DIR [--profile NAME] [--dry-run]` stores a back catalogue and rebuilds once, as `pipeline.import_exports` does
-([Other budget tools](#other-budget-tools)); `new-token NAME --owner EMAIL [--scope read|read+review]`, `list-tokens [--owner EMAIL]`
+([Other budget tools](#other-budget-tools)); `new-token NAME --owner EMAIL [--scope read|read+review|mcp|mcp+review]`, `list-tokens [--owner EMAIL]`
 and `revoke-token NAME` (or `--id ID`) do what Settings → API tokens does, for an install nobody can sign in to (see
 [API tokens](#sign-in-any-oidc-provider)). Every
 write is logged as a `ledger.admin` line naming the command. API tokens stay read-only: shell access to the container already means
@@ -937,9 +938,17 @@ A theme in `BRAND_DIR` that loads fonts or images from a host other than Google 
 `CSP_FONT_SRC` / `CSP_IMG_SRC` (see `.env.example`); otherwise the browser's Content-Security-Policy blocks it.
 
 **API tokens** (scripts, monitoring, agents). An editor creates personal tokens on **Settings → API tokens**; each is shown once
-(only its hash is stored), scoped `read` or `read+review`, and revocable there, with its last-used time. Send it as
-`Authorization: Bearer hl_…` to `/api/*` and `/metrics` (e.g. a Prometheus `authorization` block). Tokens never open a page and
-never upload, rebuild or change settings; a revoked or unknown token gets 401. When the group re-check finds the owner is no longer
+(only its hash is stored), given a scope, and revocable there, with its last-used time. Send it as `Authorization: Bearer hl_…`.
+What each scope reads:
+
+- **`read`**: every `/api` dataset (`/api/datasets`, `/api/dataset/{name}`), **account names included** (`balances`, `payoff`,
+  `verify` and the rest, as the dashboard has them), `/api/status`, `/api/build`, `/metrics` (e.g. a Prometheus `authorization`
+  block) and the MCP endpoint. For your own scripts and monitoring.
+- **`mcp`**: the MCP endpoint, and at `/api/datasets` and `/api/dataset/{name}` only the datasets MCP serves, as MCP serves them:
+  derived figures without account names (any other dataset is a 404). Everything else is a 403. For an agent.
+- **`read+review`**, **`mcp+review`**: the same, and `save_review` through MCP can also write month-close reviews.
+
+Tokens never open a page, never download an export and never upload, rebuild or change settings; a revoked or unknown token gets 401. When the group re-check finds the owner is no longer
 an editor, their tokens are revoked; revoke a token by hand when someone leaves and never signs in again.
 
 Without a browser (a headless install, or a test copy whose sign-in points at the live site), make one from the shell:
@@ -961,8 +970,8 @@ With auth on, the app refuses to start (and prints why) on a missing or short `S
 ## Connect an agent
 
 The app serves an [MCP](https://modelcontextprotocol.io) endpoint at `/mcp` (streamable HTTP) so Claude Code, Claude Desktop or any
-MCP client can read the month-close figures. Create a token on **Settings → API tokens** (`read`, or `read+review` if the agent
-should write reviews), or without a browser with `python -m app.admin new-token NAME --owner EMAIL --scope read+review`
+MCP client can read the month-close figures. Create an `mcp` token on **Settings → API tokens** (`mcp+review` if the agent
+should write reviews), or without a browser with `python -m app.admin new-token NAME --owner EMAIL --scope mcp+review`
 ([API tokens](#sign-in-any-oidc-provider)), then:
 
 ```
@@ -970,9 +979,11 @@ claude mcp add --transport http bearings https://ledger.example.com/mcp --header
 ```
 
 Tools: `list_months`, `get_dataset(name)`, `month_summary(m)`, `category_trend(category, months)`, `goals()`, `review(m)`,
-`review_instructions()`, and `save_review(m, sections)`, which needs the `read+review` scope, replaces that month's review and records
+`review_instructions()`, and `save_review(m, sections)`, which needs a review scope (`mcp+review` or `read+review`), replaces that month's review and records
 the token that wrote it. The endpoint accepts API tokens only (no browser session, not even with `AUTH_DISABLED=true`). It serves
-derived datasets only: there is no `transactions` tool, and merchants, notes and raw rows never leave through MCP.
+derived datasets only: there is no `transactions` tool, and merchants, notes and raw rows never leave through MCP. The token is
+what keeps an agent to that: one that can make an HTTP request can also send its token to `/api`, where an `mcp` token reads only
+these datasets but a `read` token reads every dataset, account names included.
 
 **If it doesn't connect.** `claude mcp list` shows only ✗, so ask the endpoint directly:
 
@@ -992,8 +1003,8 @@ curl -i https://ledger.example.com/mcp -H "Authorization: Bearer $(cat token-fil
   word `Bearer` counts as none), or a token that is empty, wrong or revoked. With a token sent (even an empty one),
   `WWW-Authenticate` ends in `error="invalid_token"`. Create a new one on **Settings → API tokens**.
 - **307** to `/mcp`: the URL ends in `/mcp/`; drop the slash.
-- **`save_review` fails with `this token's scope (read) does not include review`**: the connection is fine (the reply is a 200
-  with `"isError": true`); the token is `read` only. Create a `read+review` token.
+- **`save_review` fails with `this token's scope (mcp) does not include review`**: the connection is fine (the reply is a 200
+  with `"isError": true`); the token cannot write reviews. Create an `mcp+review` token.
 
 ## Month-close review
 

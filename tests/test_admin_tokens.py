@@ -53,6 +53,10 @@ def test_the_token_has_exactly_the_scope_asked_for(client, loaded, capsys, caplo
     assert err and "scope (read) does not include review" in text
     err, _ = call(both, "save_review", {"m": m, "sections": SECTIONS})
     assert not err and sql("SELECT count(*) n FROM reviews")[0]["n"] == 1
+    agent = new(capsys, caplog, "Rosie's agent", "--owner", "dev@localhost", "--scope", "mcp")[1].strip()   # #300: the agent scope, as on the page
+    assert sql("SELECT scope FROM api_tokens WHERE name='Rosie''s agent'")[0]["scope"] == "mcp"
+    assert client.get("/api/status", headers=bearer(agent)).status_code == 403 and not call(agent, "list_months")[0]
+    assert client.get("/api/dataset/monthly", headers=bearer(agent)).status_code == 200 and client.get("/api/dataset/balances", headers=bearer(agent)).status_code == 404
 
 
 @pytest.mark.parametrize("argv, why", [
