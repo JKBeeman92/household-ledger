@@ -33,7 +33,8 @@ a minor release: the pages and their URLs, the database schema, the Python modul
   interface; the release notes say what moved.
 
 The privacy line holds across all of it (AGENTS.md): only derived figures leave the box through the review provider, MCP and
-webhooks. Nothing on this page widens it.
+webhooks. Nothing on this page widens it. An API token is a separate matter: a `read` token reads every `/api` dataset below,
+account names included (`balances`, `payoff`, `verify`), for the household's own scripts; an `mcp` token reads only what MCP serves.
 
 ## The names
 
@@ -49,9 +50,14 @@ keys of a dataset's rows): `balance_totals`, `balances`, `before_after`, `budget
 a field. Rows' order, and the shape inside a nested value, are not frozen by the test but follow the same rules on review.
 
 **MCP tools**: `list_months`, `get_dataset`, `month_summary`, `category_trend`, `goals`, `review`, `review_instructions`,
-`save_review` (needs the `read+review` scope). `get_dataset` serves every dataset above except `balances`, `build_meta`,
+`save_review` (needs a review scope, `read+review` or `mcp+review`). `get_dataset` serves every dataset above except `balances`, `build_meta`,
 `goal_config`, `payoff` and `verify`; `coming_up`, `look_ahead`, `planned_purchases`, `quarter_review` and `yearly_bills` are served
 without account names, so their MCP fields are recorded separately (`mcp_datasets` in the snapshot).
+
+**API token scopes**: `read`, `read+review`, `mcp`, `mcp+review` (added in 1.0.0, #300). `read` reads every route a token can use:
+`/api/datasets`, `/api/dataset/{name}` (every dataset above, account names included), `/api/status`, `/api/build`, `/metrics`,
+the schemas and `/mcp`. `mcp` reads `/mcp` and, at `/api/datasets` and `/api/dataset/{name}`, only the datasets `get_dataset` serves
+with the same fields (`mcp_datasets`); any other dataset is a 404 and every other route a 403. `+review` adds `save_review`.
 
 **Webhook events**: `build.completed`, `review.stored`, `months.missing`, `checkin.completed`, `test`. The headers
 `X-Ledger-Event`, `X-Ledger-Delivery`, `X-Ledger-Timestamp` and `X-Ledger-Signature` and the signing scheme are stable too.

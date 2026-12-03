@@ -57,7 +57,10 @@ def is_editor(groups) -> bool:
 
 # ---- API tokens ----
 TOKEN_PREFIX = "hl_"
-SCOPES = {"read": frozenset({"read"}), "read+review": frozenset({"read", "review"})}
+# `read` reads every /api dataset (account names included), /api/status, /api/build and /metrics, and MCP. `mcp` (#300) is for
+# agents: /mcp and, at /api/datasets and /api/dataset/{name}, only what MCP's get_dataset serves, as it serves it; nothing else.
+SCOPES = {"read": frozenset({"read"}), "read+review": frozenset({"read", "review"}),
+          "mcp": frozenset({"mcp"}), "mcp+review": frozenset({"mcp", "review"})}
 REALM = 'Bearer realm="household-ledger"'
 _UNSET = object()
 
@@ -133,8 +136,25 @@ def require_user(request: Request) -> dict:
     return user
 
 
+def agent_only(user: dict) -> bool:
+    """True for a caller holding an `mcp` token: it reads what MCP serves and nothing else."""
+    tok = user.get("token")
+    return bool(tok) and "read" not in SCOPES[tok["scope"]]
+
+
 def require_user_api(request: Request) -> dict:
-    """Dependency for read-only JSON routes: a session user or a valid API token; 401 (with WWW-Authenticate) otherwise."""
+    """Dependency for read-only JSON routes: a session user or a `read` token; 401 (with WWW-Authenticate) otherwise, 403 for an
+    `mcp` token, which reads only /mcp and the datasets MCP serves (require_dataset_reader)."""
+    user = require_dataset_reader(request)
+    if agent_only(user):
+        raise Forbidden(f"this token's scope ({user['token']['scope']}) reads only /mcp and the datasets MCP serves at /api/datasets "
+                        "and /api/dataset/{name}; create a read token for the rest", headers={"WWW-Authenticate": REALM + ', error="insufficient_scope"'})
+    return user
+
+
+def require_dataset_reader(request: Request) -> dict:
+    """Dependency for /api/datasets and /api/dataset/{name}: a session user or any valid token. The route serves an `mcp` token
+    (agent_only) the MCP allow-list only, through MCP's own public transforms."""
     if bearer(request) is not None:
         if (user := token_user(request)) is None:
             raise HTTPException(status_code=401, detail="invalid or revoked API token", headers={"WWW-Authenticate": REALM + ', error="invalid_token"'})
