@@ -275,6 +275,9 @@ table.edit [aria-invalid=true] { border-color: var(--danger); }
   /* Balances at the latest month-end (DS-TABLE-2): the same, so Status (Estimated, Carried) is in view; the name column is not cut short */
   #dash-root.hl .tbl.balances th, #dash-root.hl .tbl.balances td { padding-inline: var(--space-1); white-space: normal; overflow-wrap: anywhere; }
   #dash-root.hl .tbl.balances td:first-child { max-width: none; overflow: visible; }
+  /* Price index (DS-TABLE-2): three columns fit at 390 px; the Source wording wraps so which months are estimated is in view */
+  #dash-root.hl table.cpi-src th, #dash-root.hl table.cpi-src td { padding-inline: var(--space-1); }
+  #dash-root.hl table.cpi-src td:nth-child(3), #dash-root.hl table.cpi-src th:nth-child(3) { white-space: normal; overflow-wrap: anywhere; }
   /* Where the current pace leads (DS-TABLE-2): four columns fit at 390 px; the heads wrap and Net worth is in view */
   #dash-root.hl .tbl.ahead th, #dash-root.hl .tbl.ahead td { padding-inline: var(--space-1); }
   #dash-root.hl .tbl.ahead thead th, #dash-root.hl .tbl.ahead tbody th { white-space: normal; overflow-wrap: anywhere; }
@@ -549,6 +552,7 @@ details > summary:is(:hover, :focus-visible) { background: color-mix(in srgb, va
 .hl th, .hl td { text-align: right; padding: var(--space-1) var(--space-2); border-bottom: 1px solid var(--line); white-space: nowrap; }
 .hl th:first-child, .hl td:first-child { text-align: left; }
 .hl table.words2 th:nth-child(2), .hl table.words2 td:nth-child(2) { text-align: left; }   /* a name in the second column (DS-TABLE-1) */
+.hl table.cpi-src th:nth-child(3), .hl table.cpi-src td:nth-child(3) { text-align: left; }   /* Source is a word (DS-TABLE-1) */
 .hl .tbl.balances th:nth-child(4), .hl .tbl.balances td:nth-child(4) { text-align: left; }   /* Status is a word (DS-TABLE-1) */
 .hl th { position: sticky; top: 0; background: var(--surface-200); font-weight: var(--weight-strong); color: var(--ink-muted); }
 .hl tr.filled td { color: var(--warning); }
@@ -682,7 +686,10 @@ details > summary:is(:hover, :focus-visible) { background: color-mix(in srgb, va
   #dash-root.hl > .controls .range { width: auto; min-width: 0; flex-wrap: nowrap; }
   #dash-root.hl > .controls .range > label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   #dash-root.hl > .controls .range #range-pick { min-height: 44px; width: 100%; }
-  #dash-root.hl > .controls .range #range-custom:not([hidden]) { grid-column: 1 / -1; }
+  /* custom range: the From and To selects are 44 px tall and take a full row of their own (DS-LAYOUT-2); the picker spans the grid while they are open */
+  #dash-root.hl > .controls .range:has(#range-custom:not([hidden])) { grid-column: 1 / -1; flex-wrap: wrap; }
+  #dash-root.hl > .controls .range #range-custom:not([hidden]) { flex: 1 1 100%; flex-wrap: wrap; min-width: 0; }
+  #dash-root.hl > .controls .range #range-custom select { min-height: 44px; flex: 1 1 0; min-width: 0; }
   #dash-root.hl > .controls .range-status { grid-column: 1 / -1; }
   #dash-root.hl > .controls .tabs { grid-column: 1 / -1; }
 }
