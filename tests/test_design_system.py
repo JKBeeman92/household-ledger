@@ -155,7 +155,7 @@ def test_the_phone_header_is_two_rows_and_every_admin_button_keeps_its_name(clie
     design = (ROOT / "docs" / "DESIGN.md").read_text(encoding="utf-8")
     brand = re.search(r"- \*\*DS-BRAND-1\*\* (.*?)\n- \*\*", design, re.S).group(1)
     assert "On a phone" in brand and "DS-NAV-2" in brand   # the rule that asks for the name allows the phone header to leave it out
-    assert re.search(r'<p class="eyebrow">[^<]*\{\{ household\.name\b', (WEB / "templates" / "dashboard.html").read_text(encoding="utf-8"))
+    assert re.search(r'<p class="eyebrow">[^<]*(?:\{% if household\.name %\}<span class="hh-name">)?[^<]*\{\{ household\.name\b', (WEB / "templates" / "dashboard.html").read_text(encoding="utf-8"))
 
 
 def test_the_footer_does_not_repeat_the_header(client, reset_db):

@@ -6,6 +6,7 @@ import json
 import re
 from pathlib import Path
 
+from babel.numbers import get_currency_symbol
 from fastapi import Request
 from jinja2 import pass_context
 from pipeline.run_pipeline import build_running
@@ -36,7 +37,10 @@ def _register_formatters(env) -> None:
         f = _fmt_of(ctx); return formatting.money(v, f["currency"], f["locale"], places, signed)
     def loc(fn):
         return pass_context(lambda ctx, v, *a, **k: fn(v, _fmt_of(ctx)["locale"], *a, **k))
+    def symbol(ctx):
+        f = _fmt_of(ctx); return get_currency_symbol(f["currency"], locale=f["locale"].replace("-", "_"))
     env.filters["money"] = pass_context(money)
+    env.globals["currency_symbol"] = pass_context(symbol)   # the mark beside a money field (DS-WORD-6); the value typed stays a plain number
     env.filters["number"] = loc(formatting.number)
     env.filters["plain"] = formatting.plain
     env.filters["setup_line"] = review_providers.setup_line
@@ -126,7 +130,7 @@ def render(request: Request, name: str, user, **ctx):
         household = db.get_setting(conn, "household", {})
         # not while a build runs: that build already reads the change, and "Rebuild now" beside "Rebuilding…" contradicts itself
         rebuild_needed = bool(user and user.get("is_editor")) and db.rebuild_needed(conn) and not build_running(conn)
-    return templates.TemplateResponse(request, name, {"household": household, "fmt": _format_settings(household), "words": _words(), "user": user, "get_flashes": lambda: flashes, "theme_mode": None,
+    return templates.TemplateResponse(request, name, {"household": household, "fmt": _format_settings(household), "words": _words(), "user": user, "get_flashes": lambda: flashes,
                                                       "rebuild_needed": rebuild_needed, **ctx})
 
 

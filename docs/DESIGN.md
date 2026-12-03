@@ -70,7 +70,8 @@ reaching a waypoint, and a chart border.
 - **DS-WORD-5** Sentence case everywhere. Capitals with letter-spacing are for eyebrows and stamps only.
 - **DS-WORD-6** Money is written with the household's currency and locale (`fmt`); dates as `1 Nov 2026`; a month as
   `November 2026` in a heading and `Nov 2026` in a table or on a chart. A missing figure is an em dash with the reason nearby,
-  never a zero. What a person types into a field stays a plain number; what the page shows them is formatted.
+  never a zero. What a person types into a field stays a plain number; what the page shows them is formatted. A field that takes
+  money shows the household's currency mark inside its left edge (`.money-in`, `currency_symbol()`), which is not part of the value.
   On the server the filters do it (`app/formatting.py`): `|money` (`money(2)` for cents, `money(signed=True)` for a change),
   `|date`, `|datetime`, `|month`, `|month_short`, `|share`, `|number`, and `|plain` for a field's value; a flash uses
   `month_text()`. In script, `dash.fmt` and `HL.mo`. Both read the same CLDR data, so a figure reads alike on either side.

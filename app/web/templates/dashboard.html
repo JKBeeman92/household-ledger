@@ -5,8 +5,9 @@
 {% block content %}
 
 <div id="dash-root" class="hl{% if not span.has_data %} empty{% endif %}">
+  <noscript><p class="note">The dashboard draws its figures with JavaScript, which is off in this browser, so they show as dashes. The check-in and Close a month work without it.</p></noscript>
   {% if freshness.stale %}<div class="flash warn" id="stale-banner" role="status">{{ freshness.message }}.{% if user and user.is_editor %} <a href="/upload">Close a month</a>{% endif %}</div>{% endif %}
-  <p class="eyebrow">{{ words.dashboard_eyebrow }} · {{ household.name or 'Household' }}{% if span.has_data %} · {{ span.years }}-year audit{% endif %}</p>
+  <p class="eyebrow">{{ words.dashboard_eyebrow }}{% if household.name %}<span class="hh-name"> · {{ household.name }}</span>{% endif %}{% if span.has_data %} · {{ span.years }}-year audit{% endif %}</p>
   <div class="masthead">
     <img class="mark mark-day" src="/brand/mark.svg" alt=""><img class="mark mark-night" src="/brand/mark-dark.svg" alt="">
     <h1>{{ household.title or words.name }}{% if span.has_data %} {{ span.first_year }}{% if span.last_year != span.first_year %}–{{ span.last_year }}{% endif %}{% endif %}</h1>
@@ -68,12 +69,13 @@
       <div class="card tile"><div class="k">Debt payments, last 12 months ({{ span.cpi_base_short }} prices)</div><div class="v" data-draw="t-db-r" data-source="last12_real" data-field="debt">—</div><div class="d" data-draw="d-db-r" data-source="last12_real" data-field="debt_delta">—</div><div class="spark" data-draw="sp-db-r" data-source="monthly" data-field="debt" aria-hidden="true"></div></div>
       <div class="card tile"><div class="k">{{ glyph('savings-rate') }} Net kept, last 12 months ({{ span.cpi_base_short }} prices)</div><div class="v" data-draw="t-net-r" data-source="last12_real" data-field="net">—</div><div class="d" data-draw="d-sr-r" data-source="last12_real" data-field="savings_rate">—</div><div class="spark" data-draw="sp-net-r" data-source="monthly" data-field="net" aria-hidden="true"></div></div>
     </div>
+    <p class="note tiles-note" data-draw="tiles-note" data-source="last12"></p>
 
     <div class="card">
       <h2 id="monthly-chart">Income against outgo, by budget month</h2>
         <p class="finding" data-draw="fd-monthly" data-source="monthly"></p>
         <ul class="key row"><li>three lines, each named at its right end: income, living spend, and the thinner spend plus debt</li><li><span class="key-mark" aria-hidden="true">=</span>outgo is living spend plus debt payments</li><li><span class="key-mark" aria-hidden="true">−</span>transfers and exclusions left out (Method tab)</li><li><span class="key-mark ln dot" aria-hidden="true"></span>dotted markers are life events, a number where several fall within a month: tap, hover or tab to one, or open the list below the chart</li><li><span class="key-mark ahead" aria-hidden="true"></span>after the last month, a Coming up strip: the next 12 months’ payoffs, yearly bills, tax deadlines, planned purchases and life events</li></ul>
-      <details class="how"><summary>How to read this</summary><p>Each ring is a month. The gap between income and spend plus debt is the month’s net kept. A month where spend plus debt sits above income was funded from savings or a one-off inflow. Spikes in income are bonuses, tax refunds, stimulus or severance; spikes in spend are usually a tax bill, a trip or a project.</p></details><details class="datatable"><summary>Show the figures as a table</summary><div class="tbl short" role="region" tabindex="0" aria-label="Income against outgo, figures"><table><thead><tr><th scope="col">Month</th><th scope="col">Income</th><th scope="col">Living spend</th><th scope="col">Spend + debt</th><th scope="col">Net kept</th></tr></thead><tbody data-draw="dt-monthly" data-source="monthly events"></tbody></table></div></details>
+      <details class="how"><summary>How to read this</summary><p>Each line has a ring for every month. The gap between the income line and the spend plus debt line is the month’s net kept. A month where spend plus debt sits above income was funded from savings or a one-off inflow. Spikes in income are bonuses, tax refunds, stimulus or severance; spikes in spend are usually a tax bill, a trip or a project.</p></details><details class="datatable"><summary>Show the figures as a table</summary><div class="tbl short" role="region" tabindex="0" aria-label="Income against outgo, figures"><table><thead><tr><th scope="col">Month</th><th scope="col">Income</th><th scope="col">Living spend</th><th scope="col">Spend + debt</th><th scope="col">Net kept</th></tr></thead><tbody data-draw="dt-monthly" data-source="monthly events"></tbody></table></div></details>
       <div class="ev-filter" data-draw="ev-filter" data-source="events"></div>
       <div class="chart" data-draw="monthly" data-source="monthly events coming_up"></div>
       <details class="how evlist"><summary>Life events in this period</summary><ul class="key row events" data-list="unbounded" data-draw="event-list" data-source="events monthly coming_up" aria-label="Life events"></ul></details>
@@ -700,6 +702,7 @@ window.HL = (() => {
     const series = opts.order || Array.from(d3.rollup(rows, (v) => d3.sum(v, (r) => r[keyVal]), (r) => r[keySeries])).sort((a, b) => b[1] - a[1]).map((d) => d[0]);
     const byX = d3.rollup(rows, (v) => Object.fromEntries(v.map((r) => [r[keySeries], r[keyVal]])), (r) => r[keyX]);
     const data = xs.map((x) => ({ x, ...Object.fromEntries(series.map((s) => [s, (byX.get(x) || {})[s] || 0])) }));
+    if (!xs.length) { empty(el, 'This chart fills in once months with figures for it are loaded.', '/upload', 'Close a month'); return series; }   // DS-EMPTY-1: no rows draws no axis
     const drawn = series.filter((s) => shown(chart, dim, s)), hiddenNames = dim ? series.filter((s) => dash.hidden(dim, s)) : [];
     const stacked = d3.stack().keys(drawn)(data);
     const W = el.clientWidth || 600, H = 260, mt = 8, mb = 28;
@@ -967,6 +970,12 @@ const showTab = (name) => {
   document.querySelectorAll('.hl .page').forEach((s) => { s.hidden = s.id !== name; });
   tabs.forEach((b) => { const on = b.dataset.tab === name; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
   dash.setLink(name);
+  // on a phone the selected tab is never off-screen: only the tab row scrolls, sideways (scrollIntoView would also move the page
+  // and take it from the #fragment, DS-NAV-6); an off-screen tab goes to the row's start, a snap point, as the header's does
+  const row = document.querySelector('#dash-root .tabs'), cur = tabs.find((b) => b.dataset.tab === name);
+  // the 48px edge fade hides what sits in it, so a tab inside the fade counts as off-screen and is brought just clear of it
+  if (row && cur) { const n = row.getBoundingClientRect(), c = cur.getBoundingClientRect(), m = innerWidth <= 820 ? 48 : 0;
+    if (c.left < n.left + m) row.scrollLeft -= n.left + m - c.left; else if (c.right > n.right - m) row.scrollLeft += c.right - (n.right - m); }
 };
 tabs.forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
 // roving tabindex: arrows, Home and End move focus and select (automatic activation, as the panels are already loaded)
@@ -1011,11 +1020,15 @@ const delta = (name, calc, field, goodUp) => dash.draw(name, (el) => {
   const g = dash.data(calc); el.classList.remove('up', 'down');
   if (g.status !== 'ok' || !g.data[0]) { el.textContent = '—'; return; }
   const v = g.data[0][field];
-  if (v == null) { const n = g.data[0].prior_months; el.textContent = field === 'savings_rate' || n == null ? '—' : n ? `no full year before to compare (${n} month${n === 1 ? '' : 's'})` : 'no earlier year to compare'; return; }
+  // no year before to compare: said once, under the row (tiles-note), not on each of the three tiles that have no change to show
+  // with a full year before, a null change means that year had none of it (no debt, say): nothing to compare, said on the tile itself
+  if (v == null) { const n = g.data[0].prior_months; el.textContent = field === 'savings_rate' || n == null ? '—' : n >= 12 ? 'none the year before to compare' : ''; return; }
   const pre = field === 'savings_rate' ? g.data[0].savings_rate_pretax : null;
   el.textContent = (field === 'savings_rate' ? dash.fmt.pct(1)(v) + ' of income kept' + (pre != null ? `, ${dash.fmt.pct(1)(pre)} counting pre-tax saving` : '') : HL.pct(v) + ' vs prior 12 months');
   if (field !== 'savings_rate') el.classList.add((v >= 0) === goodUp ? 'up' : 'down'); else el.classList.add(v >= 0 ? 'up' : 'down');
 });
+dash.draw('tiles-note', (el) => { const g = dash.data('last12'), r = g.status === 'ok' ? g.data[0] : null, n = r ? r.prior_months : null;
+  el.textContent = r && n != null && n < 12 ? (n ? `Income, living spend and debt payments have no full year before them to compare yet (${n} month${n === 1 ? '' : 's'} loaded before).` : 'Income, living spend and debt payments have no earlier year to compare yet.') : ''; });
 for (const [sfx, calc] of [['n', 'last12'], ['r', 'last12_real']]) {
   tile('t-inc-' + sfx, calc, 'income', HL.money); tile('t-sp-' + sfx, calc, 'spend', HL.money); tile('t-db-' + sfx, calc, 'debt', HL.money); tile('t-net-' + sfx, calc, 'net', HL.money);
   delta('d-inc-' + sfx, calc, 'income_delta', true); delta('d-sp-' + sfx, calc, 'spend_delta', false); delta('d-db-' + sfx, calc, 'debt_delta', false); delta('d-sr-' + sfx, calc, 'savings_rate', true);
@@ -1075,6 +1088,7 @@ dash.draw('monthly', (el) => {
   el.replaceChildren();
   if (g.status !== 'ok') { el.textContent = '—'; return; }
   const f = HL.fld; const rows = [...g.data].sort((a, b) => a.m < b.m ? -1 : 1).map((r) => ({ d: HL.parseM(r.m), m: r.m, income: Number(r[f('income')]), spend: Number(r[f('spend')]), outgo: Number(r[f('spend')]) + Number(r[f('debt')]) }));
+  if (!rows.length) { HL.empty(el, 'Income and outgo show here once a month is loaded.', '/upload', 'Close a month'); return; }
   const W = el.clientWidth || 600, H = 300, mt = 10, mb = 28;
   // the Coming up strip (#140) takes the right of the plot, after the last loaded month: never markers off the end of the axis
   const cu = HL.comingUp(), ahead = cu ? cu.rows.filter((c) => c.m <= cu.until).filter(HL.cuDrawn()) : [];
@@ -1230,6 +1244,7 @@ dash.draw('annual', (el) => {
   const g = HL.rd('yearly'); el.replaceChildren();
   if (g.status !== 'ok') { el.textContent = '—'; return; }
   const f = HL.fld; const rows = [...g.data].sort((a, b) => a.y < b.y ? -1 : 1);
+  if (!rows.length) { HL.empty(el, 'Each year shows here once a month of it is loaded.', '/upload', 'Close a month'); return; }   // no rows: no axis (DS-EMPTY-1)
   const keys = ['income', 'spend', 'debt'], names = ['Income', 'Living spend', 'Debt payments'], ci = [0, 1, 3];   // label, not a role
   const W = el.clientWidth || 600, H = 260, mt = 8, mb = 28;
   const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('width', '100%');
@@ -1248,6 +1263,7 @@ dash.draw('net', (el) => {
   const g = HL.rd('yearly'); el.replaceChildren();
   if (g.status !== 'ok') { el.textContent = '—'; return; }
   const f = HL.fld; const rows = [...g.data].sort((a, b) => a.y < b.y ? -1 : 1).map((r) => ({ y: r.y, v: Number(r[f('net')]) }));
+  if (!rows.length) { HL.empty(el, 'Each year shows here once a month of it is loaded.', '/upload', 'Close a month'); return; }   // no rows: no axis (DS-EMPTY-1)
   const W = el.clientWidth || 600, H = 260, mt = 8, mb = 28;
   const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('width', '100%');
   const ext = d3.extent(rows, (r) => r.v); const y = d3.scaleLinear([Math.min(0, ext[0]), Math.max(0, ext[1])], [H - mb, mt]).nice();
@@ -1926,7 +1942,7 @@ dash.draw('radar-legend', (el) => {
 <script nonce="{{ csp_nonce(request) }}">(() => {
 
 // ---- last month ----
-const lmName = () => { const g = dash.data('lm_totals'); return g.status === 'ok' && g.data[0] ? HL.fmtM(HL.parseM(g.data[0].month)) : null; };
+const lmName = () => { const g = dash.data('lm_totals'), m = g.status === 'ok' && g.data[0] ? g.data[0].month : null; return /^\d{4}-\d{2}/.test(String(m)) ? HL.fmtM(HL.parseM(String(m).slice(0, 7))) : null; };
 const lmRow = () => { const g = dash.data('lm_totals'); return g.status === 'ok' ? g.data[0] : null; };
 dash.draw('lm-fig', (el) => { const r = lmRow(); if (!r) { el.textContent = '—'; return; }
   el.textContent = r.net_actual >= 0 ? 'Kept ' + HL.usd0(r.net_actual) : 'Drew ' + HL.usd0(-r.net_actual); el.className = 'fig ' + (r.net_actual >= 0 ? 'good' : 'off'); });
