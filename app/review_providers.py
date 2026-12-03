@@ -23,9 +23,17 @@ def setup_line(problem: str | None) -> str | None:
     turn the optional feature on (DS-WORD-4). The admin's Review provider page still names the variable beside it."""
     if not problem:
         return None
-    what = ("no API key is added yet" if "API_KEY" in problem else "no server address is entered yet" if "BASE_URL" in problem
-            else "no model is chosen yet" if "MODEL" in problem or "no model" in problem else "the provider is not recognised")
-    return f"Reviews are optional and not set up yet: {what}. Turn them on under Review provider."
+    if "API_KEY" in problem:   # a key is only ever added to the server's .env, never in the Review provider form (Provider.remedy)
+        return "Reviews are optional and not set up yet: no API key is added yet. Ask whoever runs the server to add the key and restart it."
+    what, fix = (("no server address is entered yet", "Enter a Base URL") if "BASE_URL" in problem
+                 else ("no model is chosen yet", "Enter a Model") if "MODEL" in problem or "no model" in problem
+                 else ("the provider is not recognised", "Choose a Provider"))
+    return f"Reviews are optional and not set up yet: {what}. {fix} under Review provider."
+
+
+def setup_action(problem: str | None) -> str:
+    """The button that goes with `setup_line`: a missing key cannot be fixed in the form, so the button only shows where it is explained."""
+    return "See the review provider" if problem and "API_KEY" in problem else "Set up a review provider"
 
 
 @dataclass(frozen=True)

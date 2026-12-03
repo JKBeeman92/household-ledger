@@ -18,6 +18,6 @@
   </li>{% endfor %}
 </ul></div>{% endif %}
 {# who writes them comes after the reviews themselves (DS-FIRST-1); an empty list already says when no provider is ready #}
-<p class="linkrow muted mt-4">Reviews are written by {{ prov.display }}.{% if problem and reviews %} <span class="status-chip">Not set up</span>{{ problem|setup_line }}{% endif %}
+<p class="linkrow muted mt-4">{% if not problem %}Reviews are written by {{ prov.display }}.{% endif %}{% if problem and reviews %} <span class="status-chip">Not set up</span>{{ problem|setup_line }}{% endif %}
   <a href="/reviews/provider">Review provider</a> <a href="/reviews/prompt">Review instructions</a> <a href="/reviews/history">Past reviews</a></p>
 {% endblock %}

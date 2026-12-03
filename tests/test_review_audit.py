@@ -44,8 +44,8 @@ def test_confirmation_unconfigured_and_bad_month(client, month, cfg):
     # release ux-critique (DS-FORM-4): a page that cannot be answered states so, with the cause and the remedy, and the remedy is the
     # one primary button; no dead Write review, no cost bullets, no "This sends..."
     assert f'<h1 class="page-title">The {month_text(month)} review cannot be written yet</h1>' in page and "review?</h1>" not in page
-    assert '<span class="status-chip">Not set up</span>Reviews are optional and not set up yet: no API key is added yet. Turn them on under Review provider.' in page and "ANTHROPIC_API_KEY" not in page
-    assert page.count('class="btn primary"') == 1 and '<a class="btn primary" href="/reviews/provider">Set up a review provider</a>' in page
+    assert '<span class="status-chip">Not set up</span>Reviews are optional and not set up yet: no API key is added yet. Ask whoever runs the server to add the key and restart it.' in page and "ANTHROPIC_API_KEY" not in page
+    assert page.count('class="btn primary"') == 1 and '<a class="btn primary" href="/reviews/provider">See the review provider</a>' in page
     assert " disabled>" not in page and 'id="gen-btn"' not in page and "This sends" not in page and "input tokens" not in page and "Not configured" not in page
     assert client.get("/reviews/confirm?month=nope").status_code == 303
     assert "January 1999 is not built yet" in client.get("/reviews/confirm?month=1999-01").text
@@ -266,8 +266,8 @@ def test_one_empty_state_on_the_list_and_history(client, reset_db, cfg):
         page = client.get(path).text
         assert "No reviews yet. A review is a few short paragraphs" in page and "Last month tab" in page, path
         assert "once its files are loaded" not in page and 'href="/upload#review"' not in page, path
-        assert '<span class="status-chip">Not set up</span>Reviews are optional and not set up yet: no API key is added yet.' in page and "ANTHROPIC_API_KEY" not in page, path
-        assert 'class="btn primary" href="/reviews/provider">Set up a review provider<' in page, path
+        assert '<span class="status-chip">Not set up</span>Reviews are optional and not set up yet: no API key is added yet. Ask whoever runs the server to add the key and restart it.' in page and "ANTHROPIC_API_KEY" not in page, path
+        assert 'class="btn primary" href="/reviews/provider">See the review provider<' in page and "Reviews are written by" not in page, path
     cfg(anthropic_api_key="k")
     for path in ("/reviews", "/reviews/history"):
         page = client.get(path).text
@@ -291,8 +291,11 @@ def test_list_leads_with_reviews_and_names_the_provider_for_people(client, reset
         conn.execute("INSERT INTO reviews (month, model, sections, prompt) VALUES ('2025-01', 'anthropic:model-x', '[{\"order\":1,\"heading\":\"H\",\"text\":\"T\"}]'::jsonb, 'p')"); conn.commit()
     page = client.get("/reviews").text
     assert "anthropic:model-x" not in page and "(not configured" not in page
-    assert page.index('class="review-list"') < page.index("Reviews are written by Anthropic (model-x).") < page.index('href="/reviews/provider"')
+    assert "Reviews are written by" not in page   # no provider can write them: the page does not say who does
     assert "· Anthropic (model-x) ·" in page and '<span class="status-chip">Not set up</span>Reviews are optional and not set up yet: no API key is added yet.' in page
+    cfg(anthropic_api_key="k", review_model="model-x")
+    page = client.get("/reviews").text
+    assert page.index('class="review-list"') < page.index("Reviews are written by Anthropic (model-x).") < page.index('href="/reviews/provider"')
     for path in ("/reviews/history", "/reviews/provider", "/reviews/confirm?month=2025-01"):
         assert "anthropic:model-x" not in client.get(path).text and "Anthropic (model-x)" in client.get(path).text, path
     assert rp.display_of("ollama:llama-x") == "Ollama (local) (llama-x)" and rp.display_of("m") == "m" and rp.display_of("") == ""
@@ -398,5 +401,14 @@ def test_unset_provider_is_neutral_and_names_no_variable_to_an_editor(client, re
     cfg(anthropic_api_key="")
     for path in ("/reviews", "/reviews/history"):
         page = client.get(path).text
-        assert "Not ready" not in page and "ANTHROPIC_API_KEY" not in page and "Turn them on under Review provider." in page, path
+        assert "Not ready" not in page and "ANTHROPIC_API_KEY" not in page and "Ask whoever runs the server to add the key" in page and "Turn them on under" not in page and "Reviews are written by" not in page, path
     assert "ANTHROPIC_API_KEY is not set" in client.get("/reviews/provider").text
+
+
+def test_setup_line_remedy_fits_the_cause():
+    """A missing key is fixed on the server, not in the Review provider form (DS-WORD-4): the line and its button say so."""
+    assert "Ask whoever runs the server" in rp.setup_line("ANTHROPIC_API_KEY is not set") and "under Review provider" not in rp.setup_line("ANTHROPIC_API_KEY is not set")
+    assert rp.setup_action("ANTHROPIC_API_KEY is not set") == "See the review provider"
+    assert rp.setup_line("REVIEW_MODEL is not set").endswith("Enter a Model under Review provider.")
+    assert rp.setup_line("REVIEW_BASE_URL is not set").endswith("Enter a Base URL under Review provider.")
+    assert rp.setup_action("REVIEW_MODEL is not set") == "Set up a review provider" and rp.setup_line(None) is None

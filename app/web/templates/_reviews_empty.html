@@ -3,7 +3,7 @@
 <div class="panel mt-4">
   <p class="measure">No reviews yet. A review is a few short paragraphs on a closed month, written by a model you choose and shown on the dashboard's Last month tab; you can edit it.</p>
   {% if problem %}<p><span class="status-chip">Not set up</span>{{ problem|setup_line }}</p>
-  <p><a class="btn primary" href="/reviews/provider">Set up a review provider</a></p>
+  <p><a class="btn primary" href="/reviews/provider">{{ problem|setup_action }}</a></p>
   {% elif latest %}<p><a class="btn primary" href="/reviews/confirm?month={{ latest }}&amp;back={{ empty_back }}">Write the {{ latest|month }} review</a></p>
   {% else %}<p>No month is loaded yet: close one first.</p>
   <p><a class="btn primary" href="/upload">Close a month</a></p>{% endif %}
