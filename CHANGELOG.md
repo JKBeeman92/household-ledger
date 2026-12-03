@@ -1,5 +1,63 @@
 # Changelog
 
+## [1.0.0](https://github.com/JKBeeman92/household-ledger/compare/v0.9.0...v1.0.0) (2026-12-03)
+
+
+### ⚠ BREAKING CHANGES
+
+* run the bundled database on Postgres 18 ([#257](https://github.com/JKBeeman92/household-ledger/issues/257))
+
+### Features
+
+* **checkin:** say when a finished month has been restated since its check-in ([#308](https://github.com/JKBeeman92/household-ledger/issues/308)) ([7d64790](https://github.com/JKBeeman92/household-ledger/commit/7d647904d0f6acbe6126b67a7898b46a7a500aaa))
+* generate a sample household of any length (--years), for the 10-year scale check ([#263](https://github.com/JKBeeman92/household-ledger/issues/263)) ([e66825f](https://github.com/JKBeeman92/household-ledger/commit/e66825f6c6ebbf8db4e0c307b3d974ac688b7bbb))
+* **motion:** add a Lively, Calm and Still switch to the header and the sign-in page ([#296](https://github.com/JKBeeman92/household-ledger/issues/296)) ([a0e9412](https://github.com/JKBeeman92/household-ledger/commit/a0e9412ffad6561029b8014163d5318ddd5694d6))
+* **motion:** ambient sign-in and seal motion, a busy sweep, kit motion checks and example kits ([#298](https://github.com/JKBeeman92/household-ledger/issues/298)) ([a2ce629](https://github.com/JKBeeman92/household-ledger/commit/a2ce629ec069ce462cd83a74dd85c29836b3c843))
+* **motion:** hover, focus and press feedback on every control, fades for tips and popovers ([#297](https://github.com/JKBeeman92/household-ledger/issues/297)) ([6390e6c](https://github.com/JKBeeman92/household-ledger/commit/6390e6cf5ffaef5a54bd5a8c5ae5a22b5380f9f5))
+* **motion:** put every animation behind one data-motion switch and kit motion tokens ([#295](https://github.com/JKBeeman92/household-ledger/issues/295)) ([2886948](https://github.com/JKBeeman92/household-ledger/commit/2886948af32f8d5bff58051dc133ae092dbcd461))
+* run the bundled database on Postgres 18 ([#257](https://github.com/JKBeeman92/household-ledger/issues/257)) ([504d569](https://github.com/JKBeeman92/household-ledger/commit/504d56940fdf2dce471f0c3d3f713abeb840b38c))
+* suggest a feature from inside the app (a prefilled GitHub issue for triage) ([#271](https://github.com/JKBeeman92/household-ledger/issues/271)) ([cf46ef0](https://github.com/JKBeeman92/household-ledger/commit/cf46ef03c55e60bb97019d5d2171247c25db3fa2))
+* **tokens:** an agent scope that reads only what MCP serves; say plainly what each scope reads ([#312](https://github.com/JKBeeman92/household-ledger/issues/312)) ([b1e510b](https://github.com/JKBeeman92/household-ledger/commit/b1e510bd4b67f95faed876ea05c0646072f394d3))
+
+
+### Bug Fixes
+
+* /logout is a POST; /healthz joins the interface; checkin.completed is listed ([#291](https://github.com/JKBeeman92/household-ledger/issues/291)) ([7fccf6f](https://github.com/JKBeeman92/household-ledger/commit/7fccf6f7b73caf8e88c05e4da37ee51682729500))
+* **copy:** a short dated missing-months banner, honest first-run steps, plain words for setup states ([#309](https://github.com/JKBeeman92/household-ledger/issues/309)) ([1593055](https://github.com/JKBeeman92/household-ledger/commit/159305556ee01e5cf6977723baba6ccd38f96f21))
+* **dashboard:** compare like with like across years and events, and label what a period covers ([#310](https://github.com/JKBeeman92/household-ledger/issues/310)) ([f705eed](https://github.com/JKBeeman92/household-ledger/commit/f705eeddcdd25df7700b4b04ab5a67711bc3e95b))
+* **dashboard:** judge savings one way on a page and say what spend, kept and take-home mean ([#305](https://github.com/JKBeeman92/household-ledger/issues/305)) ([64b0a95](https://github.com/JKBeeman92/household-ledger/commit/64b0a9568907cfd5210c1ac48a095af233440be7))
+* **dashboard:** show a phone that more tabs exist, keep the chosen tab in view, mend empty charts ([#311](https://github.com/JKBeeman92/household-ledger/issues/311)) ([3a3d9b4](https://github.com/JKBeeman92/household-ledger/commit/3a3d9b41ba9a2d5b2f36ddb6cf4769aadb59774d))
+* keep account names out of MCP and the review (1.0.0 security pass) ([#264](https://github.com/JKBeeman92/household-ledger/issues/264)) ([18b2d03](https://github.com/JKBeeman92/household-ledger/commit/18b2d03ac07476513c9396482c2f9231c1219590))
+* **networth:** hold back the what-happened split until balances are confirmed ([#307](https://github.com/JKBeeman92/household-ledger/issues/307)) ([f8917ed](https://github.com/JKBeeman92/household-ledger/commit/f8917ed8bf6336b166a546ad712b82a48d2fc16a))
+* Postgres 18 upgrade steps from the home-lab rehearsal; a fixed /api/datasets order ([#265](https://github.com/JKBeeman92/household-ledger/issues/265)) ([58f3a57](https://github.com/JKBeeman92/household-ledger/commit/58f3a570d19f5373b4c25501f4c5101ff78552bf))
+* **static:** version static assets and revalidate brand files so pages and CSS stay paired ([#313](https://github.com/JKBeeman92/household-ledger/issues/313)) ([be86711](https://github.com/JKBeeman92/household-ledger/commit/be86711a8d1695c789b781603dbbbc5624e1ed38))
+* tighten outbound URL checks, word-boundary merchant rules and other small backend faults ([#303](https://github.com/JKBeeman92/household-ledger/issues/303)) ([420bbb4](https://github.com/JKBeeman92/household-ledger/commit/420bbb44f6b0ead7c9e46f77ff97bccb2bbbe74b))
+* **upload:** plain reasons for a rejected file, macOS zips load, uploads stop blocking the server ([#302](https://github.com/JKBeeman92/household-ledger/issues/302)) ([e6ba632](https://github.com/JKBeeman92/household-ledger/commit/e6ba6320513ede23ae666a0fd259461f3fb040dc))
+* **ux:** a role can be set to "none" without JSON; rule keys use the check-in's words ([#286](https://github.com/JKBeeman92/household-ledger/issues/286)) ([b4c8e9a](https://github.com/JKBeeman92/household-ledger/commit/b4c8e9a44e098cb9b4bd4cbe53e69ad1aa44c6b6))
+* **ux:** a shorter phone header, a 44px skip link and one footer ([#267](https://github.com/JKBeeman92/household-ledger/issues/267)) ([694f98d](https://github.com/JKBeeman92/household-ledger/commit/694f98dd7bab4895abf36452f96518c8d70a04ac))
+* **ux:** app.css uses its tokens (no visible change) ([#270](https://github.com/JKBeeman92/household-ledger/issues/270)) ([e5534d8](https://github.com/JKBeeman92/household-ledger/commit/e5534d8ef2c6e129460e991059f8ff3c3c296070))
+* **ux:** balances and checklist stamp only exceptions, one primary, no "Confirm" button ([#278](https://github.com/JKBeeman92/household-ledger/issues/278)) ([eb5e081](https://github.com/JKBeeman92/household-ledger/commit/eb5e08112fe38c793e5cf2c69159915c352f21d2))
+* **ux:** chart findings say when a series is hidden; goal waypoints legible on phones ([#290](https://github.com/JKBeeman92/household-ledger/issues/290)) ([f7cf81a](https://github.com/JKBeeman92/household-ledger/commit/f7cf81a9eb6582058f7461038e9362941f8ef57f))
+* **ux:** check-in pace shown once, Year in review as lists, Look ahead pace in short rows ([#272](https://github.com/JKBeeman92/household-ledger/issues/272)) ([8959b21](https://github.com/JKBeeman92/household-ledger/commit/8959b21e4d4f48f5c81966d85ae8923719af8ed9))
+* **ux:** dashboard names and tables: Net kept heads, the est. marker, the Quarter empty state ([#289](https://github.com/JKBeeman92/household-ledger/issues/289)) ([50d4b91](https://github.com/JKBeeman92/household-ledger/commit/50d4b91e270d320238a9916e1ead65f69b93be8b))
+* **ux:** day chart axis contrast; brand_check covers chart lines and row grounds ([#269](https://github.com/JKBeeman92/household-ledger/issues/269)) ([b321aef](https://github.com/JKBeeman92/household-ledger/commit/b321aef24b084901253e8615a109b57c99cd0911))
+* **ux:** every flash says its verdict in words, not colour alone ([#268](https://github.com/JKBeeman92/household-ledger/issues/268)) ([d4ff5b9](https://github.com/JKBeeman92/household-ledger/commit/d4ff5b99b0d0e98db2d58c71ffa8fcff9fa6c322))
+* **ux:** grid save message and Rebuild now beside the grid; the yearly bills button word ([#287](https://github.com/JKBeeman92/household-ledger/issues/287)) ([4ea6610](https://github.com/JKBeeman92/household-ledger/commit/4ea6610f39c46af38215cb0c96516ff4071b33b7))
+* **ux:** household form errors in plain words, under their own field ([#284](https://github.com/JKBeeman92/household-ledger/issues/284)) ([aed18f7](https://github.com/JKBeeman92/household-ledger/commit/aed18f71d0e639817dee25dbcb171257f6d86149))
+* **ux:** keep #fragment links in place on phones; name the review-context preview button ([#266](https://github.com/JKBeeman92/household-ledger/issues/266)) ([9dbb767](https://github.com/JKBeeman92/household-ledger/commit/9dbb7676e1d65eff04a2b14b6162bb3341bb06e7))
+* **ux:** Last month Detail shows Suggested plan where a phone sees it ([#273](https://github.com/JKBeeman92/household-ledger/issues/273)) ([a419782](https://github.com/JKBeeman92/household-ledger/commit/a419782687bdf8652647266c6a2dcbe5db0a2da7))
+* **ux:** Loaded months: Budget month heads, numeric heads, a filter, phone-size links ([#277](https://github.com/JKBeeman92/household-ledger/issues/277)) ([c606a0f](https://github.com/JKBeeman92/household-ledger/commit/c606a0f62d83fd2b9e093218417c34020330c9e9))
+* **ux:** mapping draft preview and CPI estimate wording ([#288](https://github.com/JKBeeman92/household-ledger/issues/288)) ([e765cfd](https://github.com/JKBeeman92/household-ledger/commit/e765cfde2e49f9c8a7602b6c1cee4f40e521b943))
+* **ux:** one time-zone convention for stored times (UTC, labelled) ([#283](https://github.com/JKBeeman92/household-ledger/issues/283)) ([94f050f](https://github.com/JKBeeman92/household-ledger/commit/94f050f91e38e8dfb7b76f2cc2e6f716ee62ace2))
+* **ux:** release review: goal words clear of series, balances fit, confirm page states ([#293](https://github.com/JKBeeman92/household-ledger/issues/293)) ([ff70252](https://github.com/JKBeeman92/household-ledger/commit/ff7025249d31a27f4f314d543849d019a53dd1a8))
+* **ux:** review errors in plain words; mark the spare section; panel h3 on the scale ([#280](https://github.com/JKBeeman92/household-ledger/issues/280)) ([f29d025](https://github.com/JKBeeman92/household-ledger/commit/f29d025212d2a2a7ebe14caec3feb9264ea513a3))
+* **ux:** Reviews list and history: one empty state, a plain provider line, status chips ([#279](https://github.com/JKBeeman92/household-ledger/issues/279)) ([d218cc3](https://github.com/JKBeeman92/household-ledger/commit/d218cc344516c7f534eae1acc924931e38aad85e))
+* **ux:** say why controls are locked during a rebuild; one status line; results as chips ([#276](https://github.com/JKBeeman92/household-ledger/issues/276)) ([05104ec](https://github.com/JKBeeman92/household-ledger/commit/05104ec9da6b588de6a58b4f06e62927973ff33b))
+* **ux:** Settings sub-tabs scroll sideways on phones; tab names read cleanly ([#285](https://github.com/JKBeeman92/household-ledger/issues/285)) ([ec39366](https://github.com/JKBeeman92/household-ledger/commit/ec39366f59e68a61c7bfa64ac392ee65ba5005bd))
+* **ux:** Sources returns to the profile you saved ([#282](https://github.com/JKBeeman92/household-ledger/issues/282)) ([a776214](https://github.com/JKBeeman92/household-ledger/commit/a776214a7b04acc6ad5b7c59aa803d9fc890dc86))
+* **ux:** the source-profile page leads with the task; errors sit under kind and month ([#275](https://github.com/JKBeeman92/household-ledger/issues/275)) ([67c11c5](https://github.com/JKBeeman92/household-ledger/commit/67c11c5e64fbf537a6f6cba91fdde2bfc97546c9))
+* **ux:** Tokens and Webhooks: empty states, plain flashes, a reload-safe token, long lists ([#281](https://github.com/JKBeeman92/household-ledger/issues/281)) ([11e0d40](https://github.com/JKBeeman92/household-ledger/commit/11e0d4081f67bf6475be19b68f87bc2f73928712))
+
 ## [0.9.0](https://github.com/JKBeeman92/household-ledger/compare/v0.8.0...v0.9.0) (2026-12-01)
 
 
