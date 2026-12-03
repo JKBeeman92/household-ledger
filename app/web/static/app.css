@@ -275,6 +275,9 @@ table.edit [aria-invalid=true] { border-color: var(--danger); }
   /* Balances at the latest month-end (DS-TABLE-2): the same, so Status (Estimated, Carried) is in view; the name column is not cut short */
   #dash-root.hl .tbl.balances th, #dash-root.hl .tbl.balances td { padding-inline: var(--space-1); white-space: normal; overflow-wrap: anywhere; }
   #dash-root.hl .tbl.balances td:first-child { max-width: none; overflow: visible; }
+  /* Where the current pace leads (DS-TABLE-2): four columns fit at 390 px; the heads wrap and Net worth is in view */
+  #dash-root.hl .tbl.ahead th, #dash-root.hl .tbl.ahead td { padding-inline: var(--space-1); }
+  #dash-root.hl .tbl.ahead thead th, #dash-root.hl .tbl.ahead tbody th { white-space: normal; overflow-wrap: anywhere; }
   #dash-root.hl .tbl { max-width: 100%; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
   /* year tables: the first column (year / category / item) stays put while the numbers scroll under it */
   #dash-root.hl .tbl th:first-child, #dash-root.hl .tbl td:first-child { position: sticky; left: 0; z-index: 1; background: var(--surface-200); border-right: 1px solid var(--line); }

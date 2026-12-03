@@ -83,6 +83,7 @@ def _span(nw: dict[str, dict], months: list[str]) -> dict | None:
     start_m = before if before in nw else have[0]
     start, end = _nw_at(nw, start_m), _nw_at(nw, have[-1])
     return {"from": start_m, "to": have[-1], "start": start, "end": end,
+            "confirmed": all(nw[m].get("confirmed", True) for m in (start_m, have[-1])),   # false: an end holds balances not entered yet (#300)
             "change": round(end - start, 2) if start is not None and end is not None else None}
 
 
@@ -154,5 +155,5 @@ def review(monthly: list[dict], cat_month: list[dict], net_worth: list[dict], ba
             "decisions": {"checked": len(mine), "kept": kept, "rate": round(kept / len(mine), 3) if mine else None, "biggest": biggest},
             "events": [{k: e.get(k) for k in ("m", "label", "kind", "person")} for e in events if months[0] <= e["m"] <= months[-1]],
             "movers": movers,
-            "ahead": {k: ahead[k] for k in ("until", "pace", "pace_3", "cash", "net_worth", "debt_free", "growth_pct")} | {k: ahead.get(k) for k in ("pace_since", "pace_months", "pace_from", "pace_switch", "pace_switch_since", "pace_switch_event")} if ahead else None,
+            "ahead": {k: ahead[k] for k in ("until", "pace", "pace_3", "cash", "net_worth", "debt_free", "growth_pct")} | {k: ahead.get(k) for k in ("pace_since", "pace_months", "pace_from", "pace_switch", "pace_switch_since", "pace_switch_event", "net_worth_pretax", "net_worth_now_confirmed")} if ahead else None,
             "withholding": withholding}

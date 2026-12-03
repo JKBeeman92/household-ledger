@@ -137,13 +137,16 @@ def compare(q: str, rows: list[dict], cats: list[dict], net_worth: list[dict] | 
         return {"by_dollars": by_dollars, "by_pct": by_pct,
                 "set_apart": sorted([r for r in kept_apart if r["change"]], key=lambda r: (-abs(r["change"]), r["category"]))}
 
-    def change_over(rows_by_m: dict, value) -> float | None:
+    def ends(rows_by_m: dict) -> tuple[str, str] | None:
         start, end = _mon(_idx(this["first"]) - 1), this["last"] if this["last"] in rows_by_m else (this["loaded"][-1] if this["loaded"] else None)
-        if end not in rows_by_m or start not in rows_by_m:
-            return None
-        return round(value(rows_by_m[end]) - value(rows_by_m[start]), 2)
+        return (start, end) if end in rows_by_m and start in rows_by_m else None
+
+    def change_over(rows_by_m: dict, value) -> float | None:
+        e = ends(rows_by_m)
+        return round(value(rows_by_m[e[1]]) - value(rows_by_m[e[0]]), 2) if e else None
 
     nw = {r["m"]: r for r in net_worth or []}
+    nw_ends = ends(nw)
     debt = {}
     for t in totals or []:
         if t.get("kind") == "debt":
@@ -160,6 +163,8 @@ def compare(q: str, rows: list[dict], cats: list[dict], net_worth: list[dict] | 
             "previous": vs(prev), "year_ago": vs(ago),
             "movers_previous": movers(prev, seasonal=True), "movers_year_ago": movers(ago),
             "net_worth_change": change_over(nw, lambda r: float(r["net_worth"])),
+            # both month-ends typed, not gaps carried or estimated (#300): otherwise the change is not settled yet
+            "net_worth_confirmed": None if nw_ends is None else all(nw[m].get("confirmed", True) for m in nw_ends),
             "debt_change": change_over({m: {"v": v} for m, v in debt.items()}, lambda r: r["v"]),
             "next": {"quarter": nxt, "months": months_next, "expected": ahead, "basis": "the same months a year before",
                      "coming_up": [c for c in coming_up or [] if c["m"] in months_next]}}
