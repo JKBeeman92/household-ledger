@@ -45,6 +45,8 @@ def test_the_dashboard_explains_itself_without_script_and_the_theme_follows_the_
     assert css.status_code == 200 and css.headers["content-type"].startswith("text/css")
     assert css.text.startswith("@media (prefers-color-scheme: light) { :root:not([data-theme]) { color-scheme: light;")
     assert "--surface-100: #efe9d8" in css.text and "--series-3:" in css.text   # the shipped kit's day tokens
+    # the marks follow only without script: with it, night mode under a light OS also has no data-theme and keeps the night mark
+    assert ":root:not([data-theme]) .mark-day { display: inline-block !important; }" in css.text and ".mark-day" not in CSS.split(".mark-day { display: none !important; }")[0]
 
 
 def test_the_masthead_and_tiles_say_things_once():
@@ -52,6 +54,8 @@ def test_the_masthead_and_tiles_say_things_once():
     assert '<span class="hh-name">' in DASH and "household.name or 'Household'" not in DASH
     assert re.search(r"@media \(min-width: 601px\) \{ #dash-root \.eyebrow \.hh-name \{ display: none; \} \}", CSS)
     assert 'data-draw="tiles-note"' in DASH and "no full year before to compare (" not in DASH
+    # the note is for a short history only; with a full year before, a tile whose change is missing (no debt that year) says so itself
+    assert "el.textContent = r && n != null && n < 12 ?" in DASH and "n >= 12 ? 'none the year before to compare'" in DASH
 
 
 def test_the_graticule_runs_to_the_foot_of_a_short_page():
@@ -64,7 +68,8 @@ def test_a_money_field_in_the_balances_form_shows_the_currency(client, reset_db)
     from app import web_helpers
     assert web_helpers.templates.env.get_template("_balances.html").render
     src = (ROOT / "app" / "web" / "templates" / "_balances.html").read_text()
-    assert '<span class="money-in"><span class="cur" aria-hidden="true">{{ currency_symbol() }}</span><input id="bal-' in src
+    assert '<span class="money-in" style="--cur-w: {{ cur|length }}"><span class="cur" aria-hidden="true">{{ cur }}</span><input id="bal-' in src
+    assert "var(--cur-w, 1)" in CSS   # a wider mark (CHF, kr) widens the field's left padding, so it never sits over the figure
     tpl = web_helpers.templates.env.from_string("{{ currency_symbol() }}")
     assert tpl.render(fmt={"currency": "USD", "locale": "en-US"}) == "$"
     assert tpl.render(fmt={"currency": "EUR", "locale": "de-DE"}) == "€"

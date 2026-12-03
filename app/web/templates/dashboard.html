@@ -1019,13 +1019,14 @@ const delta = (name, calc, field, goodUp) => dash.draw(name, (el) => {
   if (g.status !== 'ok' || !g.data[0]) { el.textContent = '—'; return; }
   const v = g.data[0][field];
   // no year before to compare: said once, under the row (tiles-note), not on each of the three tiles that have no change to show
-  if (v == null) { el.textContent = field === 'savings_rate' || g.data[0].prior_months == null ? '—' : ''; return; }
+  // with a full year before, a null change means that year had none of it (no debt, say): nothing to compare, said on the tile itself
+  if (v == null) { const n = g.data[0].prior_months; el.textContent = field === 'savings_rate' || n == null ? '—' : n >= 12 ? 'none the year before to compare' : ''; return; }
   const pre = field === 'savings_rate' ? g.data[0].savings_rate_pretax : null;
   el.textContent = (field === 'savings_rate' ? dash.fmt.pct(1)(v) + ' of income kept' + (pre != null ? `, ${dash.fmt.pct(1)(pre)} counting pre-tax saving` : '') : HL.pct(v) + ' vs prior 12 months');
   if (field !== 'savings_rate') el.classList.add((v >= 0) === goodUp ? 'up' : 'down'); else el.classList.add(v >= 0 ? 'up' : 'down');
 });
 dash.draw('tiles-note', (el) => { const g = dash.data('last12'), r = g.status === 'ok' ? g.data[0] : null, n = r ? r.prior_months : null;
-  el.textContent = r && n != null && ['income_delta', 'spend_delta', 'debt_delta'].some((k) => r[k] == null) ? (n ? `Income, living spend and debt payments have no full year before them to compare yet (${n} month${n === 1 ? '' : 's'} loaded before).` : 'Income, living spend and debt payments have no earlier year to compare yet.') : ''; });
+  el.textContent = r && n != null && n < 12 ? (n ? `Income, living spend and debt payments have no full year before them to compare yet (${n} month${n === 1 ? '' : 's'} loaded before).` : 'Income, living spend and debt payments have no earlier year to compare yet.') : ''; });
 for (const [sfx, calc] of [['n', 'last12'], ['r', 'last12_real']]) {
   tile('t-inc-' + sfx, calc, 'income', HL.money); tile('t-sp-' + sfx, calc, 'spend', HL.money); tile('t-db-' + sfx, calc, 'debt', HL.money); tile('t-net-' + sfx, calc, 'net', HL.money);
   delta('d-inc-' + sfx, calc, 'income_delta', true); delta('d-sp-' + sfx, calc, 'spend_delta', false); delta('d-db-' + sfx, calc, 'debt_delta', false); delta('d-sr-' + sfx, calc, 'savings_rate', true);

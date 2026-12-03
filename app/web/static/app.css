@@ -120,15 +120,13 @@
 :root[data-motion="lively"] #rebuild-banner.nudge:not([hidden]) { animation: app-nudge var(--t-slow) var(--ease) backwards; }
 :root { color-scheme: dark; }
 :root[data-theme="light"] { color-scheme: light; }
-/* with script off nothing sets data-theme, so a light OS gets day from /brand/theme-os.css (base.html's <noscript>): the marks follow it */
-@media (prefers-color-scheme: light) { :root:not([data-theme]) .mark-day { display: inline-block !important; } :root:not([data-theme]) .mark-night { display: none !important; } }
 
 html, body { margin: 0; background: var(--surface-100); color: var(--ink); font-family: var(--font-sans); font-size: var(--text-body); line-height: 1.45; }
 /* the page is a chart table: a faint graticule under everything (a kit sets --graticule: transparent to leave the paper plain) */
 /* a money field's currency mark sits inside its left edge; the value typed stays a plain number (DS-WORD-6) */
 .money-in { position: relative; display: inline-block; }
 .money-in .cur { position: absolute; left: var(--space-2); top: 50%; transform: translateY(-50%); color: var(--ink-muted); pointer-events: none; }
-.money-in input { padding-left: calc(var(--space-2) + 1.4ch + var(--space-1)); }
+.money-in input { padding-left: calc(var(--space-2) + (var(--cur-w, 1) * 1.15 + .25) * 1ch + var(--space-1)); }   /* --cur-w: the mark's length, as CHF or kr are wider than $ */
 /* the dashboard's eyebrow names the household only where the header does not (a phone hides it, and so does print) */
 @media (min-width: 601px) { #dash-root .eyebrow .hh-name { display: none; } }
 .hl .tiles-note:empty { display: none; }
