@@ -81,7 +81,7 @@ def test_settings_lists_the_names_the_data_has_and_saves_a_dimension(client, res
                 assert f"Filter the {len(have[d])} {appearance.LABELS[d][0].lower()}</label>" in html
     # how colours and hiding work is said once, in plain words, above the sub-tabs; each tab has one short line of its own
     assert html.count('id="appearance-how"') == 1 and html.index('id="appearance-how"') < html.index('data-subtabs="appearance"')
-    section = html[html.index('id="sp-appearance"'):html.index('<script src="/static/settings.js"')]
+    section = html[html.index('id="sp-appearance"'):html.index('<script src="/static/settings.js')]
     for word in ("palette slot", "rank", "rebuild", "palette order"):
         assert word not in section, word
     for d, (_, noun, chart) in appearance.LABELS.items():

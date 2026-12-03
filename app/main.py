@@ -1,5 +1,6 @@
 """Bearings: the FastAPI app. Routes live in app/routes/: auth, pages, upload (close a month), settings editors, api, brand."""
 from __future__ import annotations
+from urllib.parse import parse_qs
 import asyncio
 import logging
 import secrets
@@ -60,7 +61,18 @@ app.add_middleware(GZipMiddleware, minimum_size=1024)
 app.add_middleware(SecurityHeaders)   # CSP nonce + security headers on every response
 app.add_middleware(ProxyHeadersMiddleware, trusted_hosts=settings.forwarded_allow_ips)   # here, not uvicorn --proxy-headers, so the line below still sees the peer (#111)
 app.add_middleware(RequestIdMiddleware)   # outermost, so every log line and response carries the request id
-app.mount("/static", StaticFiles(directory=ROOT / "web" / "static"), name="static")
+class StaticAssets(StaticFiles):
+    """A /static URL with ?v=<version> (static_url in the templates) never changes under that version: cache it for a year. Without one,
+    revalidate through the ETag, so a hand-typed or old link still gets the current file."""
+    async def get_response(self, path, scope):
+        resp = await super().get_response(path, scope)
+        if resp.status_code in (200, 304):
+            v = parse_qs(scope.get("query_string", b"").decode("latin-1")).get("v", [""])[0]
+            resp.headers["Cache-Control"] = "public, max-age=31536000, immutable" if v and v != "unknown" else "no-cache"
+        return resp
+
+
+app.mount("/static", StaticAssets(directory=ROOT / "web" / "static"), name="static")
 for module in (brand, auth, pages, upload, sources, settings_routes,   # sources before settings: its POST /settings/sources must win over /settings/{key}
                 api, build, findings, months, checklist, balances, checkin_routes, schemas, cpi, reviews, review_audit, review_prompt, ops, export, tokens, webhooks, decision_routes, yearly_bill_routes, tax_routes, purchase_routes, yearly_checklist_routes, suggest):
     app.include_router(module.router)

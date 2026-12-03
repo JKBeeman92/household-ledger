@@ -41,5 +41,5 @@
     </tr>{% endfor %}</tbody>
   </table></div>
 </section>
-{% if plan|length > 8 %}<script src="/static/filter-table.js" defer></script>{% endif %}
+{% if plan|length > 8 %}<script src="{{ static_url('filter-table.js') }}" defer></script>{% endif %}
 {% endblock %}
