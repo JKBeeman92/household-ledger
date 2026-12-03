@@ -19,8 +19,8 @@ def _status(conn, month, state):
            ([f"{len(un)} unmapped item{'s' * (len(un) != 1)}"] if un else [])
     if not bits:
         n = _ok(rec)
-        if not n:   # nothing loaded: there is nothing to reconcile, so this step cannot be done yet
-            return "todo", "nothing to check yet: no month is loaded"
+        if not n:   # this month not loaded (or not built yet): there is nothing to reconcile, so this step cannot be done yet
+            return "todo", "nothing to check yet: this month is not loaded"
         return "done", f"all {n} envelope-months reconcile, and every item is mapped"
     if "books" in (state.get("ack") or {}):
         return "done", "; ".join(bits) + " (acknowledged)"
