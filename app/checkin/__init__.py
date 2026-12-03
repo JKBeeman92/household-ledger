@@ -11,7 +11,11 @@ Modes: the last budget month of a quarter runs in quarter mode and the last of t
 
 Catching up: months before the latest loaded month with no completed check-in get the short form (`short=True`: files, clean books,
 balances); only the latest month gets the full flow and the review. Completing stays a browser action (a household's sign-off);
-`python -m app.admin checkin status YYYY-MM` prints where a check-in stands."""
+`python -m app.admin checkin status YYYY-MM` prints where a check-in stands.
+
+Restatement (#300): Done keeps the month's headline totals (`figures`: income, spend, debt, net from the monthly dataset). When a later
+upload or rebuild changes them, `restated()` gives the before and after, shown on the check-in page and on Close a month. Nothing is
+locked: corrections stay possible, they are only made visible. A check-in finished before #300 has no figures and shows no note."""
 from __future__ import annotations
 import datetime as dt
 import importlib
@@ -72,7 +76,45 @@ def loaded_months(conn) -> list[str]:
 
 
 def row(conn, month: str) -> dict | None:
-    return _x(conn, "SELECT month, mode, steps, completed_at, completed_by, reopened_at FROM checkins WHERE month=%s", (month,)).fetchone()
+    return _x(conn, "SELECT month, mode, steps, completed_at, completed_by, reopened_at, figures FROM checkins WHERE month=%s", (month,)).fetchone()
+
+
+FIGURES = (("income", "Income"), ("spend", "Living spend"), ("debt", "Debt payments"), ("net", "Net kept"))   # label, not a role
+
+
+def month_figures(conn, month: str) -> dict | None:
+    """The month's headline totals as the monthly dataset has them now (nominal dollars), or None before a build has the month."""
+    r = _x(conn, "SELECT r FROM datasets, jsonb_array_elements(rows) r WHERE name='monthly' AND r->>'m'=%s", (month,)).fetchone()
+    return {k: round(float(r["r"][k] or 0), 2) for k, _ in FIGURES} if r else None
+
+
+def _changes(before: dict | None, now: dict | None) -> list[dict]:
+    if not before or not now:
+        return []
+    return [{"key": k, "label": label, "before": before[k], "after": now[k], "delta": round(now[k] - before[k], 2)}
+            for k, label in FIGURES if k in before and abs(now[k] - before[k]) >= 0.005]
+
+
+def restated(conn, month: str, r: dict | None = None) -> list[dict]:
+    """The totals that moved since the check-in was finished: [{label, before, after, delta}], empty when none did, when the
+    check-in is not finished, or when it was finished before figures were kept (no false alarm)."""
+    r = r if r is not None else row(conn, month)
+    return _changes(r["figures"], month_figures(conn, month)) if is_done(r) and r.get("figures") else []
+
+
+def restatements(conn) -> dict[str, list[dict]]:
+    """Every finished check-in whose totals moved since, by month: for Close a month's list of loaded months."""
+    done = _x(conn, "SELECT month, figures FROM checkins WHERE completed_at IS NOT NULL AND reopened_at IS NULL AND figures IS NOT NULL").fetchall()
+    if not done:
+        return {}
+    rows = _x(conn, "SELECT rows FROM datasets WHERE name='monthly'").fetchone()
+    now = {r["m"]: {k: round(float(r.get(k) or 0), 2) for k, _ in FIGURES} for r in ((rows or {}).get("rows") or [])}
+    return {d["month"]: ch for d in done if (ch := _changes(d["figures"], now.get(d["month"])))}
+
+
+def finished(conn) -> list[str]:
+    """Months whose check-in is finished, oldest first: Close a month warns before an upload into one of them."""
+    return [r["month"] for r in _x(conn, "SELECT month FROM checkins WHERE completed_at IS NOT NULL AND reopened_at IS NULL ORDER BY month").fetchall()]
 
 
 def is_done(r: dict | None) -> bool:
@@ -128,7 +170,7 @@ def overview(conn, month: str) -> dict:
                       "actions": s.actions, "template": f"checkin/_{k}.html", "context": s.context(conn, month, state)})
     blocking = [s for s in steps if s["status"] in ("todo", "attention")]
     return {"month": month, "mode": mode, "short": short, "steps": steps, "done": is_done(r), "row": r, "can_complete": not blocking,
-            "to_do": len(blocking), "missing": missing(conn, month) if not short else []}
+            "to_do": len(blocking), "missing": missing(conn, month) if not short else [], "restated": restated(conn, month, r)}
 
 
 def _save_state(conn, month: str, state: dict) -> None:
@@ -165,10 +207,12 @@ def complete(conn, month: str, by: str) -> dict:
     state = dict((r["steps"] if r else {}) or {})
     state["done_steps"] = [s["key"] for s in ov["steps"]]
     state["done_status"] = {s["key"]: s["status"] for s in ov["steps"]}
-    _x(conn, "INSERT INTO checkins (month, mode, steps, completed_at, completed_by) VALUES (%s,%s,%s::jsonb, now(), %s) "
+    # the totals signed off on (#300): a finish after a reopen signs off on the figures as they are now, so it takes them afresh
+    figs = month_figures(conn, month)
+    _x(conn, "INSERT INTO checkins (month, mode, steps, completed_at, completed_by, figures) VALUES (%s,%s,%s::jsonb, now(), %s, %s::jsonb) "
              "ON CONFLICT (month) DO UPDATE SET steps=EXCLUDED.steps, completed_at=COALESCE(checkins.completed_at, now()), "
-             "completed_by=COALESCE(checkins.completed_by, EXCLUDED.completed_by), reopened_at=NULL, updated_at=now()",
-       (month, ov["mode"], json.dumps(state), by))
+             "completed_by=COALESCE(checkins.completed_by, EXCLUDED.completed_by), reopened_at=NULL, figures=EXCLUDED.figures, updated_at=now()",
+       (month, ov["mode"], json.dumps(state), by, json.dumps(figs) if figs else None))
     return overview(conn, month)
 
 

@@ -109,5 +109,14 @@ A done check-in can be reopened with **Reopen the check-in** (a late correction,
 kept, and **Finish the check-in** records it again. A step added by a later release appears on check-ins not yet done, never on
 done ones.
 
+## When a finished month changes
+
+Finishing keeps the month's headline figures: income, living spend, debt payments and net kept. Uploading that month's files again,
+or a rebuild after a mapping change, can move them. The month is not locked, because a correction should stay possible, but it is not
+silent either: the check-in shows **Restated since the check-in** with each figure as it was finished on, as it is now, and the change,
+and Close a month lists the same under Loaded months. Before an upload, Close a month says which chosen files are for a month whose
+check-in is finished. To sign off on the new figures, reopen the check-in and finish it again. A check-in finished before 1.0.0 kept
+no figures, so it shows no such note.
+
 From a shell: `python -m app.admin checkin status [YYYY-MM]` prints the steps and exits 0 when done, 1 while steps are left.
 Completing stays in the browser: it is the household's sign-off.

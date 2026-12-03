@@ -7,6 +7,18 @@ addEventListener('DOMContentLoaded', () => {
     const show = () => { list.replaceChildren(...[...input.files].map(f => Object.assign(document.createElement('li'), {textContent: f.name + ' (' + Math.max(1, Math.round(f.size / 1024)) + ' KB)'}))); };
     zone.querySelector('.dz-hint').hidden = false;
     input.addEventListener('change', show);
+    // a chosen file named for a month whose check-in is finished: say so before it is uploaded (#300)
+    const fin = document.getElementById('finished-note'), warn = document.getElementById('finished-warn');
+    if (fin && warn) {
+      const done = new Set(fin.dataset.finished.split(' ')), fmt = m => new Date(m + '-15').toLocaleDateString(undefined, {month: 'long', year: 'numeric'});
+      // the month in either naming scheme (pipeline/filenames.py): YYYY-MM-… or EveryDollar's <hex>-MM-YYYY-EveryDollar-…
+      const monthOf = n => { let x = n.match(/^(\d{4})-(0[1-9]|1[0-2])-/); if (x) return x[1] + '-' + x[2]; x = n.match(/-(0[1-9]|1[0-2])-(\d{4})-EveryDollar-/i); return x ? x[2] + '-' + x[1] : null; };
+      const check = () => { const hit = [...new Set([...input.files].map(f => monthOf(f.name)).filter(m => m && done.has(m)))].sort();
+        warn.replaceChildren(); if (!hit.length) return;
+        const p = Object.assign(document.createElement('p'), {className: 'edge edge-note', textContent: hit.map(fmt).join(', ') + (hit.length === 1 ? ' has' : ' have') + ' a finished check-in: uploading restates it, and the check-in will show what changed.'});
+        p.style.setProperty('--edge', 'var(--warning)'); warn.append(p); };
+      input.addEventListener('change', check); zone.addEventListener('drop', () => setTimeout(check));
+    }
     ['dragenter', 'dragover'].forEach(t => zone.addEventListener(t, e => { e.preventDefault(); zone.classList.add('over'); }));
     ['dragleave', 'drop'].forEach(t => zone.addEventListener(t, e => { e.preventDefault(); zone.classList.remove('over'); }));
     zone.addEventListener('drop', e => { if (e.dataTransfer && e.dataTransfer.files.length) { input.files = e.dataTransfer.files; show(); } });
@@ -32,7 +44,7 @@ addEventListener('DOMContentLoaded', () => {
   setTimeout(poll, 1500);
 });
 </script>{% endblock %}
-{% block content %}{% from "_busy.html" import locked, busy_note %}{% set busy = build.state == 'running' %}
+{% block content %}{% from "_busy.html" import locked, busy_note %}{% from "_restated.html" import restated_figures %}{% set busy = build.state == 'running' %}
 {# the eyebrow names the latest budget month loaded, not the heading again (DS-WORD-2); the header's tab already says Close a month #}
 <p class="eyebrow">{% if months %}Latest budget month: {{ months[0]|month }}{% else %}No months loaded yet{% endif %}</p>
 <h1 class="page-title loose">Close a month</h1>
@@ -52,6 +64,13 @@ addEventListener('DOMContentLoaded', () => {
   <p class="muted">{{ last_upload.created_at|datetime }} · {{ last_upload.results|selectattr('ok')|list|length }} of {{ last_upload.results|length }} files stored.</p>
   {% set rejected = last_upload.results|rejectattr('ok')|list %}<details {% if rejected or last_upload.results|length <= 8 %}open{% endif %}><summary>Show the {{ last_upload.results|length }} file{{ '' if last_upload.results|length == 1 else 's' }}{% if rejected %} ({{ rejected|length }} rejected){% endif %}</summary>
   <ul class="upload-results" data-list="unbounded">{% for r in last_upload.results %}<li><span class="status-chip {{ 'ok' if r.ok else 'bad' }}">{{ 'Stored' if r.ok else 'Rejected' }}</span><span class="mono">{{ r.name }}</span>{% if r.source %} <span class="muted">(from {{ r.source }})</span>{% endif %}: {{ r.detail }}</li>{% endfor %}</ul></details>
+  {#- what to do next (#300, ux-marketing-6): the check-in of the latest month this upload stored; a finished one it restated says so.
+      A plain button: Upload and rebuild is the view's one primary (DS-BTN-1) #}
+  {%- set up_months = last_upload.results|selectattr('ok')|selectattr('month')|map(attribute='month')|unique|sort|list %}
+  {%- for m in up_months if m in restated %}<p class="edge edge-note restated-note" style="--edge: var(--warning)"><span class="status-chip warn">Restated since the check-in</span>
+    {{ m|month }}'s check-in was finished on other figures: {{ restated_figures(restated[m]) }}.</p>{% endfor %}
+  {%- if up_months %}{% set m = up_months[-1] %}<p class="mb-0"><a class="btn" id="continue-checkin" href="/checkin/{{ m }}">{{ 'See' if m in finished else 'Continue' }} the {{ m|month }} check-in</a>
+    <span class="muted">{{ 'finished already; it shows what this upload changed' if m in finished else 'the sit-down with the month: balances, goals and the review' }}</span></p>{% endif %}
 </div>{% endif %}
 <div class="row mt-4">
   <form class="panel" method="post" action="/upload" enctype="multipart/form-data">{{ csrf_field(request) }}
@@ -61,8 +80,15 @@ addEventListener('DOMContentLoaded', () => {
     <div id="dropzone" class="dropzone"><input id="files" name="files" type="file" accept=".csv,.zip" multiple required>
       <p class="muted dz-hint" hidden>Drop CSV or zip files here, or choose them above.</p></div>
     <ul id="file-list" class="muted file-list" aria-live="polite"></ul>
+    {%- if finished %}
+    {# under the file list, above the button; the live region is always present and only its text changes (#300) #}
+    <div id="finished-warn" role="status" aria-live="polite"></div>{% endif %}
     <p class="mt-4"><button class="btn primary" type="submit" id="upload-btn"{{ locked(busy, 'upload-busy') }}>Upload and rebuild</button></p>
     {{ busy_note(busy, 'upload-busy') }}
+    {%- if finished %}
+    {# before an upload (#300, auditor-7): a month whose check-in is finished is restated by its files again; not refused, said #}
+    <p class="muted" id="finished-note" data-finished="{{ finished|join(' ') }}">{{ finished|length }} month{{ '' if finished|length == 1 else 's' }} ha{{ 's' if finished|length == 1 else 've' }} a finished check-in, the latest {{ finished[-1]|month }}. Uploading one of them again restates figures already signed off on; its check-in then shows the before and after.</p>
+    {% endif %}
     <p class="muted">On arrival each envelope's transactions are checked against its Spent, then the ledger rebuilds.</p>
     <details class="keyhelp" id="upload-which"><summary>Several months, another budget tool, the internal format</summary>
     <ul class="indent-list">
@@ -100,6 +126,7 @@ addEventListener('DOMContentLoaded', () => {
 <div class="panel mt-4" id="loaded-months" tabindex="-1">
   <h2>Loaded months</h2>
   <p class="muted">{{ files|length|number }} files · {{ months|length|number }} budget months{% if months %} · {{ months[-1]|month_short }} → {{ months[0]|month_short }}{% endif %}.</p>
+  {% if restated %}<p class="edge edge-note" id="restated-months" style="--edge: var(--warning)">{% for m, ch in restated|dictsort %}<span class="status-chip warn">Restated since the check-in</span> <a href="/checkin/{{ m }}">{{ m|month }}</a>: {{ restated_figures(ch) }}.{% if not loop.last %}<br>{% endif %}{% endfor %}</p>{% endif %}
   <form method="post" action="/rebuild" class="mb-3">{{ csrf_field(request) }}<button class="btn" type="submit" id="rebuild-btn"{{ locked(busy, 'rebuild-busy') }}>Rebuild without uploading</button> <span class="muted">after editing Item mapping, CPI, goals, events or rules</span>
     {{ busy_note(busy, 'rebuild-busy') }}</form>
   {% set replaced = files|selectattr('replaced_at')|list %}<details {% if files|length <= 8 %}open{% endif %}><summary class="muted">Show the {{ files|length }} file{{ '' if files|length == 1 else 's' }}{% if replaced %} ({{ replaced|length }} replaced){% endif %}</summary>
