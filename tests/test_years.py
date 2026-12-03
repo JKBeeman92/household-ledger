@@ -198,3 +198,22 @@ def test_cli(client, sample, capsys):
     assert admin.main(["yearly-checklist", "list", "--year", "2025"]) == 0
     out = capsys.readouterr().out
     assert "insurance\tReview insurance renewals and coverage\tdone" in out and "renewed" in out
+
+
+def test_a_partial_year_is_also_set_against_the_same_months_of_the_year_before():
+    """#300 (auditor-6): a yearly premium in February sits on both sides of year-to-date against prior-year-to-date, while the whole-year
+    month-at-a-time comparison (`previous`, `change`, `movers`, unchanged) spreads it over twelve months."""
+    def spend(m):
+        return 1100.0 if m.endswith("-02") else 140.0
+    ms = months("2025-01", 18)
+    monthly = [mrow(m, 5000.0, spend(m)) for m in ms]
+    cat = [{"m": m, "category": "Insurance", "amount": spend(m), "amount_real": spend(m)} for m in ms]
+    r = yr.review(monthly, cat, [], [], [], [], [], "2026-06")
+    assert r["previous"]["months"] == 12 and r["change"]["spend"]["per_month"] != 0          # meaning kept: the whole year before
+    assert r["same_months"]["months"] == 6 and (r["same_months"]["first"], r["same_months"]["last"]) == ("2025-01", "2025-06")
+    assert r["same_months"]["spend"] == r["this"]["spend"] and r["change_same_months"]["spend"]["per_month"] == 0
+    assert r["movers_same_months"]["nominal"][0]["change"] == 0
+    full = yr.review(monthly, cat, [], [], [], [], [], "2025-12")
+    assert full["same_months"] is None and full["change_same_months"] is None   # a whole year compares as before
+    gap = [r for r in monthly if r["m"] != "2025-03"]
+    assert yr.review(gap, cat, [], [], [], [], [], "2026-06")["same_months"] is None   # only with every same month loaded

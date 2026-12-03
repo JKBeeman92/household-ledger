@@ -162,7 +162,9 @@ def test_the_fixes_in_a_browser(sample, width, theme):   # noqa: F811
     q = s["quarter"]
     assert q["heads"] == ["Figure", "2026 Q2", "2026 Q1", "Change from 2026 Q1", "2025 Q2", "Change from 2025 Q2"]
     for t in (q["compare"], q["year"], q["movers"]):
-        assert not re.search(s["hyphen"], t) and "−" in t
+        assert not re.search(s["hyphen"], t)
+    for t in (q["compare"], q["movers"]):   # the year table compares the same months since #300: in the sample every change is a rise
+        assert "−" in t
     assert q["alsoItems"] == 1
     assert q["alsoHidden"] is True   # the sample's previous-quarter table says it once under the table; no row is stamped
     # a change that rounds to nothing is "no change" in both quarter tables, as the check-in says it (review finding 2)

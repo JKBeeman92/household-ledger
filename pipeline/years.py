@@ -20,6 +20,10 @@ figure is the sum of its months (a total) with its per-month figure beside it; a
                    the categories in `set_apart` (debt and savings groups) are left out, as on the Quarter tab.
   ahead            the look ahead's 12-month row (#148): "where next year leads", with its averaging window (pace_from, pace_months,
                    pace_since, and pace_switch* when a new normal is still to switch, #236).
+  same_months      (#300) when the year is partial and the previous year has every one of the same months loaded: the previous year's
+                   sums over those months only (year to date against the prior year to date, the standard comparison), with
+                   `change_same_months` and `movers_same_months` worked as `change` and `movers` are. None otherwise; then the
+                   month-at-a-time comparison above is the one to read. `previous`, `change` and `movers` keep their meaning.
   withholding      every recorded tax outcome (#153, a refund positive, a bill negative), oldest first, and `adjust`: true when the two
                    latest tax years are consecutive and each is a refund or a bill of at least `withholding_note_at` ("consider adjusting
                    withholding"); `adjust_kind` says which way the two went (refund, owed, or mixed)."""
@@ -127,7 +131,11 @@ def review(monthly: list[dict], cat_month: list[dict], net_worth: list[dict], ba
         e["checked"] += 1; e["kept"] += 1 if d["verdict"] == "kept" else 0.5 if d["verdict"] == "partly" else 0
     biggest = sorted(by_id.values(), key=lambda e: (-e["aim"], e["text"]))[:3]
     # category movers, a month at a time
-    movers = None
+    same = None
+    if this["months"] < 12:   # year to date against the same months of the year before, when every one of them is loaded (#300)
+        same_ms = [_mon(_idx(m) - 12) for m in months if m in mon]
+        same = _sums(mon, same_ms) if all(m in mon for m in same_ms) else None
+    movers = movers_same = None
     if prev:
         def per(ms, field):
             out: dict[str, float] = {}
@@ -142,6 +150,14 @@ def review(monthly: list[dict], cat_month: list[dict], net_worth: list[dict], ba
             rows = [{"category": c, "per_month": round(a.get(c, 0) / n, 2), "was": round(b.get(c, 0) / pn, 2),
                      "change": round(a.get(c, 0) / n - b.get(c, 0) / pn, 2)} for c in set(a) | set(b) if c not in (set_apart or set())]
             movers[key] = sorted(rows, key=lambda r: (-abs(r["change"]), r["category"]))[:top]
+        if same:
+            sms = [_mon(_idx(m) - 12) for m in months if m in mon]
+            movers_same = {}
+            for field, key in (("amount", "nominal"), ("amount_real", "real")):
+                a, b = per(set(m for m in months if m in mon), field), per(set(sms), field)
+                rows = [{"category": c, "per_month": round(a.get(c, 0) / n, 2), "was": round(b.get(c, 0) / n, 2),
+                         "change": round((a.get(c, 0) - b.get(c, 0)) / n, 2)} for c in set(a) | set(b) if c not in (set_apart or set())]
+                movers_same[key] = sorted(rows, key=lambda r: (-abs(r["change"]), r["category"]))[:top]
     ahead = next((r for r in look_ahead if r.get("h") == 12 and r.get("m") == closing), None)
     outs = sorted(({"year": str(o["year"]), "amount": round(float(o["amount"]), 2)} for o in tax_outcomes or []), key=lambda o: o["year"])
     last2 = outs[-2:]
@@ -155,5 +171,6 @@ def review(monthly: list[dict], cat_month: list[dict], net_worth: list[dict], ba
             "decisions": {"checked": len(mine), "kept": kept, "rate": round(kept / len(mine), 3) if mine else None, "biggest": biggest},
             "events": [{k: e.get(k) for k in ("m", "label", "kind", "person")} for e in events if months[0] <= e["m"] <= months[-1]],
             "movers": movers,
+            "same_months": ({**same, "year": plabel} if same else None), "change_same_months": _change(this, same), "movers_same_months": movers_same,
             "ahead": {k: ahead[k] for k in ("until", "pace", "pace_3", "cash", "net_worth", "debt_free", "growth_pct")} | {k: ahead.get(k) for k in ("pace_since", "pace_months", "pace_from", "pace_switch", "pace_switch_since", "pace_switch_event", "net_worth_pretax", "net_worth_now_confirmed")} if ahead else None,
             "withholding": withholding}
