@@ -75,3 +75,12 @@ def test_a_money_field_in_the_balances_form_shows_the_currency(client, reset_db)
     tpl = web_helpers.templates.env.from_string("{{ currency_symbol() }}")
     assert tpl.render(fmt={"currency": "USD", "locale": "en-US"}) == "$"
     assert tpl.render(fmt={"currency": "EUR", "locale": "de-DE"}) == "€"
+
+
+def test_a_tab_inside_the_edge_fade_counts_as_off_screen():
+    # ux-critique: the selected tab (and its focus ring) must not sit under the 48px mask, in the dashboard's row or the top bar's
+    body = DASH[DASH.index("const showTab = (name) =>"):DASH.index("tabs.forEach((b) => b.addEventListener('click'")]
+    assert "n.left + m" in body and "n.right - m" in body and "paddingLeft" not in body
+    shell = BASE[BASE.index("const showCurrent"):BASE.index("let lastWidth")]
+    assert "n.left + m" in shell and "n.right - m" in shell and "paddingLeft" not in shell
+    assert re.search(r"\.topbar nav, #dash-root\.hl \.tabs \{ scroll-padding-inline: 48px", CSS)

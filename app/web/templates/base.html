@@ -76,7 +76,9 @@
   const showCurrent = () => { const cur = document.querySelector('.topbar nav [aria-current=page]'), nav = cur && cur.closest('nav');
     // an off-screen tab is brought to the row's start (clamped at its end): a snap point, which the row's scroll-snap keeps,
     // where a part-way offset would be snapped back off-screen
-    if (nav) { const n = nav.getBoundingClientRect(), c = cur.getBoundingClientRect(); if (c.left < n.left || c.right > n.right) nav.scrollLeft += c.left - n.left - parseFloat(getComputedStyle(nav).paddingLeft); } };
+    // a tab inside the 48px edge fade counts as off-screen: it is brought just clear of the fade
+    if (nav) { const n = nav.getBoundingClientRect(), c = cur.getBoundingClientRect(), m = innerWidth <= 820 ? 48 : 0;
+      if (c.left < n.left + m) nav.scrollLeft -= n.left + m - c.left; else if (c.right > n.right - m) nav.scrollLeft += c.right - (n.right - m); } };
   let lastWidth = innerWidth;
   addEventListener('load', () => { showCurrent(); scrollers().forEach((el) => { more(el); el.addEventListener('scroll', () => more(el), { passive: true }); }); });
   // a rotation or a narrower window can push the current tab off-screen again; only a change of width counts, so a phone's

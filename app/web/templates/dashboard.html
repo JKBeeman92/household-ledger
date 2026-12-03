@@ -973,7 +973,9 @@ const showTab = (name) => {
   // on a phone the selected tab is never off-screen: only the tab row scrolls, sideways (scrollIntoView would also move the page
   // and take it from the #fragment, DS-NAV-6); an off-screen tab goes to the row's start, a snap point, as the header's does
   const row = document.querySelector('#dash-root .tabs'), cur = tabs.find((b) => b.dataset.tab === name);
-  if (row && cur) { const n = row.getBoundingClientRect(), c = cur.getBoundingClientRect(); if (c.left < n.left || c.right > n.right) row.scrollLeft += c.left - n.left - parseFloat(getComputedStyle(row).paddingLeft); }
+  // the 48px edge fade hides what sits in it, so a tab inside the fade counts as off-screen and is brought just clear of it
+  if (row && cur) { const n = row.getBoundingClientRect(), c = cur.getBoundingClientRect(), m = innerWidth <= 820 ? 48 : 0;
+    if (c.left < n.left + m) row.scrollLeft -= n.left + m - c.left; else if (c.right > n.right - m) row.scrollLeft += c.right - (n.right - m); }
 };
 tabs.forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
 // roving tabindex: arrows, Home and End move focus and select (automatic activation, as the panels are already loaded)

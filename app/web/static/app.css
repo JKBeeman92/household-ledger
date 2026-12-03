@@ -369,6 +369,7 @@ table.edit [aria-invalid=true] { border-color: var(--danger); }
 .linkrow { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); align-items: center; }
 /* Phone scrollers (top nav, dashboard tabs) fade at the edge where more items are hidden; base.html sets data-more. */
 @media (max-width: 820px) {
+  .topbar nav, #dash-root.hl .tabs { scroll-padding-inline: 48px; }   /* snap points keep a tab clear of the fade */
   .topbar nav[data-more="end"], #dash-root.hl .tabs[data-more="end"] { mask-image: linear-gradient(to right, black calc(100% - 48px), transparent); }
   .topbar nav[data-more="start"], #dash-root.hl .tabs[data-more="start"] { mask-image: linear-gradient(to left, black calc(100% - 48px), transparent); }
   .topbar nav[data-more="both"], #dash-root.hl .tabs[data-more="both"] { mask-image: linear-gradient(to right, transparent, black 48px, black calc(100% - 48px), transparent); }
