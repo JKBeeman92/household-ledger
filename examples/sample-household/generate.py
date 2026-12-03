@@ -156,7 +156,7 @@ APPEARANCE = [
     {"dimension": "category", "name": "Housing", "color": "series-1"},
     {"dimension": "category", "name": "Food", "color": "series-3"},
     {"dimension": "employer", "name": "Hobbiton Mill", "color": "#2f7f9a"},
-    {"dimension": "person", "name": "Sam", "color": "series-6"},
+    {"dimension": "person", "name": "Sam", "color": "series-7"},
     {"dimension": "event_kind", "name": "family", "color": "series-5"},
     {"dimension": "item", "name": "Generosity", "hidden": True},
 ]
