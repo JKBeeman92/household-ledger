@@ -341,13 +341,16 @@ DTI_NOTE = ("Debt-to-income (#145): debt payments, and housing payments (the hou
 LOOK_AHEAD_NOTE = ("Where the current pace leads (#148): estimates, not a plan. pace is the average monthly net (income − living spend − debt "
                    "payments) of the pace_months budget months from pace_from (the averaging window: since pace_since when that is set), pace_3 of the last three. cash = pace × months + freed (debt payments freed "
                    "once a debt is paid off); net_worth = net worth now + cash + paid_down (what the payments take off the debts) + growth (only "
-                   "with assumed_growth_pct, else 0). debt_free leaves a mortgage out. No investment return or planned change is assumed: do not "
+                   "with assumed_growth_pct, else 0); net_worth_pretax adds pretax (the stated pre-tax saving × months, which the net-worth history "
+                   "counts in you_did) and is the figure the page shows. net_worth_now_confirmed false: today's net worth holds balances not "
+                   "entered yet. debt_free leaves a mortgage out. No investment return or planned change is assumed: do not "
                    "present these as forecasts.")
 
 
 def look_ahead_context(rows: list[dict], month: str) -> dict | None:
     """The 3, 12 and 36-month look ahead as of `month`: derived figures only; a freed payment is named by its debt's type, never its account."""
-    keep = ("h", "until", "pace", "pace_3", "pace_months", "pace_from", "pace_since", "cash", "cash_3", "freed", "paid_down", "growth_pct", "growth", "net_worth_now", "net_worth", "debt_free")
+    keep = ("h", "until", "pace", "pace_3", "pace_months", "pace_from", "pace_since", "cash", "cash_3", "freed", "paid_down", "growth_pct", "growth", "net_worth_now", "net_worth", "debt_free",
+            "pretax", "net_worth_pretax", "net_worth_now_confirmed")
     out = [{k: r.get(k) for k in keep} for r in rows if r.get("m") == month]
     return {"note": LOOK_AHEAD_NOTE, "horizons": out} if out else None
 
@@ -437,14 +440,17 @@ def dti_context(rows: list[dict], goals: dict, month: str) -> dict | None:
 NW_NOTE = ("Net worth (#146): assets less debts over the household's accounts, at the month-end. change splits into you_did (the month's "
            "income less living spend: kept plus paid on debts) and happened (investments and home estimates moving, interest, money in "
            "accounts not tracked); added is accounts new this month and closed accounts retired, so neither reads as progress. estimated "
-           "counts debts with no balance entered. Totals only: no account is named.")
+           "counts debts with no balance entered; unconfirmed counts every balance not entered for the month (carried counts the assets among them, "
+           "copied from the month before). When change_confirmed is false the month-end or the one before holds such a balance, so change "
+           "and happened are not settled: do not present happened as values moving (change_12_confirmed: the same for the twelve months). "
+           "Totals only: no account is named.")
 
 
 def nw_context(rows: list[dict], month: str) -> dict:
     r = next(x for x in rows if x["m"] == month)
     keep = ("assets", "debts", "net_worth", "net_worth_ex_home", "change", "you_did", "happened", "added", "closed", "estimated",
-            "change_12", "you_did_12", "happened_12")
-    return {"note": NW_NOTE, **{k: r[k] for k in keep}}
+            "change_12", "you_did_12", "happened_12", "unconfirmed", "carried", "change_confirmed", "change_12_confirmed")
+    return {"note": NW_NOTE, **{k: r.get(k) for k in keep}}
 
 
 EF_NOTE = ("Emergency fund (#150): months of outgo (living spend plus debt payments, averaged over outgo_months budget months from outgo_from: "

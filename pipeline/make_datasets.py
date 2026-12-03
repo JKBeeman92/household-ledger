@@ -21,7 +21,10 @@ PRETAX = None if not _pre or (_pre_share and not _gross) else round(sum(float(g[
 
 # monthly: nominal + real side by side
 mn = {r["m"]:r for r in D["monthly"]["nominal"]}; mr = {r["m"]:r for r in D["monthly"]["real"]}
-_rf = lambda m: (mr[m]["net"] / mn[m]["net"]) if mn[m]["net"] else (mr[m]["spend"] / mn[m]["spend"] if mn[m]["spend"] else 1)   # the month's price factor
+# the month's price factor, from the price index itself (base / the month's CPI), as aggregate.py deflates every row; a ratio of the
+# month's real to nominal net would break near zero net (#300). Months the index does not reach yet keep the factor 1.
+_cpi_m = {r["month"]: float(r["cpi"]) for r in csv.DictReader(open("cpi_u.csv"))}
+_rf = lambda m: D["meta"]["cpi_base"] / _cpi_m[m] if D["meta"].get("cpi_base") and _cpi_m.get(m) else 1
 _sr = lambda net, inc, pre: round((net + (pre or 0)) / (inc + (pre or 0)), 4) if inc + (pre or 0) else None
 w("monthly", [{"m":m, "income":mn[m]["income"], "spend":mn[m]["spend"], "debt":mn[m]["debt"], "net":mn[m]["net"],
                "income_real":mr[m]["income_real"] if "income_real" in mr[m] else mr[m]["income"],
@@ -111,7 +114,7 @@ w("coming_up", _payoff.coming_up(_payoffs, D["events"], _closing))
 # net_worth (#146): what the household did in a month is its income less living spend (net plus debt payments: paying down a loan is
 # the household's doing; the interest in those payments shows up in "what happened")
 _did = {m: mn[m]["net"] + mn[m]["debt"] + (PRETAX or 0) for m in mn}   # plus pre-tax saving (#152): the household's doing too
-_cpi = {r["month"]: float(r["cpi"]) for r in csv.DictReader(open("cpi_u.csv"))}
+_cpi = _cpi_m
 w("net_worth", _bal.net_worth(_brows, _did, _cpi, D["meta"]["cpi_base"]))
 # emergency_fund (#150): emergency money (asset accounts marked emergency) over the average monthly outgo (living spend plus debt
 # payments) of the trailing twelve budget months, or as many as there are. null coverage: no emergency account, or no outgo yet.
