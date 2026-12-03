@@ -7,7 +7,7 @@ from fastapi import APIRouter, BackgroundTasks, Request, Depends, UploadFile, Fi
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from ..config import settings
-from .. import db, auth, review, checkin
+from .. import db, auth, hooks, review, checkin
 from ..web_helpers import flash, render, _months, month_text, number_text
 from ..uploads import MAX_FILE_BYTES, expand_zip, is_zip, Item
 from psycopg.types.json import Jsonb
@@ -96,8 +96,8 @@ def upload(request: Request, background: BackgroundTasks, files: list[UploadFile
                 try:
                     info = ingest(conn, it.name, it.data, uploaded_by=user.get("email", ""))
                     res.update(ok=True, month=info["budget_month"], detail=f"{month_text(info['budget_month'])}, {info['kind'].replace('_', ' ')}, {number_text(info['rows'])} rows"); stored += 1
-                except Exception as e:  # noqa: BLE001
-                    conn.rollback(); res["detail"] = str(e)[:300]
+                except Exception as e:  # noqa: BLE001  a sentence for the household; a database error goes to the log (#300)
+                    conn.rollback(); res["detail"] = file_problem(it.name, e).removeprefix(f"{it.name}: ")   # the page names the file beside it
             results.append(res)
         # per-file results live in the database: a zip of a back catalogue would overflow the ~4 KB session cookie
         if results:   # only files waiting for the mapping step: nothing was stored or rejected yet
