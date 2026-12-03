@@ -62,11 +62,12 @@ addEventListener('DOMContentLoaded', () => {
   <p class="muted">{{ last_upload.created_at|datetime }} · {{ last_upload.results|selectattr('ok')|list|length }} of {{ last_upload.results|length }} files stored.</p>
   {% set rejected = last_upload.results|rejectattr('ok')|list %}<details {% if rejected or last_upload.results|length <= 8 %}open{% endif %}><summary>Show the {{ last_upload.results|length }} file{{ '' if last_upload.results|length == 1 else 's' }}{% if rejected %} ({{ rejected|length }} rejected){% endif %}</summary>
   <ul class="upload-results" data-list="unbounded">{% for r in last_upload.results %}<li><span class="status-chip {{ 'ok' if r.ok else 'bad' }}">{{ 'Stored' if r.ok else 'Rejected' }}</span><span class="mono">{{ r.name }}</span>{% if r.source %} <span class="muted">(from {{ r.source }})</span>{% endif %}: {{ r.detail }}</li>{% endfor %}</ul></details>
-  {#- what to do next (#300, ux-marketing-6): the check-in of the latest month this upload stored; a finished one it restated says so #}
+  {#- what to do next (#300, ux-marketing-6): the check-in of the latest month this upload stored; a finished one it restated says so.
+      A plain button: Upload and rebuild is the view's one primary (DS-BTN-1) #}
   {%- set up_months = last_upload.results|selectattr('ok')|selectattr('month')|map(attribute='month')|unique|sort|list %}
   {%- for m in up_months if m in restated %}<p class="edge edge-note restated-note" style="--edge: var(--warning)"><span class="status-chip warn">Restated since the check-in</span>
     {{ m|month }}'s check-in was finished on other figures: {{ restated_figures(restated[m]) }}.</p>{% endfor %}
-  {%- if up_months %}{% set m = up_months[-1] %}<p class="mb-0"><a class="btn primary" id="continue-checkin" href="/checkin/{{ m }}">{{ 'See' if m in finished else 'Continue' }} the {{ m|month }} check-in</a>
+  {%- if up_months %}{% set m = up_months[-1] %}<p class="mb-0"><a class="btn" id="continue-checkin" href="/checkin/{{ m }}">{{ 'See' if m in finished else 'Continue' }} the {{ m|month }} check-in</a>
     <span class="muted">{{ 'finished already; it shows what this upload changed' if m in finished else 'the sit-down with the month: balances, goals and the review' }}</span></p>{% endif %}
 </div>{% endif %}
 <div class="row mt-4">

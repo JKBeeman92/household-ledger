@@ -163,6 +163,7 @@ def test_a_finished_check_in_keeps_its_figures_and_shows_a_restatement(client, l
     assert 'id="checkin-restated"' in page and "Net kept" in page and "−$100.00" in page
     up = client.get("/upload").text
     assert 'id="restated-months"' in up and 'href="/checkin/2025-04"' in up and 'data-finished="2025-04"' in up
+    assert 'class="edge edge-note restated-note"' in up and "April 2025's check-in was finished on other figures" in up   # the Last upload sheet
     # reopening and finishing again signs off on the figures as they are now
     client.post("/checkin/2025-04/reopen"); client.post("/checkin/2025-04/complete")
     with db.pool.connection() as conn:
@@ -182,5 +183,6 @@ def test_after_an_upload_close_a_month_offers_the_check_in(client, loaded):
     """#300 (ux-marketing-6): the Last upload sheet names the next step, the latest uploaded month's check-in."""
     page = client.get("/upload").text
     assert 'id="continue-checkin" href="/checkin/2025-04"' in page and "Continue the April 2025 check-in" in page
+    assert page.count('class="btn primary"') == 1   # Upload and rebuild stays the view's one primary (DS-BTN-1)
     finish_latest(client); client.post("/checkin/2025-04/complete")
     assert "See the April 2025 check-in" in client.get("/upload").text
