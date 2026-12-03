@@ -698,7 +698,8 @@ budget months from the `year_start_month` rule (default 1); its label is the yea
 runs in year mode with two more steps, and that month's review gets one more section, "The year".
 
 - **Year in review** (the check-in step, and **The year** on the Quarter tab): the budget year so far against the year before. Every
-  figure is the sum of its months; when either year is partial the change is a month at a time, and a year before that is not loaded
+  figure is the sum of its months; a partial year is set against the same months of the year before when they are all loaded (year to
+  date against the year before to date, `same_months` in the dataset), else the change is a month at a time; a year before that is not loaded
   is left out, never shown as zero. With it: net worth and debt balances over the year, the debts paid off (by type), the decisions
   kept and those with the largest aims, the year's life events, the categories that moved most (nominal and real), and where next year
   leads (the look ahead's twelve months). The `year_review` dataset reaches the review and MCP.
@@ -740,6 +741,10 @@ event against the event's own month and the months after it: 6 on each side by d
 - **The categories that moved most** in living spend, by dollars and by percent (a percent only where at least $25 a month was spent
   before), and the categories **new since** the event: nothing spent on them in any loaded month before it, and first spent in the
   event's month or the two after it (childcare, a new utility), so a category that starts a year later is not put down to the event.
+- **What else differs between the sides.** The line above the table says when the two sides hold a different number of months with an
+  extra paycheck (a month where an employer paid more deposits than it usually does, the third biweekly paycheck), so part of the
+  change is the pay calendar; and a category among the movers is marked *a yearly bill falls on one side* when a yearly bill in it
+  (Yearly bills, not one dismissed) was paid more often on one side than the other.
 - **The new normal.** Any event can be marked as the new normal (Settings → Life events, *New normal*: yes). It is always the
   household's choice: nothing is marked for you, and a new `move` or `family` event only offers it. It moves **the averaging
   window**, one rule for every average that looks back: the look ahead's pace, the emergency fund's outgo, the Last month tab's

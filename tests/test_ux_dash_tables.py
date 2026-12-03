@@ -95,7 +95,7 @@ def test_a_movers_row_keeps_its_notes_under_the_name_so_change_stays_in_view():
     assert _node("qNotes({category: 'Groceries', also_last_year: true}, false, false)") == ""
     draw = PAGE[PAGE.index("const qMovers = "):PAGE.index("const qMoversNote = ")]
     assert "if (!i && note)" in draw and "i === 3 && note" not in draw and "(debt or savings)" not in PAGE
-    assert PAGE.count('<div class="tbl short movers" role="region"') == 2
+    assert PAGE.count('<div class="tbl short movers" role="region"') == 3   # the quarter's two, and the year's
     phone = CSS[CSS.index("@media (max-width: 820px)"):]
     assert "#dash-root.hl .tbl.movers th, #dash-root.hl .tbl.movers td { padding-inline: var(--space-1); }" in phone
     assert "#dash-root.hl .tbl.movers thead th, #dash-root.hl .tbl.movers tbody th { white-space: normal; overflow-wrap: anywhere; }" in phone

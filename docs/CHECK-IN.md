@@ -91,7 +91,7 @@ mode. The year's last month ends a quarter too, so the quarter's steps run as we
 Where we stand: The quarter, **Year in review**, Estimated tax, **Yearly checklist**. With accounts, a decision in force and
 contract income, that is thirteen steps.
 
-- **Year in review**, read in place: the year against the year before (totals, and a month at a time when either year is partial),
+- **Year in review**, read in place: the year against the year before (totals; a partial year against the same months of the year before when they are loaded, else a month at a time),
   the savings rate, net worth and debt balances over the year with the debts paid off, the decisions kept and the ones with the largest
   aims, the year's life events, the categories that moved most, and where next year leads at the current pace, in one line that
   links to the quarter step, which has the estimate in full. The Quarter tab shows the same year beside the quarter, all year round.

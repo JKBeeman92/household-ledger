@@ -32,12 +32,13 @@
     <span class="ctl-label" aria-hidden="true">Dollars</span>
     <div class="seg" role="group" aria-label="Dollar basis">
       <button type="button" class="dollars" data-dollars="nominal" aria-pressed="true">Nominal</button>
-      <button type="button" class="dollars" data-dollars="real" aria-pressed="false" title="{{ span.cpi_base_short }} prices (price-index adjusted)">{{ span.cpi_base_short }} prices<span class="visually-hidden"> (price-index adjusted)</span></button>
+      <button type="button" class="dollars" data-dollars="real" aria-pressed="false" title="{{ span.cpi_base_short }} prices (price-index adjusted{% if span.cpi_base_estimated %}; its index is estimated, not yet published{% endif %})">{{ span.cpi_base_short }} prices{% if span.cpi_base_estimated %} (est.){% endif %}<span class="visually-hidden"> (price-index adjusted{% if span.cpi_base_estimated %}; the {{ span.cpi_base_long }} index is estimated, not yet published{% endif %})</span></button>
     </div>
-    <div class="range" data-draw="range-pick" data-source="monthly events">
+    <div class="range" data-draw="range-pick" data-source="monthly events year_review">
       <label for="range-pick">Period</label> <select id="range-pick"></select>
       <span id="range-custom" hidden><label for="range-from">from</label> <select id="range-from"></select> <label for="range-to">to</label> <select id="range-to"></select></span>
     </div>
+    <p id="range-status" class="range-status" role="status" aria-live="polite" hidden></p>
     <div class="tabs" role="tablist" aria-label="Dashboard sections" aria-orientation="horizontal">
       <button type="button" class="tab" id="tab-overview" data-tab="overview" role="tab" aria-controls="overview" aria-selected="true" tabindex="0">Overview</button>
       <button type="button" class="tab" id="tab-lastmonth" data-tab="lastmonth" role="tab" aria-controls="lastmonth" aria-selected="false" tabindex="-1">Last month</button>
@@ -51,7 +52,6 @@
     </div>
   </div>
 
-  <p id="range-status" class="range-status" role="status" aria-live="polite" hidden></p>
 
   <!-- ===================== OVERVIEW ===================== -->
   <section id="overview" class="page" role="tabpanel" aria-labelledby="tab-overview" tabindex="0">
@@ -92,21 +92,21 @@
           <span class="ba-field"><label for="ba-event">Life event</label> <select id="ba-event"></select></span>
           <span class="seg" role="group" aria-label="Months on each side" id="ba-n"><button type="button" data-n="3" aria-pressed="false">3 months</button><button type="button" data-n="6" aria-pressed="true">6 months</button><button type="button" data-n="12" aria-pressed="false">12 months</button></span>
         </div>
-        <p class="note" data-draw="ba-span" data-source="before_after"></p>
+        <p class="note" data-draw="ba-span" data-source="before_after employer"></p>
         <div class="tbl" role="region" tabindex="0" aria-labelledby="ba"><table><thead><tr><th scope="col">Figure</th><th scope="col" class="num">Before</th><th scope="col" class="num">After</th><th scope="col" class="num">Change</th></tr></thead><tbody data-draw="ba-compare" data-source="before_after"></tbody></table></div>
         <div class="card-head">
           <h3 class="sub" id="ba-movers">The categories that moved most</h3>
           <div class="seg" role="group" aria-label="Rank the categories" data-switch="ba-movers"><button type="button" aria-pressed="true" data-show="ba-t-dollars">By dollars</button><button type="button" aria-pressed="false" data-show="ba-t-pct">By percent</button></div>
         </div>
-        <div id="ba-t-dollars"><div class="tbl short" role="region" tabindex="0" aria-labelledby="ba-movers"><table><thead><tr><th scope="col">Category</th><th scope="col" class="num">Before</th><th scope="col" class="num">After</th><th scope="col" class="num">Change</th></tr></thead><tbody data-draw="ba-movers-dollars" data-source="before_after"></tbody></table></div></div>
-        <div id="ba-t-pct" hidden><div class="tbl short" role="region" tabindex="0" aria-labelledby="ba-movers"><table><thead><tr><th scope="col">Category</th><th scope="col" class="num">Before</th><th scope="col" class="num">After</th><th scope="col" class="num">Change</th></tr></thead><tbody data-draw="ba-movers-pct" data-source="before_after"></tbody></table></div></div>
+        <div id="ba-t-dollars"><div class="tbl short" role="region" tabindex="0" aria-labelledby="ba-movers"><table><thead><tr><th scope="col">Category</th><th scope="col" class="num">Before</th><th scope="col" class="num">After</th><th scope="col" class="num">Change</th></tr></thead><tbody data-draw="ba-movers-dollars" data-source="before_after yearly_bills item_year"></tbody></table></div></div>
+        <div id="ba-t-pct" hidden><div class="tbl short" role="region" tabindex="0" aria-labelledby="ba-movers"><table><thead><tr><th scope="col">Category</th><th scope="col" class="num">Before</th><th scope="col" class="num">After</th><th scope="col" class="num">Change</th></tr></thead><tbody data-draw="ba-movers-pct" data-source="before_after yearly_bills item_year"></tbody></table></div></div>
         <p class="note" data-draw="ba-new" data-source="before_after"></p>
       </div>
     </div>
 
 
     <div class="card">
-      <h2 id="radar-chart">Category shape, year over year</h2>
+      <h2 id="radar-chart">Category shape, year over year</h2><p class="note yr-scope" data-draw="yr-scope" data-source="monthly"></p>
         <ul class="key row"><li>up to three stars, each on its own scale</li><li>a spoke is a category, a ring a year</li><li><span class="key-mark fade" aria-hidden="true"></span>current year solid, older years fade</li><li>click a year in the legend to hide it</li></ul>
       <details class="how"><summary>How to read this</summary><p>Up to three stars so the small categories are readable: each has its own dollar scale. A spoke is a category, a ring is a year. The current year is drawn solid; earlier years fade with age. Click a year in the legend to hide or show it on every star. Read a star as a fingerprint: the current year’s solid outline against the faded outlines of earlier years. A spoke that grows year over year is a category whose share of life grew; a spoke that shrinks is one that was tamed. The stars are made from your own categories: those with spending are ranked by their total over all years and dealt into the largest third, the middle third and the smallest third (fewer stars when there are fewer than nine categories, and never one with fewer than three spokes). Scales differ between stars, so compare shapes within a star, not across them. Switch to real dollars to see whether a growing spoke is more than inflation.</p></details>
       <div class="legend years" data-draw="radar-legend" data-source="cat_year"></div>
@@ -119,7 +119,7 @@
     </div>
     <div class="grid">
       <div class="card">
-        <h2 id="annual-chart">By year</h2>
+        <h2 id="annual-chart">By year</h2><p class="note yr-scope" data-draw="yr-scope" data-source="monthly"></p>
         <ul class="key row"><li><span class="key-mark" aria-hidden="true">=</span>net kept is income − living spend − debt payments</li><li>the latest year may be partial (Position tab)</li></ul>
       <details class="how"><summary>How to read this</summary><p>The latest year may cover only part of a year; the Months column on the Position tab says how many. Net kept is income minus living spend minus debt payments. Living spend includes what is put into savings envelopes, and income counts contract income before its tax is paid. Three bars per year. When the income bar clears the other two combined, the year was positive. A year with fewer than twelve months loaded has shorter bars than a full year would.</p></details><details class="datatable"><summary>Show the figures as a table</summary><div class="tbl short" role="region" tabindex="0" aria-label="By year, figures"><table><thead><tr><th scope="col">Year</th><th scope="col">Income</th><th scope="col">Living spend</th><th scope="col">Debt payments</th><th scope="col">Net kept</th></tr></thead><tbody data-draw="dt-annual" data-source="yearly"></tbody></table></div></details>
         <div class="chart" data-draw="annual" data-source="yearly"></div>
@@ -329,7 +329,7 @@
   <section id="where" class="page" role="tabpanel" aria-labelledby="tab-where" tabindex="0" hidden>
     <p class="intro">Which categories carry the spending, how each has grown, and what sits inside any one of them.</p>
     <div class="card">
-      <h2 id="cat-chart">Spend by category, by year</h2>
+      <h2 id="cat-chart">Spend by category, by year</h2><p class="note yr-scope" data-draw="yr-scope" data-source="monthly"></p>
         <p class="finding" data-draw="fd-cat" data-source="cat_year"></p>
         <ul class="key row"><li>stacked by category, largest at the bottom; the legend runs in the same order</li><li><span class="key-mark" aria-hidden="true">+</span>debt, taxes, large purchases and savings spending included</li><li><span class="key-mark" aria-hidden="true">−</span>transfers and plugs left out</li></ul>
       <details class="how"><summary>How to read this</summary><p>Each column is a year and each band a category. A year with fewer than twelve months loaded is labelled with its months and stands shorter than a full year. A band that suddenly grows or appears marks a year when that category changed size, such as a one-off purchase or two years of one bill paid in one budget year.</p></details>
@@ -375,7 +375,7 @@
     </div>
     <div class="grid">
       <div class="card">
-        <h2 id="slush-chart">Catch-all envelopes</h2>
+        <h2 id="slush-chart">Catch-all envelopes</h2><p class="note yr-scope" data-draw="yr-scope" data-source="monthly"></p>
         <p class="finding" data-draw="fd-slush" data-source="slush"></p>
         <ul class="key row"><li><span class="key-mark" aria-hidden="true">Σ</span>catch-alls: <span data-draw="slush-items" data-source="goal_config">none yet</span></li><li><span class="key-mark" aria-hidden="true">↑</span>a tall bar is spending under a saving label</li><li>catch-all envelopes are named in Settings → Pipeline rules</li></ul>
       <details class="how"><summary>How to read this</summary><p>Spending booked to the envelopes your rules name as catch-alls; name them in Settings → Pipeline rules → All rules as JSON, under the list of catch-all envelopes. Envelopes named like savings can end up holding everyday spending. When a bar here is tall, real spending was hidden under a saving label that year. An empty chart means nothing was booked to these envelopes.</p></details>
@@ -417,12 +417,12 @@
     </div>
     <div class="card" id="q-year-card">
       <h2 id="q-year">The year</h2>
-      <ul class="key row"><li>the budget year so far against the year before</li><li>each figure is the sum of its months; a partial year compares a month at a time</li></ul>
-      <details class="how"><summary>How to read this</summary><p>A budget year is twelve budget months from the first month of the household's year (January unless changed in Settings). Each figure is the year's total, the sum of its months. When either year has fewer than twelve months loaded, the change is a month at a time, so a partial year compares fairly; it says so. A year before that is not loaded is left out, never shown as zero. Net worth is at the end of the month before the year and at the end of its latest month. A debt paid off is named by its type. Where next year leads is the look ahead's twelve months, an estimate at the current pace.</p></details>
-      <div class="tbl" role="region" tabindex="0" aria-labelledby="q-year"><table><thead><tr><th scope="col">Figure</th><th scope="col" class="num" data-draw="y-head-this" data-source="year_review">This year</th><th scope="col" class="num" data-draw="y-head-prev" data-source="year_review">Year before</th><th scope="col" class="num">Change, a month</th></tr></thead><tbody data-draw="y-compare" data-source="year_review"></tbody></table></div>
+      <ul class="key row"><li>the budget year so far against the year before</li><li>each figure is the sum of its months; a partial year is set against the same months of the year before</li></ul>
+      <details class="how"><summary>How to read this</summary><p>A budget year is twelve budget months from the first month of the household's year (January unless changed in Settings). Each figure is the year's total, the sum of its months. When this year has fewer than twelve months loaded and the same months of the year before are loaded, it is set against those months (year to date against the year before to date), so a yearly bill or an extra paycheck in a month falls on both sides; the column heading says so. Otherwise the change is a month at a time against the whole year before. A year before that is not loaded is left out, never shown as zero. Net worth is at the end of the month before the year and at the end of its latest month. A debt paid off is named by its type. Where next year leads is the look ahead's twelve months, an estimate at the current pace.</p></details>
+      <div class="tbl movers" role="region" tabindex="0" aria-labelledby="q-year"><table><thead><tr><th scope="col">Figure</th><th scope="col" class="num" data-draw="y-head-this" data-source="year_review">This year</th><th scope="col" class="num" data-draw="y-head-prev" data-source="year_review">Year before</th><th scope="col" class="num">Change, a month</th></tr></thead><tbody data-draw="y-compare" data-source="year_review"></tbody></table></div>
       <dl class="dti" data-draw="y-facts" data-source="year_review"></dl>
       <h3 class="sub" id="y-movers-h">The categories that moved most</h3>
-      <div class="tbl short" role="region" tabindex="0" aria-labelledby="y-movers-h"><table><thead><tr><th scope="col">Category</th><th scope="col" class="num">A month now</th><th scope="col" class="num">The year before</th><th scope="col" class="num">Change</th></tr></thead><tbody data-draw="y-movers" data-source="year_review" data-list="unbounded"></tbody></table></div>
+      <div class="tbl short movers" role="region" tabindex="0" aria-labelledby="y-movers-h"><table><thead><tr><th scope="col">Category</th><th scope="col" class="num">A month now</th><th scope="col" class="num">The year before</th><th scope="col" class="num">Change</th></tr></thead><tbody data-draw="y-movers" data-source="year_review" data-list="unbounded"></tbody></table></div>
     </div>
     <div class="card" id="q-ahead-card">
       <h2 id="q-ahead">Where the current pace leads</h2>
@@ -437,7 +437,7 @@
   <section id="position" class="page" role="tabpanel" aria-labelledby="tab-position" tabindex="0" hidden>
     <p class="intro">The year-end view: what came in, what went out, what was kept, and the debts that were paid down and taken on.</p>
     <div class="card">
-      <h2 id="yearly-table">Year by year</h2>
+      <h2 id="yearly-table">Year by year</h2><p class="note yr-scope" data-draw="yr-scope" data-source="monthly"></p>
         <ul class="key row"><li><span class="key-mark" aria-hidden="true">%</span>savings rate is net kept ÷ income</li><li><span class="key-mark" aria-hidden="true">$</span>real columns in {{ span.cpi_base_long }} prices (Method)</li></ul>
       <details class="how"><summary>How to read this</summary><p>Savings rate is net kept ÷ income, both as they reach the budget: positive means the year added to savings, negative means it drew them down. Income is paychecks after what payroll takes out and contract income before its tax is paid; living spend includes what is put into savings envelopes. Savings rate incl. pre-tax saving adds the 401(k), 403(b), HSA and similar saving taken from pay before it reaches the budget, as stated per person on Settings → Goals, to both sides; it shows "—" until one is stated. Real columns restate each month in {{ span.cpi_base_long }} prices using the price index (Method tab).</p></details>
       <div class="tbl" role="region" tabindex="0" aria-labelledby="yearly-table"><table data-source="yearly" data-row-key="y"><thead><tr>
@@ -470,8 +470,8 @@
         <div class="tbl short balances" role="region" tabindex="0" aria-labelledby="balances-table"><table class="words2"><thead><tr><th scope="col">Account</th><th scope="col">Kind</th><th scope="col">Balance</th><th scope="col">Status</th></tr></thead><tbody data-draw="balances-latest" data-source="balances"></tbody></table></div>
       </div>
       <div class="card">
-        <h2 id="net-chart">Net kept, by year</h2>
-        <p class="finding" data-draw="fd-net" data-source="yearly"></p>
+        <h2 id="net-chart">Net kept, by year</h2><p class="note yr-scope" data-draw="yr-scope" data-source="monthly"></p>
+        <p class="finding" data-draw="fd-net" data-source="yearly year_review"></p>
         <ul class="key row"><li><span class="key-mark bar" aria-hidden="true" style="--k: var(--success)"></span>added to savings</li><li><span class="key-mark bar" aria-hidden="true" style="--k: var(--danger)"></span>drawn from savings</li></ul>
       <details class="how"><summary>How to read this</summary><p>Income minus living spend minus debt payments. Below zero means the year was funded from savings or one-off inflows. Green years added to savings; red years drew on them. A deep red bar usually means taxes, giving or savings-envelope spending landed in a year with lower income.</p></details><details class="datatable"><summary>Show the figures as a table</summary><div class="tbl short" role="region" tabindex="0" aria-label="Net kept, figures"><table><thead><tr><th scope="col">Year</th><th scope="col">Net kept</th><th scope="col">Savings rate</th></tr></thead><tbody data-draw="dt-net" data-source="yearly"></tbody></table></div></details>
         <div class="chart" data-draw="net" data-source="yearly"></div>
@@ -485,7 +485,7 @@
       <span class="aside-note">People and their items come from the rules on the Settings page; anything not assigned to a person is Household.</span></p>
     <div class="grid">
       <div class="card">
-        <h2 id="earner-chart">Income by earner</h2>
+        <h2 id="earner-chart">Income by earner</h2><p class="note yr-scope" data-draw="yr-scope" data-source="monthly"></p>
         <p class="finding" data-draw="fd-earner" data-source="people"></p>
         <ul class="key row"><li>from the earner rule</li><li>income not tied to a person: Household</li></ul>
       <details class="how"><summary>How to read this</summary><p>The income items the earner rule names for each person (Settings → Pipeline rules → All rules as JSON) belong to that person. Everything else, such as refunds and interest, is Household. If a person is missing here, add their income items to the rule and rebuild.</p></details>
@@ -493,7 +493,7 @@
         <div class="legend" data-draw="earner-legend" data-source="people"></div>
       </div>
       <div class="card">
-        <h2 id="payer-chart">Spend by payer</h2>
+        <h2 id="payer-chart">Spend by payer</h2><p class="note yr-scope" data-draw="yr-scope" data-source="monthly"></p>
         <p class="finding" data-draw="fd-payer" data-source="people"></p>
         <ul class="key row"><li>payer means envelope owner, not who paid</li><li>shared envelopes left out: <span data-draw="payer-shared" data-source="people">—</span></li></ul>
       <details class="how"><summary>How to read this</summary><p>The exports have no payer field, so payer means envelope ownership: the envelopes the payer rules give each person: the items, or items whose names start a certain way, that are each person's spending (Settings → Pipeline rules → All rules as JSON). Shared envelopes are left out of the chart. It answers “how much discretionary money did each person direct,” not “who tapped the card.”</p></details>
@@ -502,7 +502,7 @@
       </div>
     </div>
     <div class="card">
-      <h2 id="people-table">Earner and payer shares by year</h2>
+      <h2 id="people-table">Earner and payer shares by year</h2><p class="note yr-scope" data-draw="yr-scope" data-source="monthly"></p>
         <ul class="key row"><li><span class="key-mark" aria-hidden="true">%</span>share of that year's total income or spend</li></ul>
       <div class="tbl" role="region" tabindex="0" aria-labelledby="people-table"><table data-source="people_pivot" data-row-key="y"><thead><tr>
         <th data-field="y">Year</th></tr></thead><tbody data-draw="people-pivot"></tbody></table></div>
@@ -515,9 +515,9 @@
     <div class="card">
       <h2>How the numbers are made</h2>
       <div class="topics">
-        <details class="topic"><summary><b>Budget month, not calendar month</b><span>Rows count in the budget month your budget tool filed them in.</span></summary><div class="prose"><p>Your budget tool files transactions into budget months, and about one row in thirteen sits in a different budget month than its calendar date. Everything here uses the budget month, so a late-January rent payment filed into February stays in February, matching what the budget showed at the time.</p></div></details>
-        <details class="topic"><summary><b>Nominal versus real amounts</b><span>Real restates every month in one month's prices.</span></summary><div class="prose"><p>Nominal is what the bank saw. Real restates each month's amounts in {{ span.cpi_base_long }} prices by multiplying by the ratio of the {{ span.cpi_base_long }} price index to that month's price index. For US households the documented source is CPI-U (all urban consumers, all items, seasonally adjusted, series CPIAUCSL from FRED); other countries use their own consumer price index, entered on the Settings page. Use real to compare lifestyle across years; use nominal to reconcile against statements. <span data-draw="cpi-note" data-source="cpi" data-base="{{ span.cpi_base_iso }}" data-first="{{ span.first_month or '' }}"></span></p></div></details>
-        <details class="topic" open><summary><b>What was taken out</b><span>Transfers and other non-spending rows removed before any total.</span></summary><div class="prose"><p>Transfers between envelopes appear in the export as a negative row in one item and a positive row in another, so summing them would inflate both income and spend. They are recognised by merchant text, by item name and by amount pairing, and removed. What follows is generated from the data loaded, so it lists only what this household's rules actually removed.</p>
+        <details class="topic"><summary><b>Budget month, not calendar month</b><span>Rows count in the budget month your budget tool filed them in.</span></summary><div class="prose"><p>Your budget tool files transactions into budget months, and a row can sit in a different budget month than its calendar date (a bill paid at the end of one month and filed into the next). Everything here uses the budget month, so a late-January rent payment filed into February stays in February, matching what the budget showed at the time.</p></div></details>
+        <details class="topic"><summary><b>Nominal versus real amounts</b><span>Real restates every month in one month's prices.</span></summary><div class="prose"><p>Nominal is what the bank saw. Real restates each month's amounts in {{ span.cpi_base_long }} prices by multiplying by the ratio of the {{ span.cpi_base_long }} price index to that month's price index. For US households the documented source is CPI-U (all urban consumers, all items, seasonally adjusted, series CPIAUCSL from FRED); other countries use their own consumer price index, entered on the Settings page. Use real to compare lifestyle across years; use nominal to reconcile against statements.{% if span.cpi_base_estimated %} The {{ span.cpi_base_long }} index is not published yet: its value is estimated (carried forward from the latest published month), so every real figure moves a little when it is published.{% endif %} <span data-draw="cpi-note" data-source="cpi" data-base="{{ span.cpi_base_iso }}" data-first="{{ span.first_month or '' }}"></span></p></div></details>
+        <details class="topic" open><summary><b>What was taken out</b><span>Transfers and other non-spending rows removed before any total.</span></summary><div class="prose"><p>Transfers between envelopes appear in the export as a negative row in one item and a positive row in another, so summing them would inflate both income and spend. They are recognised by the merchant text (for example Transfer, Fund Transfer or Transfer to savings) and the item's Flow setting, and a flagged row is then paired with an equal and opposite row in the same month. Flagged rows are removed. What follows is generated from the data loaded, so it lists only what this household's rules actually removed.</p>
       <div id="method-exclusions" data-draw="method-exclusions" data-source="exclusions verify"></div></div></details>
         <details class="topic"><summary><b>Item names</b><span>Renamed envelopes are merged through Item mapping.</span></summary><div class="prose"><p>Budget items get renamed and recreated, so the same envelope can appear under several names. Each original name is mapped to a canonical item and a category; Item mapping (Settings) is the thing to edit if a category looks wrong. <span data-draw="method-items" data-source="item_year cat_year"></span></p></div></details>
         <details class="topic"><summary><b>Refreshing</b><span>Every figure is rebuilt from the stored exports.</span></summary><div class="prose"><p>Each month the two exports for the closed budget month are added to the set, the ledger and these files are rebuilt, and the page redraws from them. Nothing on the page is typed in by hand, so a corrected export changes every dependent figure at once.</p></div></details>
@@ -545,7 +545,7 @@
       </div>
       <div id="m-t-cpi">
         <p class="note">Filled months are marked in the Source column and shown in the warning color.</p>
-        <div class="tbl" role="region" tabindex="0" aria-label="Price index"><table data-source="cpi" data-row-key="month"><thead><tr><th data-field="month">Month</th><th data-field="cpi">Price index</th><th data-field="source">Source</th></tr></thead><tbody data-draw="cpi"></tbody></table></div>
+        <div class="tbl" role="region" tabindex="0" aria-label="Price index"><table class="cpi-src" data-source="cpi" data-row-key="month"><thead><tr><th data-field="month">Month</th><th data-field="cpi">Price index</th><th data-field="source">Source</th></tr></thead><tbody data-draw="cpi"></tbody></table></div>
       </div>
       <div id="cpi-estimated" hidden>
         <p class="note">Not yet published by the index; the value is carried forward, interpolated or estimated. <b>Fetch latest</b> on the CPI page replaces them once published.</p>
@@ -818,14 +818,17 @@ window.HL = (() => {
   const span = (a, b) => { const [y1, m1] = a.split('-').map(Number), [y2, m2] = b.split('-').map(Number); return (y2 - y1) * 12 + (m2 - m1) + 1; };
   const yearOf = (ym) => ym.substring(0, 4);   // for range comparison only; axes label months (see test_dashboard_copy)
   const loaded = () => { const g = dash.data('monthly'); return g.status === 'ok' ? g.data.map((r) => r.m).sort() : []; };
+  // the budget year starts in the year_start_month rule's month (the Quarter tab's year, pipeline/years.py); year_review's first month carries it
+  const ysm = () => { const g = dash.data('year_review'); const f = g.status === 'ok' && g.data.length ? String(g.data[0].first || '') : ''; return /^\d{4}-\d{2}$/.test(f) ? Number(f.slice(5)) : 1; };
+  const yStart = (m) => { const ys = ysm(), [y, mo] = m.split('-').map(Number); return `${mo >= ys ? y : y - 1}-${String(ys).padStart(2, '0')}`; };
   HL.presets = [['all', 'All time'], ['12m', 'Last 12 months'], ['24m', 'Last 24 months'], ['ytd', 'This year'], ['ly', 'Last year'], ['3y', 'Last 3 years'], ['5y', 'Last 5 years']];
   HL.range = (key = dash.params().range || 'all') => {
     const ms = loaded(); if (!ms.length) return { all: true, key: 'all' };
     const first = ms[0], last = ms[ms.length - 1]; let from = first, to = last;
     const back = (n) => addM(last, -(n - 1));
     if (key === '12m') from = back(12); else if (key === '24m') from = back(24); else if (key === '3y') from = back(36); else if (key === '5y') from = back(60);
-    else if (key === 'ytd') from = yearOf(last) + '-01';
-    else if (key === 'ly') { const y = String(Number(yearOf(last)) - 1); from = y + '-01'; to = y + '-12'; }
+    else if (key === 'ytd') from = yStart(last);
+    else if (key === 'ly') { from = addM(yStart(last), -12); to = addM(yStart(last), -1); }
     else if (key.startsWith('since:')) from = key.slice(6);
     else if (key.startsWith('custom:')) [from, to] = key.slice(7).split('..');
     else if (key !== 'all') return { all: true, key: 'all' };
@@ -839,6 +842,8 @@ window.HL = (() => {
     : r.y != null ? String(r.y) >= yearOf(R.from) && String(r.y) <= yearOf(R.to) : true;   // years: any overlap
   HL.rd = (id) => { const g = dash.data(id); if (g.status !== 'ok') return g; const R = HL.range(); return R.all ? g : { ...g, data: g.data.filter((r) => inR(r, R)) }; };
   HL.rangeKeyAvailable = (k) => k === 'all' || !HL.range(k).all;
+  // a year-grain view under a period shows every whole year that overlaps it, and says so where it is read (#300)
+  HL.yearScope = () => { const R = HL.range(); return R.all ? '' : yearOf(R.from) === yearOf(R.to) ? `The whole of ${yearOf(R.from)}, the year that overlaps the period.` : `Whole years ${yearOf(R.from)} – ${yearOf(R.to)}, the years that overlap the period.`; };
   HL.span = span;
   // a year with fewer than twelve loaded months says so wherever years are compared ("2026 (6 mo)")
   HL.yearLabel = (y) => { const g = dash.data('monthly'); if (g.status !== 'ok') return String(y); const n = g.data.filter((r) => String(r.m).startsWith(String(y) + '-')).length; return n && n < 12 ? `${y} (${n} mo)` : String(y); };
@@ -1182,11 +1187,25 @@ dash.draw('ba-pick', (box) => { const sel = box.querySelector('#ba-event'), seg 
   for (const b of seg.querySelectorAll('button[data-n]')) { const n = Number(b.dataset.n), off = !have.has(n); b.setAttribute('aria-pressed', String(r && r.n === n));
     if (off) { b.setAttribute('aria-disabled', 'true'); b.setAttribute('aria-describedby', 'ba-gone'); } else { b.removeAttribute('aria-disabled'); b.removeAttribute('aria-describedby'); }   // still reached by the keyboard; the reason (baGone, in the line under the field) is its description
     b.onclick = () => { if (!off) dash.setParams({ ba_n: n === 6 ? null : n }); }; } });
+// #300: what the window holds besides the event. An extra-paycheck month is one where an employer paid more deposits than it usually
+// does in a month (the third biweekly paycheck); a yearly bill is a category whose yearly bill (yearly_bills, not one the household
+// dismissed) fell more often on one side.
+const baExtraPay = (s) => { const g = dash.data('employer'); if (g.status !== 'ok') return 0; const counts = new Map();
+  for (const x of g.data) { const c = counts.get(x.employer) || new Map(); c.set(x.n, (c.get(x.n) || 0) + 1); counts.set(x.employer, c); }
+  const usual = new Map([...counts].map(([k, c]) => [k, [...c].sort((p, q) => q[1] - p[1] || p[0] - q[0])[0][0]]));
+  return new Set(g.data.filter((x) => x.m >= s.from && x.m <= s.to && x.n > usual.get(x.employer)).map((x) => x.m)).size; };
+const baBillCats = (r) => { const yb = dash.data('yearly_bills'), iy = dash.data('item_year'); if (yb.status !== 'ok' || iy.status !== 'ok') return new Set();
+  const cat = new Map(iy.data.map((x) => [x.item, x.category])), out = new Set();
+  for (const b of yb.data.filter((x) => x.source !== 'dismissed')) { const ev = b.evidence || [], on = (s) => ev.filter((m) => m >= s.from && m <= s.to).length;
+    if (cat.has(b.item) && on(r.before) !== on(r.after)) out.add(cat.get(b.item)); }
+  return out; };
 const baGone = () => { const e = baEvent(); if (!e) return []; const have = new Set(baRows().filter((x) => baKey(x) === baKey(e)).map((x) => x.n)); return [3, 6, 12].filter((n) => !have.has(n)); };
 dash.draw('ba-span', (el) => { const r = baRow(), e = baEvent(); el.textContent = ''; if (!r) return; const b = r.before, a = r.after;
   const side = (s, what) => `${what} ${baM(s.from)} to ${baM(s.to)}` + (s.months < r.n ? `, only ${s.months} of ${r.n} months loaded` : '');
   const gone = baGone();
   el.replaceChildren((e && e.new_normal ? `${baName(e)} is the household's new normal (Settings → Life events). ` : '') + side(b, `Before: ${r.n} budget months,`) + '. ' + side(a, 'After: the event’s month and the months after,') + '.' + (HL.basis() === 'real' ? ' In {{ span.cpi_base_short }} prices.' : ''));
+  const xb = baExtraPay(b), xa = baExtraPay(a);
+  if (xb !== xa) el.append(` The two sides hold a different number of months with an extra paycheck (before ${xb}, after ${xa}), so part of the change in income and net kept is the pay calendar, not the event.`);
   if (gone.length) el.append(' ', Object.assign(document.createElement('span'), { id: 'ba-gone', textContent: `No ${gone.join(' or ')}-month comparison: no budget month is loaded in that many months before the event.` })); });
 const baCells = (tb, rows) => { for (const cells of rows) { const tr = document.createElement('tr'); cells.forEach((c, i) => { const td = document.createElement(i ? 'td' : 'th'); if (!i) td.scope = 'row'; else td.className = 'num';
   if (Array.isArray(c)) td.append(c[0], ' ', Object.assign(document.createElement('span'), { className: 'ba-pct', textContent: c[1] })); else td.textContent = c; tr.append(td); }); tb.append(tr); } };
@@ -1197,7 +1216,8 @@ dash.draw('ba-compare', (tb) => { tb.replaceChildren(); const r = baRow(); if (!
   baCells(tb, [['Savings rate', sr(r.before[f('savings_rate')]), sr(r.after[f('savings_rate')]), d == null ? '—' : [HL.points(d), 'points']]]); });
 const baMovers = (key) => (tb) => { tb.replaceChildren(); const r = baRow(); if (!r) return; const real = HL.basis() === 'real', list = (real && r.movers[key + '_real']) || r.movers[key];   // ranked in the active basis
   if (!list.length) { const tr = document.createElement('tr'), td = document.createElement('td'); td.colSpan = 4; td.textContent = key === 'by_pct' ? `No category to rank by percent. A category is ranked here when it averaged ${HL.usd0(BA_PCT_FLOOR)} or more a month before the event and changed after it.` : 'No living-spend category moved.'; tr.append(td); tb.append(tr); return; }
-  baCells(tb, list.map((x) => [x.category + (x.new ? ' (new)' : ''), HL.usd0(real ? x.before_real : x.before), HL.usd0(real ? x.after_real : x.after),
+  const bills = baBillCats(r);
+  baCells(tb, list.map((x) => [x.category + (x.new ? ' (new)' : '') + (bills.has(x.category) ? ' (a yearly bill falls on one side)' : ''), HL.usd0(real ? x.before_real : x.before), HL.usd0(real ? x.after_real : x.after),
     baChange(real ? x.change_real : x.change, real ? x.pct_real : x.pct)])); };
 dash.draw('ba-movers-dollars', baMovers('by_dollars')); dash.draw('ba-movers-pct', baMovers('by_pct'));
 dash.draw('ba-new', (el) => { const r = baRow(); el.textContent = ''; if (!r) return; const real = HL.basis() === 'real';
@@ -1356,7 +1376,9 @@ const nwCard = (el) => {
   // accepted unchanged is also stored as carried. Until they are typed the change and "what happened to you" are not settled: held back.
   const carried = r.carried != null ? r.carried : 0, est = r.estimated || 0, gaps = r.unconfirmed != null ? r.unconfirmed : carried + est;
   const gapBits = [carried ? `${carried} asset balance${carried === 1 ? '' : 's'} carried from the month before` : '', est ? `${est} debt balance${est === 1 ? '' : 's'} estimated` : ''].filter(Boolean).join(' and ');
-  add(`End of ${HL.fmtM(HL.parseM(r.m))}`, HL.usd0(nwField(r, 'net_worth')), [exHome() ? 'excluding home' : '', gapBits ? `includes ${gapBits}: not entered yet (Close a month)` : (!r.confirmed ? 'not every balance is confirmed yet (Close a month)' : '')].filter(Boolean).join('; '));
+  // #300: the level follows the Dollars switch; the changes and the rest of this tab are budget figures, always nominal: each says which
+  const realLevel = !exHome() && HL.basis() === 'real' && r.net_worth_real != null, nomTag = HL.basis() === 'real' ? ' (nominal)' : '';
+  add(`End of ${HL.fmtM(HL.parseM(r.m))}` + (realLevel ? ' ({{ span.cpi_base_short }} prices)' : ''), HL.usd0(nwField(r, 'net_worth')), [realLevel ? 'the changes below and the rest of this tab are nominal dollars' : '', exHome() ? 'excluding home' : '', gapBits ? `includes ${gapBits}: not entered yet (Close a month)` : (!r.confirmed ? 'not every balance is confirmed yet (Close a month)' : '')].filter(Boolean).join('; '));
   // this month's gaps are named; with none, the gap is at the other end (the month before, or a year before for the twelve months)
   const waiting = (before) => gaps ? `wait for the ${gaps} balance${gaps === 1 ? '' : 's'} not entered yet` : `wait for balances not entered yet ${before}`;
   if (r.change != null) {
@@ -1365,10 +1387,10 @@ const nwCard = (el) => {
     if (r.you_did != null && !held) bits.push(`what happened to you ${sgn(r.happened - hc)}`);
     if (r.added) bits.push(`${r.added_accounts} account${r.added_accounts === 1 ? '' : 's'} added ${sgn(r.added)}`); if (r.closed) bits.push(`retired ${sgn(-r.closed)}`);
     if (held) bits.push(`the change, and what happened to you, ${waiting('for the month before')}`);
-    add('Since last month', held ? 'not settled' : sgn(ch), bits.join(' · ') || null, false);
+    add('Since last month' + nomTag, held ? 'not settled' : sgn(ch), bits.join(' · ') || null, false);
   }
-  if (r.change_12 != null && r.change_12_confirmed === false) add('Over 12 months', 'not settled', (r.you_did_12 != null ? `what you did ${sgn(r.you_did_12)} · ` : '') + `the change, and what happened to you, ${waiting('for the month a year before')}`, false);
-  else if (r.change_12 != null) add('Over 12 months', sgn(r.change_12), r.you_did_12 != null ? `what you did ${sgn(r.you_did_12)} · what happened to you ${sgn(r.happened_12)}` + (r.added_12 ? ` · accounts added or retired ${sgn(r.added_12)}` : '') : null, false);
+  if (r.change_12 != null && r.change_12_confirmed === false) add('Over 12 months' + nomTag, 'not settled', (r.you_did_12 != null ? `what you did ${sgn(r.you_did_12)} · ` : '') + `the change, and what happened to you, ${waiting('for the month a year before')}`, false);
+  else if (r.change_12 != null) add('Over 12 months' + nomTag, sgn(r.change_12), r.you_did_12 != null ? `what you did ${sgn(r.you_did_12)} · what happened to you ${sgn(r.happened_12)}` + (r.added_12 ? ` · accounts added or retired ${sgn(r.added_12)}` : '') : null, false);
   else add('Over 12 months', '—', 'needs balances from a year before (Settings → Accounts → Balances history)', false);
 };
 dash.draw('lm-nw', nwCard);
@@ -1528,11 +1550,14 @@ dash.draw('q-next-items', (ul) => { ul.replaceChildren(); const r = qr(); if (!r
 // the year in review (#157): the budget year so far against the year before; totals are sums of months, changes a month at a time
 const yr = () => { const g = dash.data('year_review'); return g.status === 'ok' && g.data.length ? g.data[0] : null; };
 const ySigned = HL.signed;
+// a partial year is set against the same months of the year before when every one of them is loaded (#300: year to date against the
+// prior year to date); otherwise against the whole year before, a month at a time
+const yPrev = (r) => r && r.same_months ? { p: r.same_months, ch: r.change_same_months || {}, mv: r.movers_same_months, same: true } : { p: r && r.previous, ch: (r && r.change) || {}, mv: r && r.movers, same: false };
 dash.draw('y-head-this', (el) => { const r = yr(); el.textContent = r ? r.year + (r.partial ? ` (${r.months} of 12)` : '') : 'This year'; });
-dash.draw('y-head-prev', (el) => { const r = yr(), p = r && r.previous; el.textContent = p ? p.year + (p.months < 12 ? ` (${p.months} of 12)` : '') : 'Year before'; });
+dash.draw('y-head-prev', (el) => { const r = yr(), { p, same } = yPrev(r); el.textContent = p ? p.year + (same ? `, same ${p.months} months` : p.months < 12 ? ` (${p.months} of 12)` : '') : 'Year before'; });
 dash.draw('y-compare', (tb) => { tb.replaceChildren(); const r = yr();
   if (!r) { const tr = document.createElement('tr'), td = document.createElement('td'); td.colSpan = 4; td.textContent = dash.data('year_review').status === 'missing' ? 'Rebuild the ledger to see the year (Close a month).' : 'Load a month to see the year.'; tr.append(td); tb.append(tr); return; }
-  const p = r.previous, ch = r.change || {};
+  const { p, ch } = yPrev(r);
   for (const [f, name] of [['income', 'Income'], ['spend', 'Living spend'], ['debt', 'Debt payments'], ['net', 'Net kept']]) {   // label, not a role
     const tr = document.createElement('tr'); [name, HL.usd0(r.this[f]), p ? HL.usd0(p[f]) : 'not loaded', ch[f] ? (HL.noChange(ch[f].per_month) ? 'no change' : ySigned(ch[f].per_month)) : '—'].forEach((c, i) => {
       const td = document.createElement(i ? 'td' : 'th'); if (!i) td.scope = 'row'; else td.className = 'num'; td.textContent = c; tr.append(td); }); tb.append(tr); }
@@ -1550,7 +1575,7 @@ dash.draw('y-facts', (el) => { el.replaceChildren(); const r = yr(); if (!r) ret
     if (w.adjust) add('Withholding', `${w.adjust_kind === 'refund' ? 'A refund' : w.adjust_kind === 'owed' ? 'A bill' : 'A refund or a bill'} of ${HL.usd0(w.note_at)} or more two years running: consider adjusting withholding, the tax taken out of each paycheck`); }
   if (r.ahead) { const w = HL.window(r.ahead, 'pace');
     add('Where next year leads', `at the pace of ${HL.windowMonths(w)}, about ${ySigned(r.ahead.cash)} kept by ${m(r.ahead.until)}` + (r.ahead.net_worth != null ? `, net worth about ${HL.usd0(r.ahead.net_worth_pretax != null ? r.ahead.net_worth_pretax : r.ahead.net_worth)}` : '') + (r.ahead.net_worth != null && r.ahead.net_worth_now_confirmed === false ? ', which starts from balances not entered yet' : '') + ' (an estimate, not a plan)' + (w.sw ? '. ' + HL.windowSwitch(w) : '')); } });
-dash.draw('y-movers', (tb) => { tb.replaceChildren(); const r = yr(), mv = r && r.movers;
+dash.draw('y-movers', (tb) => { tb.replaceChildren(); const r = yr(), mv = yPrev(r).mv;
   if (!mv) { const tr = document.createElement('tr'), td = document.createElement('td'); td.colSpan = 4; td.textContent = r ? 'The year before is not loaded.' : '—'; tr.append(td); tb.append(tr); return; }
   for (const x of (HL.basis() === 'real' ? mv.real : mv.nominal)) { const tr = document.createElement('tr');
     [x.category, HL.usd0(x.per_month), HL.usd0(x.was), ySigned(x.change)].forEach((c, i) => { const td = document.createElement(i ? 'td' : 'th'); if (!i) td.scope = 'row'; else td.className = 'num'; td.textContent = c; tr.append(td); }); tb.append(tr); } });
@@ -1807,13 +1832,13 @@ dash.draw('method-items', (el) => {
   el.textContent = iy.status === 'ok' && iy.data.length ? `Here ${new Set(iy.data.map((r) => r.category + '|' + r.item)).size} items fall into ${new Set(cy.data.map((r) => r.category)).size} categories.` : '';
 });
 // The stored CPI source in plain words (same rules as cpi_fetch.source_display); the raw value stays on hover.
-const cpiSource = (s) => { s = s || ''; if (/carried|interpolat|estimat/i.test(s)) return 'Estimated until published'; if (s === 'FRED CPIAUCSL') return 'Published (CPI-U)'; const m = /^FRED-format series \((.+)\)$/.exec(s); return m ? `Published (${m[1]})` : s; };
+const cpiSource = (s) => { s = s || ''; if (/interpolat/i.test(s)) return 'Interpolated (between published months)'; if (/carried|estimat/i.test(s)) return 'Estimated until published'; if (s === 'FRED CPIAUCSL') return 'Published (CPI-U)'; const m = /^FRED-format series \((.+)\)$/.exec(s); return m ? `Published (${m[1]})` : s; };
 dash.draw('cpi-note', (el) => {
   const g = dash.data('cpi'); if (g.status !== 'ok' || !g.data.length) { el.textContent = ''; return; }
   const rows = [...g.data].sort((a, b) => a.month < b.month ? -1 : 1), base = rows.find((r) => r.month === el.dataset.base) || rows[rows.length - 1], first = rows.find((r) => r.month === el.dataset.first) || rows.find((r) => r.month >= (el.dataset.first || '')) || rows[0];
   const filled = rows.filter((r) => !/^FRED/.test(r.source));
   const loss = Math.round((1 - first.cpi / base.cpi) * 100);
-  el.textContent = (loss > 0 ? `A ${first.month.slice(0, 4)} dollar buys about ${loss}% less in ${base.month.slice(0, 4)}, so earlier figures grow when restated. ` : '') + (filled.length ? `${filled.length === 1 ? 'One month is' : filled.length + ' months are'} filled in rather than published (${filled.map((r) => HL.mo(r.month) + ': ' + cpiSource(r.source).toLowerCase()).join('; ')}); marked in the table below.` : 'Every month uses a published value.');
+  el.textContent = (loss > 0 ? `A ${first.month.slice(0, 4)} dollar buys about ${loss}% less in ${base.month.slice(0, 4)}, so earlier figures grow when restated. ` : '') + (filled.length ? `${filled.length === 1 ? 'One month is' : filled.length + ' months are'} filled in rather than published (${filled.map((r) => HL.mo(r.month) + ': ' + cpiSource(r.source).toLowerCase()).join('; ')}); each is named in the Source column below.` : 'Every month uses a published value.');
 });
 dash.draw('cpi', (tb) => {
   const g = dash.data('cpi'); if (g.status !== 'ok') { tb.replaceChildren(); return; }
@@ -2206,6 +2231,7 @@ const apply = (key) => {
   dash.setParams({ range: key === 'all' ? null : key });
   const u = new URL(location.href); if (key === 'all') u.searchParams.delete('range'); else u.searchParams.set('range', key); history.replaceState(null, '', u);
 };
+dash.draw('yr-scope', (el) => { const t = HL.yearScope(); el.textContent = t; el.style.display = t ? '' : 'none'; });
 dash.draw('range-pick', (box) => {
   const sel = box.querySelector('#range-pick'), custom = box.querySelector('#range-custom'), fromS = box.querySelector('#range-from'), toS = box.querySelector('#range-to');
   const g = dash.data('monthly');   // hide with a style, not [hidden]: the shim never draws inside [hidden], so the control could not come back
@@ -2226,7 +2252,7 @@ dash.draw('range-pick', (box) => {
   fromS.onchange = onCustom; toS.onchange = onCustom;
   const st = document.getElementById('range-status');
   if (cur.all) { st.hidden = true; st.textContent = ''; }
-  else { st.hidden = false; st.textContent = `Charts show ${fmtM(cur.from)} – ${fmtM(cur.to)} (${cur.n} month${cur.n === 1 ? '' : 's'}; yearly charts show every year it touches). The tiles, Last month and the tables are not filtered.`; }
+  else { st.hidden = false; st.textContent = `Charts and the tables behind them show ${fmtM(cur.from)} – ${fmtM(cur.to)} (${cur.n} month${cur.n === 1 ? '' : 's'}); yearly views show the whole years that overlap it. The tiles always show the last 12 months, and Last month is not filtered.`; }
 });
 })();</script>
 
@@ -2292,7 +2318,11 @@ finding('debts', () => { const g = HL.rd('debts'); if (g.status !== 'ok' || !g.d
 finding('nw', () => { const g = HL.rd('net_worth'); if (g.status !== 'ok' || !g.data.length) return; const rows = [...g.data].sort((a, b) => a.m < b.m ? -1 : 1), r = rows[rows.length - 1];
   return 'Net worth is ' + $(r.net_worth) + ' at ' + M(r.m) + (r.change == null ? '' : ', ' + (Number(r.change) >= 0 ? 'up ' : 'down ') + $(Math.abs(Number(r.change))) + ' on the month before') + '.'; });
 finding('net', () => { const g = HL.rd('yearly'); if (g.status !== 'ok' || !g.data.length) return; const r = [...g.data].sort((a, b) => Number(a.y) - Number(b.y)).pop(); const n = Number(r[HL.fld('net')]);
-  return HL.yearLabel(r.y) + ': the household ' + (n >= 0 ? 'kept ' : 'drew down ') + $(Math.abs(n)) + (r.savings_rate == null ? '' : ', a savings rate of ' + P1(r.savings_rate)) + '.'; });
+  // a partial year beside a whole one: the like-for-like answer is the same months of the year before (#300), from year_review
+  const Y = dash.data('year_review'), yv = Y.status === 'ok' && Y.data.length ? Y.data[0] : null, sm = yv && String(yv.year) === String(r.y) && yv.same_months;
+  const d = sm ? Number(yv.this[HL.fld('net')]) - Number(sm[HL.fld('net')]) : null;
+  const like = sm ? ` Against the same ${sm.months} months of ${sm.year} (${M(sm.first)} – ${M(sm.last)}, ${$(Number(sm[HL.fld('net')]))} kept), that is ${Math.abs(d) < 0.5 ? 'the same' : $(Math.abs(d)) + (d > 0 ? ' more' : ' less')}.` : '';
+  return HL.yearLabel(r.y) + ': the household ' + (n >= 0 ? 'kept ' : 'drew down ') + $(Math.abs(n)) + (r.savings_rate == null ? '' : ', a savings rate of ' + P1(r.savings_rate)) + '.' + like; });
 const lmGap = (field, up, down, keep) => () => { const g = dash.data('lm_cats'); if (g.status !== 'ok') return; const rows = g.data.filter(keep).filter((r) => Math.abs(r[field]) >= 0.5); if (!rows.length) return;
   const hi = rows.reduce((a, b) => b[field] > a[field] ? b : a), lo = rows.reduce((a, b) => b[field] < a[field] ? b : a), out = [];
   if (hi[field] > 0) out.push(up + ' ' + hi.category + ', ' + sg(hi[field])); if (lo[field] < 0) out.push(down + ' ' + lo.category + ', ' + sg(lo[field])); return out.join('; ') + '.'; };

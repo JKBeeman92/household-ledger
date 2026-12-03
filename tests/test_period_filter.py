@@ -54,3 +54,37 @@ def test_people_charts_avoid_the_good_and_bad_hues_and_shared_spend_is_a_caption
     # the people stacks and their legends start at slot 3; a person given a colour keeps it instead (#132, dash.colorFor's skip)
     assert SRC.count("skip: 2, dimension: 'person' }") == 2
     assert "HL.legend(el, payerOrder, { skip: 2, dimension: 'person', chart: 'payer' })" in SRC and "HL.legend(el, earnerOrder, { skip: 2, dimension: 'person', chart: 'earner' })" in SRC
+
+
+def test_the_period_note_sits_under_the_picker_and_says_the_tiles_keep_twelve_months():
+    """#300 (layperson-1, DS-TILE-1): the tiles are not filtered by design; the note saying so is read where the picker is."""
+    picker = SRC.index('<select id="range-pick">')
+    assert SRC.index('id="range-status"') > picker and SRC.index('id="range-status"') < SRC.index('class="tabs"')
+    assert "The tiles always show the last 12 months" in SRC
+
+
+def test_year_views_say_they_show_whole_years_and_this_year_follows_the_budget_year():
+    """#300 (auditor-8): a year-grain view under a period says it shows the whole years overlapping it; This year and Last year start
+    at the household's year_start_month, as the Quarter tab's year does."""
+    assert SRC.count('data-draw="yr-scope"') >= 6 and "the years that overlap the period" in SRC
+    assert "key === 'ytd') from = yStart(last)" in SRC and "yearOf(last) + '-01'" not in SRC
+
+
+CSS = (ROOT / "app" / "web" / "static" / "app.css").read_text()
+
+
+def test_year_tables_wrap_their_heads_so_change_is_in_view_at_390():
+    """#300 (ux-critique, DS-TABLE-2): both four-column year tables use the compact .movers treatment."""
+    assert 'class="tbl movers" role="region" tabindex="0" aria-labelledby="q-year"' in SRC
+    assert 'class="tbl short movers" role="region" tabindex="0" aria-labelledby="y-movers-h"' in SRC
+
+
+def test_custom_range_selects_are_44px_and_take_their_own_row_on_the_phone():
+    """#300 (ux-critique, DS-LAYOUT-2): From and To are 44 px tall and the range wraps instead of widening the page."""
+    assert "#range-custom select { min-height: 44px" in CSS
+    assert ".range:has(#range-custom:not([hidden])) { grid-column: 1 / -1; flex-wrap: wrap; }" in CSS
+
+
+def test_price_index_source_column_wraps_and_reads_left():
+    """#300 (ux-critique, DS-TABLE-2): the longer Source labels wrap rather than clip at 390 px."""
+    assert '<table class="cpi-src"' in SRC and "table.cpi-src td:nth-child(3)" in CSS
