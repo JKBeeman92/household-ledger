@@ -3,6 +3,7 @@
 {% block content %}
 <p class="eyebrow">Month-close review</p>
 <h1 class="page-title">Reviews</h1>
+<p class="muted measure">The optional write-up of a closed month, a few short paragraphs shown on the dashboard's Last month tab. Write it once the month's check-in is done; the check-in comes after Close a month.</p>
 {% if job %}<div class="panel mt-4" role="status">{% if job.state in ('queued', 'running') %}<p><span class="status-chip">Writing</span> The {{ job.month|month }} review is being written by {{ job.provider|model }}. It is stored when the model answers; <a href="/upload#review-job">follow it on Close a month</a>.</p>
   {% else %}<p><span class="status-chip bad">Not written</span> The {{ job.month|month }} review failed: {{ (job.error or '').rstrip('. ') }}.</p>
   <p>{% set retry_act = 'Write review again' %}{% include "_review_retry.html" %}</p><p><a class="btn" href="/reviews/confirm?month={{ job.month }}&amp;back=/reviews" aria-label="Write review again for {{ job.month|month }}">Write review again</a></p>{% endif %}</div>{% endif %}
@@ -17,6 +18,6 @@
   </li>{% endfor %}
 </ul></div>{% endif %}
 {# who writes them comes after the reviews themselves (DS-FIRST-1); an empty list already says when no provider is ready #}
-<p class="linkrow muted mt-4">Reviews are written by {{ prov.display }}.{% if problem and reviews %} <span class="status-chip bad">Not ready</span>{{ problem }}.{% endif %}
+<p class="linkrow muted mt-4">{% if not problem %}Reviews are written by {{ prov.display }}.{% endif %}{% if problem and reviews %} <span class="status-chip">Not set up</span>{{ problem|setup_line }}{% endif %}
   <a href="/reviews/provider">Review provider</a> <a href="/reviews/prompt">Review instructions</a> <a href="/reviews/history">Past reviews</a></p>
 {% endblock %}

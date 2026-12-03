@@ -25,11 +25,25 @@ def missing_months(months: list[str], on: _dt.date | None = None) -> list[str]:
     return out
 
 
+def _message(missing: list[str]) -> str | None:
+    """One short, dated sentence however many months are late: up to six are named ("July to November 2026"), more are counted
+    ("7 months, July 2025 to January 2026"). The year is always there, so a long gap never repeats month names."""
+    if not missing:
+        return None
+    def name(x: str, year: bool) -> str:
+        return f"{_NAMES[int(x[5:7]) - 1]} {x[:4]}" if year else _NAMES[int(x[5:7]) - 1]
+    first, last, n = missing[0], missing[-1], len(missing)
+    if n == 1:
+        return f"{name(first, True)}'s exports are not loaded yet"
+    same_year = first[:4] == last[:4]
+    span = f"{name(first, not same_year)} {'and' if n == 2 else 'to'} {name(last, True)}"
+    return f"{span}: exports are not loaded yet" if n <= 6 else f"{n} months, {name(first, True)} to {name(last, True)}: exports are not loaded yet"
+
+
 def stale_status(months: list[str], on: _dt.date | None = None) -> dict:
     on = on or today()
     missing = missing_months(months, on)
-    names = [_NAMES[int(x[5:7]) - 1] for x in missing]
-    msg = None if not names else f"{names[0]}'s exports are not loaded yet" if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}: exports are not loaded yet"
+    msg = _message(missing)
     return {"stale": bool(missing), "expected_month": expected_month(on), "latest_month": max(months, default=None), "months_missing": missing, "message": msg}
 
 
