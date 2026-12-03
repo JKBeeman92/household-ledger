@@ -2,6 +2,7 @@
 month column says Budget month (DS-MONTH-1), number columns are headed on the right (DS-TABLE-1), a long file list gets the
 shared filter box, and an export link that leads its own list item is a phone-sized target (DS-LAYOUT-2)."""
 from __future__ import annotations
+from app.web_helpers import static_url
 import json, os, re, shutil, subprocess
 
 import psycopg
@@ -45,7 +46,7 @@ def test_the_long_file_list_has_the_shared_filter_box(client, held_sample):
                     r'data-filter-table="loaded-table"[^>]*aria-describedby="loaded-filter-count"', page)
     assert box and int(box.group(1)) > 8
     assert '<p class="muted" id="loaded-filter-count" aria-live="polite"></p>' in page and 'id="loaded-table"' in page
-    assert '<script src="/static/filter-table.js" defer></script>' in page and client.get("/static/filter-table.js").status_code == 200
+    assert f'<script src="{static_url("filter-table.js")}" defer></script>' in page and client.get("/static/filter-table.js").status_code == 200
     # the box sits inside the disclosure, above the table, so the list stays the last thing in its panel
     i = page.index('id="loaded-months"')
     assert page.index("<summary", i) < page.index('id="loaded-filter"') < page.index('id="loaded-table"')
@@ -84,7 +85,7 @@ def test_the_balances_picker_is_named_as_the_review_picker_is(client, reset_db):
 def test_the_batch_check_uses_the_shared_filter_script():
     page = (ROOT / "app" / "web" / "templates" / "upload_batch.html").read_text()
     assert 'data-filter-table="batch-table" data-filter-one="file" data-filter-many="files"' in page
-    assert '<script src="/static/filter-table.js" defer></script>' in page and "tr.hidden" not in page   # no second copy of it
+    assert '<script src="{{ static_url(\'filter-table.js\') }}" defer></script>' in page and "tr.hidden" not in page   # no second copy of it
 
 
 def test_export_links_are_phone_sized():

@@ -1,6 +1,7 @@
 """Dashboard accessibility wiring (issue #15): tabs, panels, chart and definition helpers, print. Keyboard behaviour itself is checked in a
 real browser (see the issue's PR); these guard the markup and files that behaviour depends on."""
 from __future__ import annotations
+from app.web_helpers import static_url
 import json
 import os
 import re
@@ -36,7 +37,7 @@ def test_tab_keys_and_helper_script(client, reset_db):
     html = client.get("/").text
     for key in ("ArrowRight", "ArrowLeft", "Home", "End"):
         assert key in html
-    assert '<script src="/static/a11y.js"></script>' in html
+    assert f'<script src="{static_url("a11y.js")}"></script>' in html
     assert client.get("/static/a11y.js").status_code == 200
     assert not re.search(r"\son(click|keydown|pointer\w+|load)=", html), "the CSP blocks inline handlers"
 

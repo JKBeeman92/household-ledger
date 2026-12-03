@@ -1,5 +1,6 @@
 """Suggest a feature (#256): the issue form, the page, who may open it, FEEDBACK_REPO, and the link suggest.js builds (run in node)."""
 from __future__ import annotations
+from app.web_helpers import static_url
 import dataclasses, json, re, shutil, subprocess
 from urllib.parse import parse_qsl, urlsplit
 
@@ -65,7 +66,7 @@ def test_page_has_the_warning_the_fields_and_a_link_that_works_without_script(cl
     href = a.group(1).replace("&amp;", "&")
     assert href.startswith(f"https://github.com/{REPO}/issues/new?")
     assert query(href) == [("template", "feature_request.yml"), ("title", "feat: "), ("version", app_version())]
-    assert "<noscript>" in html and '<script src="/static/suggest.js"></script>' in html
+    assert "<noscript>" in html and f'<script src="{static_url("suggest.js")}"></script>' in html
     assert f'data-repo="{REPO}" data-version="{app_version()}"' in html
     assert "<form" not in main_of(html), "Enter in a form would GET this page with the words in the URL, and so in the access log"
     assert client.get("/static/suggest.js").status_code == 200

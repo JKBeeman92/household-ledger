@@ -289,7 +289,7 @@
 </div>{% endif %}
 </div>
 </div>
-<script src="/static/settings.js" defer></script>
+<script src="{{ static_url('settings.js') }}" defer></script>
 <script nonce="{{ csp_nonce(request) }}">
 // Settings as tabs: one editor at a time (the mapping alone can run to hundreds of rows), and sub-tabs inside a tab, so a long list
 // never hides what comes after it (AGENTS.md, "Long lists"). The place is kept in the URL hash, #tab or #tab/sub, so a link or the

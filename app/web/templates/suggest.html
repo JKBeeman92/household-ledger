@@ -21,4 +21,4 @@
   <noscript><p class="measure">With script turned off, what you type here is not copied: the button opens GitHub's form with only the version filled in, and you write the feature request there.</p></noscript>
 </div>
 {% endblock %}
-{% block scripts %}<script src="/static/suggest.js"></script>{% endblock %}
+{% block scripts %}<script src="{{ static_url('suggest.js') }}"></script>{% endblock %}

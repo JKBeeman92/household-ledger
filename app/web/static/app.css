@@ -459,7 +459,6 @@ dl.dti.long-labels { grid-template-columns: minmax(0, 40ch) minmax(14ch, 1fr); }
 .edge { border-left: 3px solid var(--edge, var(--info)); }
 .edge.warn { --edge: var(--warning); } .edge.ok { --edge: var(--success); } .edge.bad { --edge: var(--danger); }
 .edge-note { padding-left: var(--space-3); }
-.text-bad { color: var(--danger); }
 .strong { font-weight: var(--weight-strong); }
 .pre-wrap { white-space: pre-wrap; overflow-wrap: anywhere; }
 .indent-list { margin: 0; padding-left: var(--space-6); }
@@ -468,7 +467,6 @@ dl.dti.long-labels { grid-template-columns: minmax(0, 40ch) minmax(14ch, 1fr); }
 .fields-row { display: flex; gap: var(--space-4); align-items: end; flex-wrap: wrap; }
 .fields-row.from-top { align-items: start; margin-top: var(--space-3); }   /* an error under one field (DS-FORM-1) does not lift the others */
 .tokenline { display: flex; gap: var(--space-2); align-items: center; }
-.label-inline { display: inline; font-weight: 400; }
 .bare-fieldset { border: 0; padding: 0; margin: var(--space-3) 0 0; }
 /* a filter box has its label above it (DS-FORM-1) */
 .filterbox { margin: var(--space-3) 0 0; max-width: 18rem; }
@@ -592,9 +590,6 @@ details > summary:is(:hover, :focus-visible) { background: color-mix(in srgb, va
 :is(.hl .tabs button:not([aria-selected="true"]), .hl .seg button:not([aria-pressed="true"], [aria-disabled="true"]), .hl .ev-chips button:not([aria-pressed="true"])):is(:hover, :focus-visible) { background: color-mix(in srgb, var(--ink) var(--hover-tint), var(--surface-200)); color: var(--ink); }
 .hl .legend.years span:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--ink) var(--hover-tint), transparent); }
 .hl .review h3 { font-size: var(--text-heading); font-weight: var(--weight-strong); margin: var(--space-4) 0 var(--space-1); } .hl .review h3:first-child { margin-top: 0; } .hl .review p { margin: 0; line-height: 1.55; max-width: 70ch; }
-.hl .summary-list { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--space-1); }
-.hl .summary-list li { padding: var(--space-1) var(--space-2); border-left: 3px solid var(--line); }
-.hl .summary-list li.over { border-left-color: var(--danger); } .hl .summary-list li.under { border-left-color: var(--success); }
 /* Explanation beside what it explains: a narrow aside (heading, a visual key, the accordion) and the content in the rest. */
 .hl .split { display: grid; grid-template-columns: minmax(14rem, 18rem) minmax(0, 1fr); gap: var(--space-6); align-items: start; }
 @media (max-width: 900px) { .hl .split { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); } }
@@ -621,7 +616,6 @@ details > summary:is(:hover, :focus-visible) { background: color-mix(in srgb, va
 .hl .review summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .hl .review .more { margin-top: var(--space-1); color: var(--ink-muted); }
 .hl .review details[open] { grid-column: span 2; }
-.hl .summary-list.two { grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); }
 .hl .ba-field { display: inline-flex; align-items: center; gap: var(--space-1); max-width: 100%; } .hl .ba-field label { margin: 0; font-weight: var(--weight-strong); white-space: nowrap; } .hl .ba-field select { max-width: 100%; margin: 0; }
 .hl .card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
 .hl .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
