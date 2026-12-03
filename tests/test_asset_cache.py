@@ -7,10 +7,14 @@ from conftest import ROOT
 from app.web_helpers import static_url
 
 TEMPLATES = ROOT / "app" / "web" / "templates"
+STATIC = ROOT / "app" / "web" / "static"
 
 
 def test_no_template_references_an_unversioned_static_asset():
-    bad = [f"{t.name}: {m}" for t in TEMPLATES.glob("*.html") for m in re.findall(r"""["']/static/[^"']*""", t.read_text(encoding="utf-8"))]
+    # any literal /static/ path, quoted or not, in every template (checkin/ partials included) and in the shipped JS and CSS, which
+    # would build or load an unversioned URL; static_url('file') writes none, so the text itself is the regression
+    files = [*TEMPLATES.rglob("*.html"), *(p for p in STATIC.rglob("*") if p.suffix in (".js", ".css") and "vendor" not in p.parts)]
+    bad = [f"{p.relative_to(ROOT)}: {m}" for p in files for m in re.findall(r"/static/[^\s\"'`)]*", p.read_text(encoding="utf-8"))]
     assert bad == [], "write static assets with {{ static_url('file') }}"
 
 
