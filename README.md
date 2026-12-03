@@ -739,6 +739,10 @@ event against the event's own month and the months after it: 6 on each side by d
 - **The categories that moved most** in living spend, by dollars and by percent (a percent only where at least $25 a month was spent
   before), and the categories **new since** the event: nothing spent on them in any loaded month before it, and first spent in the
   event's month or the two after it (childcare, a new utility), so a category that starts a year later is not put down to the event.
+- **What else differs between the sides.** The line above the table says when the two sides hold a different number of months with an
+  extra paycheck (a month where an employer paid more deposits than it usually does, the third biweekly paycheck), so part of the
+  change is the pay calendar; and a category among the movers is marked *a yearly bill falls on one side* when a yearly bill in it
+  (Yearly bills, not one dismissed) was paid more often on one side than the other.
 - **The new normal.** Any event can be marked as the new normal (Settings → Life events, *New normal*: yes). It is always the
   household's choice: nothing is marked for you, and a new `move` or `family` event only offers it. It moves **the averaging
   window**, one rule for every average that looks back: the look ahead's pace, the emergency fund's outgo, the Last month tab's

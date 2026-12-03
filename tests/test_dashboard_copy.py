@@ -142,6 +142,7 @@ def test_comparisons_flag_what_is_not_the_event(client, reset_db):
     """#300 (auditor-6, layperson-5): before/after names extra-paycheck months and yearly bills; the year chart gives the same months."""
     src = (ROOT / "app" / "web" / "templates" / "dashboard.html").read_text()
     assert "months with an extra paycheck" in src and "a yearly bill falls on one side" in src
+    assert "yb.data.filter((x) => x.source !== 'dismissed')" in src   # a bill the household dismissed is not a yearly bill
     assert "Against the same ${sm.months} months of ${sm.year}" in src
     upload_files(client, GOLDEN / "exports")
     assert client.get("/").status_code == 200

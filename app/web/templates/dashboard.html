@@ -1188,14 +1188,15 @@ dash.draw('ba-pick', (box) => { const sel = box.querySelector('#ba-event'), seg 
     if (off) { b.setAttribute('aria-disabled', 'true'); b.setAttribute('aria-describedby', 'ba-gone'); } else { b.removeAttribute('aria-disabled'); b.removeAttribute('aria-describedby'); }   // still reached by the keyboard; the reason (baGone, in the line under the field) is its description
     b.onclick = () => { if (!off) dash.setParams({ ba_n: n === 6 ? null : n }); }; } });
 // #300: what the window holds besides the event. An extra-paycheck month is one where an employer paid more deposits than it usually
-// does in a month (the third biweekly paycheck); a yearly bill is a category whose yearly bill (yearly_bills) fell more often on one side.
+// does in a month (the third biweekly paycheck); a yearly bill is a category whose yearly bill (yearly_bills, not one the household
+// dismissed) fell more often on one side.
 const baExtraPay = (s) => { const g = dash.data('employer'); if (g.status !== 'ok') return 0; const counts = new Map();
   for (const x of g.data) { const c = counts.get(x.employer) || new Map(); c.set(x.n, (c.get(x.n) || 0) + 1); counts.set(x.employer, c); }
   const usual = new Map([...counts].map(([k, c]) => [k, [...c].sort((p, q) => q[1] - p[1] || p[0] - q[0])[0][0]]));
   return new Set(g.data.filter((x) => x.m >= s.from && x.m <= s.to && x.n > usual.get(x.employer)).map((x) => x.m)).size; };
 const baBillCats = (r) => { const yb = dash.data('yearly_bills'), iy = dash.data('item_year'); if (yb.status !== 'ok' || iy.status !== 'ok') return new Set();
   const cat = new Map(iy.data.map((x) => [x.item, x.category])), out = new Set();
-  for (const b of yb.data) { const ev = b.evidence || [], on = (s) => ev.filter((m) => m >= s.from && m <= s.to).length;
+  for (const b of yb.data.filter((x) => x.source !== 'dismissed')) { const ev = b.evidence || [], on = (s) => ev.filter((m) => m >= s.from && m <= s.to).length;
     if (cat.has(b.item) && on(r.before) !== on(r.after)) out.add(cat.get(b.item)); }
   return out; };
 const baGone = () => { const e = baEvent(); if (!e) return []; const have = new Set(baRows().filter((x) => baKey(x) === baKey(e)).map((x) => x.n)); return [3, 6, 12].filter((n) => !have.has(n)); };
