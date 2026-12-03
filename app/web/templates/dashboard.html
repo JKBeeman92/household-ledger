@@ -11,7 +11,7 @@
     <img class="mark mark-day" src="/brand/mark.svg" alt=""><img class="mark mark-night" src="/brand/mark-dark.svg" alt="">
     <h1>{{ household.title or words.name }}{% if span.has_data %} {{ span.first_year }}{% if span.last_year != span.first_year %}–{{ span.last_year }}{% endif %}{% endif %}</h1>
   </div>
-  <p class="lede">Over the last twelve <dfn title="Your budget tool files each transaction into the month whose budget it belonged to, which is not always its calendar month. Every figure here uses the budget month.">budget months</dfn> the household took in <b data-draw="lede-income">—</b>, spent <b data-draw="lede-spend">—</b> on <dfn title="Everything that is not income, debt principal or a transfer: housing, food, giving, insurance, projects, envelope spending.">living</dfn> and <b data-draw="lede-debt">—</b> on debt, and kept <b data-draw="lede-net">—</b>.
+  <p class="lede">Over the last twelve <dfn title="Your budget tool files each transaction into the month whose budget it belonged to, which is not always its calendar month. Every figure here uses the budget month.">budget months</dfn> the household <dfn title="All income as it reached the budget: paychecks after what payroll takes out, contract income before its tax is paid.">took in</dfn> <b data-draw="lede-income">—</b>, spent <b data-draw="lede-spend">—</b> on <dfn title="Everything that is not income, a debt payment (interest included) or a transfer: housing, food, giving, insurance, projects, envelope spending, and what is put into savings envelopes.">living</dfn> and <b data-draw="lede-debt">—</b> on debt, and kept <b data-draw="lede-net">—</b>.
     <span class="aside-note">From your budget tool's exports, with moves between envelopes and your rules' exclusions taken out (Method tab). Dotted terms have a definition: hover, focus or tap them.</span></p>
 
   {% if not span.has_data %}<div class="card firstrun" id="empty-state">
@@ -85,7 +85,7 @@
       <h2 id="ba">Before and after a life event</h2>
       <p class="finding" data-draw="fd-ba" data-source="before_after"></p>
       <ul class="key row"><li>every figure is a month's average: the budget months before the event against its month and the budget months after</li><li>the Dollars switch applies, so inflation is not read as a change of life</li></ul>
-      <details class="how"><summary>How to read this</summary><p>Before is the budget months before the event; after is the event's own month and the months after it, as many on each side as you choose. Each figure is a month's average over the months loaded on that side, so a side with fewer months still compares fairly, and the line above the table says when a side is short. Savings rate is net kept over income. The categories are living spend: debt payments and the savings groups are in the rows above. A category is new when nothing was spent on it in any loaded month before the event and its first spending falls in the event's month or the two after it, so one that starts much later is not put down to the event. In real dollars the categories are ranked by their change in real dollars. The period filter does not apply here: the event sets the months. On Settings → Life events, an event marked as the new normal also starts the averages the look ahead, the emergency fund and the suggested plan use.</p></details>
+      <details class="how"><summary>How to read this</summary><p>Before is the budget months before the event; after is the event's own month and the months after it, as many on each side as you choose. Each figure is a month's average over the months loaded on that side, so a side with fewer months still compares fairly, and the line above the table says when a side is short. Savings rate is net kept over income. The categories are living spend less the savings envelopes: debt payments have their own row above, and what went into the savings envelopes is counted in the Living spend row but not listed here. A category is new when nothing was spent on it in any loaded month before the event and its first spending falls in the event's month or the two after it, so one that starts much later is not put down to the event. In real dollars the categories are ranked by their change in real dollars. The period filter does not apply here: the event sets the months. On Settings → Life events, an event marked as the new normal also starts the averages the look ahead, the emergency fund and the suggested plan use.</p></details>
       <div data-draw="ba-empty" data-source="before_after events"></div>
       <div id="ba-body">
         <div class="tools ba-tools" data-draw="ba-pick" data-source="before_after">
@@ -121,7 +121,7 @@
       <div class="card">
         <h2 id="annual-chart">By year</h2>
         <ul class="key row"><li><span class="key-mark" aria-hidden="true">=</span>net kept is income − living spend − debt payments</li><li>the latest year may be partial (Position tab)</li></ul>
-      <details class="how"><summary>How to read this</summary><p>The latest year may cover only part of a year; the Months column on the Position tab says how many. Net kept is income minus living spend minus debt payments. Three bars per year. When the income bar clears the other two combined, the year was positive. A year with fewer than twelve months loaded has shorter bars than a full year would.</p></details><details class="datatable"><summary>Show the figures as a table</summary><div class="tbl short" role="region" tabindex="0" aria-label="By year, figures"><table><thead><tr><th scope="col">Year</th><th scope="col">Income</th><th scope="col">Living spend</th><th scope="col">Debt payments</th><th scope="col">Net kept</th></tr></thead><tbody data-draw="dt-annual" data-source="yearly"></tbody></table></div></details>
+      <details class="how"><summary>How to read this</summary><p>The latest year may cover only part of a year; the Months column on the Position tab says how many. Net kept is income minus living spend minus debt payments. Living spend includes what is put into savings envelopes, and income counts contract income before its tax is paid. Three bars per year. When the income bar clears the other two combined, the year was positive. A year with fewer than twelve months loaded has shorter bars than a full year would.</p></details><details class="datatable"><summary>Show the figures as a table</summary><div class="tbl short" role="region" tabindex="0" aria-label="By year, figures"><table><thead><tr><th scope="col">Year</th><th scope="col">Income</th><th scope="col">Living spend</th><th scope="col">Debt payments</th><th scope="col">Net kept</th></tr></thead><tbody data-draw="dt-annual" data-source="yearly"></tbody></table></div></details>
         <div class="chart" data-draw="annual" data-source="yearly"></div>
         <div class="legend"><span data-c="0">Income</span><span data-c="1">Living spend</span><span data-c="3">Debt payments</span></div>
       </div>
@@ -143,9 +143,9 @@
       {% if checkin.done %}done {{ checkin.completed_at|date }}{% else %}{{ checkin.to_do }} step{{ '' if checkin.to_do == 1 else 's' }} to do · <a href="/checkin/{{ checkin.month }}">continue the check-in</a>{% endif %}{% if checkin.missing %} · {{ checkin.missing }} earlier month{{ '' if checkin.missing == 1 else 's' }} without one (<a href="/checkin/{{ checkin.month }}#catch-up">catch up on earlier months</a>){% endif %}</p>{% endif %}
     <div class="card headline" id="lm-headline">
       <div class="lead"><p class="eyebrow"><b data-draw="lm-name">—</b> · against its plan</p><div class="fig" data-draw="lm-fig" data-source="lm_totals">—</div></div>
-      <p class="take" data-draw="lm-take" data-source="lm_totals">—</p>
+      <p class="take" data-draw="lm-take" data-source="lm_totals lm_cats">—</p>
       <ul class="chips" data-draw="lm-chips" data-source="lm_totals lm_cats" aria-label="The month at a glance"></ul>
-      <p class="aside-note">Planned and spent are your budget tool's own figures, so moves between envelopes count as they did in the app; the other tabs use the cleaned ledger.</p>
+      <p class="aside-note">Planned and spent are your budget tool's own figures, so moves between envelopes count as they did in the app; the other tabs use the cleaned ledger. Living spend includes what is put into savings envelopes, and income counts contract income before its tax is paid.</p>
     </div>
     <div class="card" id="lm-nw-card">
       <h2 id="lm-nw">{{ glyph('net-worth') }} Net worth</h2>
@@ -200,8 +200,8 @@
     <div class="card" id="lm-ef-card">
       <h2 id="lm-ef">{{ glyph('emergency-fund') }} Emergency fund</h2>
       <ul class="key row"><li>if income stopped: months of outgo the emergency savings would cover</li></ul>
-      <details class="how"><summary>How to read this</summary><p>Emergency money is the month-end balance of the asset accounts marked Emergency (Settings → Accounts; cash and savings accounts are, unless you switch one off, such as a holiday fund). Outgo is living spend plus debt payments, averaged over the last 12 budget months (or since the household's new normal, once six budget months after it are loaded and until twelve months have passed: the months the pace and the suggested plan use), so one heavy month does not swing it. Total outgo is used, not a bare-bones budget: it is the honest figure. A target shows when you set one on Settings → Goals: a goal with the key emergency_months, in months.</p></details>
-      <dl class="dti" data-draw="lm-ef" data-source="emergency_fund goals"></dl>
+      <details class="how"><summary>How to read this</summary><p>Emergency money is the month-end balance of the asset accounts marked Emergency (Settings → Accounts; cash and savings accounts are, unless you switch one off, such as a holiday fund). Outgo is living spend plus debt payments, averaged over the last 12 budget months (or since the household's new normal, once six budget months after it are loaded and until twelve months have passed: the months the pace and the suggested plan use), so one heavy month does not swing it. Living spend includes what is put into savings envelopes, so money moved into the emergency fund itself counts as outgo. Total outgo is used, not a bare-bones budget: it is the honest figure. A target shows when you set one on Settings → Goals: a goal with the key emergency_months, in months.</p></details>
+      <dl class="dti" data-draw="lm-ef" data-source="emergency_fund goals balances planned_purchases yearly_bills"></dl>
     </div>
     <div class="card" id="lm-dti-card">
       <h2 id="lm-dti">Debt against income</h2>
@@ -229,7 +229,7 @@
       <div class="card">
         <h2 id="lm-var-chart">Over and under plan, by category</h2>
         <p class="finding" data-draw="fd-lm-var" data-source="lm_cats"></p>
-        <ul class="key row"><li><span class="bar" style="--k: var(--danger)"></span>needs a look</li><li><span class="bar" style="--k: var(--success)"></span>room to spare</li><li>for income, savings, giving and debt, more is better</li></ul>
+        <ul class="key row"><li><span class="bar" style="--k: var(--danger)"></span>needs a look</li><li><span class="bar" style="--k: var(--success)"></span>room to spare</li><li>for income, giving and debt, more is better</li><li>savings envelopes are not judged: what one does not move out stays set aside</li></ul>
         <details class="how"><summary>How to read this</summary><p>Spent minus planned for the month. Red bars went over their envelope; green came in under. A large red bar on a planned-zero category means an unplanned expense, not an overrun. Income is shown as received minus expected, so red means less arrived than expected.</p></details>
         <div class="chart" data-draw="lm-var" data-source="lm_cats"></div>
         <details class="datatable"><summary>Show the figures as a table</summary><div class="tbl short" role="region" tabindex="0" aria-label="Over and under plan, figures"><table><thead><tr><th scope="col">Category</th><th scope="col">Planned</th><th scope="col">Spent</th><th scope="col">vs plan</th></tr></thead><tbody data-draw="dt-lm-var" data-source="lm_cats"></tbody></table></div></details>
@@ -238,7 +238,7 @@
         <h2 id="lm-avg-chart">Against the recent average</h2>
         <p class="finding" data-draw="fd-lm-avg" data-source="lm_cats"></p>
         <p class="note" data-draw="lm-avg-since" data-source="plan_suggestions"></p>
-        <ul class="key row"><li><span class="bar" style="--k: var(--danger)"></span>worse than usual</li><li><span class="bar" style="--k: var(--success)"></span>better than usual</li><li>a bar to the right is above its average, to the left below it</li><li>for savings, giving and debt, more is better</li><li>a bar far from zero, either way, is a plan to look at again</li></ul>
+        <ul class="key row"><li><span class="bar" style="--k: var(--danger)"></span>worse than its average</li><li><span class="bar" style="--k: var(--success)"></span>better than its average</li><li>a bar to the right is above its average, to the left below it</li><li>for giving and debt, more is better; savings envelopes are not judged</li><li>a bar far from zero, either way, is a plan to look at again</li></ul>
         <details class="how"><summary>How to read this</summary><p>Spent this month minus the average of the last 12 budget months, this one included (or of the months since a life event the household marked as its new normal, once six budget months after it are loaded: the months the pace and the suggested plan use), by category. Because the month is part of its own average, a gap reads a little smaller than against the other months alone: by a twelfth over twelve months, by a seventh over seven. This compares the month with its own recent history rather than with the plan. A category that is over plan but at its average has a plan problem; one that is at plan but far above its average had an unusual month.</p></details>
         <div class="chart" data-draw="lm-avg" data-source="lm_cats"></div>
         <details class="datatable"><summary>Show the figures as a table</summary><div class="tbl short" role="region" tabindex="0" aria-label="Against the recent average, figures"><table><thead><tr><th scope="col">Category</th><th scope="col">Average</th><th scope="col">Spent</th><th scope="col">vs average</th></tr></thead><tbody data-draw="dt-lm-avg" data-source="lm_cats"></tbody></table></div></details>
@@ -439,7 +439,7 @@
     <div class="card">
       <h2 id="yearly-table">Year by year</h2>
         <ul class="key row"><li><span class="key-mark" aria-hidden="true">%</span>savings rate is net kept ÷ income</li><li><span class="key-mark" aria-hidden="true">$</span>real columns in {{ span.cpi_base_long }} prices (Method)</li></ul>
-      <details class="how"><summary>How to read this</summary><p>Savings rate is net kept ÷ income, both as they reach the budget (take-home): positive means the year added to savings, negative means it drew them down. Savings rate incl. pre-tax saving adds the 401(k), 403(b), HSA and similar saving taken from pay before it reaches the budget, as stated per person on Settings → Goals, to both sides; it shows "—" until one is stated. Real columns restate each month in {{ span.cpi_base_long }} prices using the price index (Method tab).</p></details>
+      <details class="how"><summary>How to read this</summary><p>Savings rate is net kept ÷ income, both as they reach the budget: positive means the year added to savings, negative means it drew them down. Income is paychecks after what payroll takes out and contract income before its tax is paid; living spend includes what is put into savings envelopes. Savings rate incl. pre-tax saving adds the 401(k), 403(b), HSA and similar saving taken from pay before it reaches the budget, as stated per person on Settings → Goals, to both sides; it shows "—" until one is stated. Real columns restate each month in {{ span.cpi_base_long }} prices using the price index (Method tab).</p></details>
       <div class="tbl" role="region" tabindex="0" aria-labelledby="yearly-table"><table data-source="yearly" data-row-key="y"><thead><tr>
         <th data-field="y">Year</th><th data-field="months">Months</th><th data-field="income">Income</th><th data-field="spend">Living spend</th><th data-field="debt">Debt payments</th><th data-field="net">Net kept</th><th data-field="savings_rate">Savings rate</th><th data-field="savings_rate_pretax">Savings rate incl. pre-tax saving</th><th data-field="income_real">Income (real)</th><th data-field="spend_real">Living spend (real)</th><th data-field="net_real">Net kept (real)</th>
       </tr></thead><tbody data-draw="yearly"></tbody></table></div>
@@ -880,15 +880,15 @@ dash.calc('people_pivot', { inputs: ['people'], title: 'Earner and payer by year
   for (const r of people) { const o = by.get(r.y) || Object.assign({ y: r.y }, ...names.flatMap((n) => [{ ['earn_' + n]: 0 }, { ['pay_' + n]: 0 }])); o[(r.role === 'earner' ? 'earn_' : 'pay_') + r.who] += Number(r.amount); by.set(r.y, o); }
   return [...by.values()].map((o) => { const tot = names.reduce((a, n) => a + o['earn_' + n], 0); return { ...o, ...Object.fromEntries(names.filter((n) => n !== 'Household').map((n) => ['share_' + n, tot ? o['earn_' + n] / tot : null])) }; }).sort((a, b) => a.y < b.y ? -1 : 1);
 } });
-dash.calc('lm_totals', { inputs: ['budget_items'], title: 'Last month totals vs plan and trailing average', description: 'For the latest budget month: income, living spend, debt and net, actual and planned, plus the average of the twelve months before.', fn: (budget_items) => {
+dash.calc('lm_totals', { inputs: ['budget_items'], title: 'Last month totals vs plan and trailing average', description: 'For the latest budget month: income, living spend, debt and net, actual and planned, plus the average of the twelve budget months before it (avg_months says how many were loaded), the month itself left out.', fn: (budget_items) => {
   const months = [...new Set(budget_items.map((r) => r.m))].sort(); const last = months[months.length - 1]; const prev = months.slice(-13, -1);
   const sum = (ms, flow, k) => d3.sum(budget_items.filter((r) => ms.includes(r.m) && r.flow === flow), (r) => Number(r[k]));
   const inc = sum([last], 'income', 'actual'), incp = sum([last], 'income', 'planned'), sp = sum([last], 'expense', 'actual'), spp = sum([last], 'expense', 'planned'), db = sum([last], 'debt', 'actual'), dbp = sum([last], 'debt', 'planned');
   const n = prev.length || 1; const ainc = sum(prev, 'income', 'actual') / n, asp = sum(prev, 'expense', 'actual') / n, adb = sum(prev, 'debt', 'actual') / n;
   const net = inc - sp - db, anet = ainc - asp - adb;
-  return [{ row: 'last', month: last, income_actual: inc, income_planned: incp, income_vs_plan: inc - incp, spend_actual: sp, spend_planned: spp, spend_vs_plan: sp - spp, debt_actual: db, debt_planned: dbp, debt_vs_plan: db - dbp, net_actual: net, net_avg: anet, net_vs_avg: net - anet, income_avg: ainc, spend_avg: asp, debt_avg: adb }];
+  return [{ row: 'last', month: last, avg_months: prev.length, income_actual: inc, income_planned: incp, income_vs_plan: inc - incp, spend_actual: sp, spend_planned: spp, spend_vs_plan: sp - spp, debt_actual: db, debt_planned: dbp, debt_vs_plan: db - dbp, net_actual: net, net_avg: anet, net_vs_avg: net - anet, income_avg: ainc, spend_avg: asp, debt_avg: adb }];
 } });
-dash.calc('lm_cats', { inputs: ['budget_items', 'goal_config'], title: 'Last month by category vs plan and trailing average', description: 'For the latest budget month, per category: planned, spent, gap to plan, average over the averaging window (the last 12 budget months up to and including the latest, or from the household\u2019s new normal once six budget months after it are loaded, as plan_suggestions.avg_from says: the months the look ahead\u2019s pace and the emergency fund use), gap to that average, and a suggested plan (that average rounded up to the nearest 10; the plan_keep_categories rule\u2019s categories keep the current plan, and kept is true for them).', fn: (budget_items, goal_config) => {
+dash.calc('lm_cats', { inputs: ['budget_items', 'goal_config'], title: 'Last month by category vs plan and trailing average', description: 'For the latest budget month, per category: planned, spent, gap to plan, average over the averaging window (the last 12 budget months up to and including the latest, or from the household\u2019s new normal once six budget months after it are loaded, as plan_suggestions.avg_from says: the months the look ahead\u2019s pace and the emergency fund use), gap to that average, and a suggested plan (that average rounded up to the nearest 10; the plan_keep_categories rule\u2019s categories and the savings groups\u2019 keep the current plan, and kept is true for them). set_aside is true for a category of the goal_savings_groups: what its envelopes did not move out stays set aside, so its gaps are not judged either way.', fn: (budget_items, goal_config) => {
   const gc = (goal_config && goal_config[0]) || {}, saveGroups = new Set(gc.savings_groups || []), giveCats = new Set(gc.giving_categories || ['Giving']);   // role default
   const months = [...new Set(budget_items.map((r) => r.m))].sort(); const last = months[months.length - 1];
   const keep = gc.plan_keep_categories || ['Housing', 'Debt', 'Insurance'];   // role default, until a rebuild emits plan_keep_categories
@@ -901,9 +901,12 @@ dash.calc('lm_cats', { inputs: ['budget_items', 'goal_config'], title: 'Last mon
     const planned = d3.sum(cur, (r) => Number(r.planned)), actual = d3.sum(cur, (r) => Number(r.actual));
     const avg12 = d3.sum(budget_items.filter((r) => win.includes(r.m) && r.category === c), (r) => Number(r.actual)) / nw;
     const built = ps.find((r) => r.m === last && r.category === c);   // the pipeline's figure (pipeline/decisions.py), which the check-in reads too
-    const kept = keep.includes(c), suggest = built ? Number(built.suggest) : kept ? planned : Math.ceil(avg12 / 10) * 10;
-    const want_more = flow === 'income' || flow === 'debt' || giveCats.has(c) || cur.some((r) => saveGroups.has(r.group));   // more than planned is good
-    return { category: c, flow, planned, actual, vs_plan: actual - planned, avg12, vs_avg: actual - avg12, suggest, kept, want_more };
+    // a savings group's envelope (#300): what it did not move out stays set aside in it, as the tax, yearly-bill and purchase figures count it,
+    // so it is never short and keeps its plan; what it did move out (an Emergency Fund paid into a savings account) is still its spent
+    const set_aside = budget_items.some((r) => r.category === c && saveGroups.has(r.group));
+    const kept = keep.includes(c) || set_aside, suggest = built ? Number(built.suggest) : kept ? planned : Math.ceil(avg12 / 10) * 10;
+    const want_more = flow === 'income' || flow === 'debt' || giveCats.has(c);   // more than planned is good
+    return { category: c, flow, planned, actual, vs_plan: actual - planned, avg12, vs_avg: actual - avg12, suggest, kept, want_more, set_aside };
   }).filter((r) => r.planned || r.actual || r.avg12).sort((a, b) => Math.abs(b.vs_plan) - Math.abs(a.vs_plan));
 } });
 dash.calc('lm_items', { inputs: ['budget_items'], title: 'Last month envelopes by gap to plan', description: 'For the latest budget month, every budget item with planned, spent and the gap (spent minus planned), largest absolute gap first.', fn: (budget_items) => {
@@ -919,7 +922,7 @@ HL.stamp = (tone) => { if (tone === 'neutral') return null; const s = document.c
 HL.signed = (v) => (v == null ? '—' : dash.fmt.signed0(v));
 HL.noChange = (v) => v != null && dash.fmt.signed0(v) === dash.fmt.money0(0);   // a change that rounds to nothing reads "no change", as the check-in says it (DS-WORD-3)
 HL.points = (d) => dash.fmt.dec(1, true)(d * 100);
-HL.tone = (r, gap) => Math.abs(gap) < 0.5 ? 'neutral' : ((r.want_more ? gap > 0 : gap < 0) ? 'good' : 'off');
+HL.tone = (r, gap) => r.set_aside || Math.abs(gap) < 0.5 ? 'neutral' : ((r.want_more ? gap > 0 : gap < 0) ? 'good' : 'off');
 const goalConfig = HL.goalConfig = () => { const g = dash.data('goal_config'); const c = g.status === 'ok' && g.data[0] ? g.data[0] : {};
   return { giving_categories: c.giving_categories || ['Giving'], housing_categories: c.housing_categories || ['Housing', 'Utilities'], savings_groups: c.savings_groups || [], catchall_items: c.catchall_items || [] }; };   // role default
 dash.calc('goal_month', { inputs: ['budget_items', 'employer', 'cat_month', 'goals'], title: 'Goal ratios by month', description: 'Per budget month: net paychecks (take-home) and paycheck count (deposits over the rules\u2019 paycheck_min) from employer; giving spend and housing spend from cat_month, by the categories goal_config names; money planned into goal_config\u2019s savings groups from budget_items; each as a share of gross (goals.gross_annual / 12) or of take-home; plus twelve-month trailing shares.', fn: (budget_items, employer, cat_month, goals) => {
@@ -1005,7 +1008,7 @@ const delta = (name, calc, field, goodUp) => dash.draw(name, (el) => {
   const v = g.data[0][field];
   if (v == null) { const n = g.data[0].prior_months; el.textContent = field === 'savings_rate' || n == null ? '—' : n ? `no full year before to compare (${n} month${n === 1 ? '' : 's'})` : 'no earlier year to compare'; return; }
   const pre = field === 'savings_rate' ? g.data[0].savings_rate_pretax : null;
-  el.textContent = (field === 'savings_rate' ? dash.fmt.pct(1)(v) + ' of take-home kept' + (pre != null ? `, ${dash.fmt.pct(1)(pre)} counting pre-tax saving` : '') : HL.pct(v) + ' vs prior 12 months');
+  el.textContent = (field === 'savings_rate' ? dash.fmt.pct(1)(v) + ' of income kept' + (pre != null ? `, ${dash.fmt.pct(1)(pre)} counting pre-tax saving` : '') : HL.pct(v) + ' vs prior 12 months');
   if (field !== 'savings_rate') el.classList.add((v >= 0) === goodUp ? 'up' : 'down'); else el.classList.add(v >= 0 ? 'up' : 'down');
 });
 for (const [sfx, calc] of [['n', 'last12'], ['r', 'last12_real']]) {
@@ -1888,13 +1891,21 @@ dash.draw('lm-fig', (el) => { const r = lmRow(); if (!r) { el.textContent = '—
 dash.draw('lm-take', (el) => { const r = lmRow(); if (!r) { el.textContent = '—'; return; }
   const plannedNet = r.income_planned - r.spend_planned - r.debt_planned, vsPlan = r.net_actual - plannedNet, vsAvg = r.net_vs_avg;
   const p = Math.abs(vsPlan) < 0.5 ? 'exactly as planned' : `${HL.usd0(Math.abs(vsPlan))} ${vsPlan > 0 ? 'more' : 'less'} than planned`;
-  const a = Math.abs(vsAvg) < 25 ? 'about your usual month' : `${HL.usd0(Math.abs(vsAvg))} ${vsAvg > 0 ? 'above' : 'below'} your usual month`;
-  el.textContent = `${p}, ${a}.`; });
+  const c = dash.data('lm_cats'), left = c.status === 'ok' ? d3.sum(c.data.filter((x) => x.set_aside), (x) => x.planned - x.actual) : 0;   // planned into a savings envelope and not moved out: still set aside (#300)
+  const s = vsPlan >= 0.5 && left >= 0.5 ? ` (${HL.usd0(Math.min(left, vsPlan))} of it still set aside in savings envelopes)` : '';
+  const before = r.avg_months === 1 ? 'the budget month before' : `the ${r.avg_months} budget months before`;   // not the averaging window: the month is left out (DS-WORD-3)
+  const a = !r.avg_months ? '' : Math.abs(vsAvg) < 25 ? `, about the average of ${before}` : `, ${HL.usd0(Math.abs(vsAvg))} ${vsAvg > 0 ? 'above' : 'below'} the average of ${before}`;
+  el.textContent = `${p}${s}${a}.`; });
 dash.draw('lm-chips', (ul) => { const r = lmRow(); const c = dash.data('lm_cats'); if (!r) { ul.replaceChildren(); return; }
   const chip = (label, value, gap, wantMore) => { const li = document.createElement('li'); const tone = HL.tone({ want_more: wantMore }, gap); li.className = 'verdict';
     const b = document.createElement('b'); b.textContent = label; const st = HL.stamp(tone); if (st) li.append(st); li.append(b, ' ' + HL.usd0(value) + ' · ' + (Math.abs(gap) < 0.5 ? 'on plan' : HL.signed(gap) + ' vs plan')); return li; };
   const out = [chip('Income', r.income_actual, r.income_vs_plan, true), chip('Living spend', r.spend_actual, r.spend_vs_plan, false), chip('Debt', r.debt_actual, r.debt_vs_plan, true)];   // label, not a role
-  if (c.status === 'ok') for (const x of c.data.filter((x) => x.want_more && x.flow === 'expense' && x.vs_plan <= -0.5)) out.push(chip(x.category, x.actual, x.vs_plan, true));   // a savings or giving shortfall is named
+  const aside = (x) => { const li = document.createElement('li'), b = document.createElement('b'); li.className = 'verdict'; b.textContent = x.category;   // no stamp: not judged (#300)
+    li.append(b, ' ' + HL.usd0(x.actual) + ' moved out · ' + (Math.abs(x.vs_plan) < 0.5 ? 'as planned' : x.vs_plan < 0 ? HL.usd0(-x.vs_plan) + ' still set aside' : HL.usd0(x.vs_plan) + ' more than planned')); return li; };
+  if (c.status === 'ok') for (const x of c.data) {
+    if (x.set_aside) out.push(aside(x));   // a savings envelope: what it moved out, and what stays in it
+    else if (x.want_more && x.flow === 'expense' && x.vs_plan <= -0.5) out.push(chip(x.category, x.actual, x.vs_plan, true));   // a giving shortfall is named
+  }
   ul.replaceChildren(...out); });
 dash.draw('lm-name', (el) => { el.textContent = lmName() || '—'; });
 const lmTile = (name, field) => dash.draw(name, (el) => { const g = dash.data('lm_totals'); el.textContent = g.status === 'ok' && g.data[0] ? HL.usd0(g.data[0][field]) : '—'; });
@@ -1929,18 +1940,20 @@ const signed = (v, td, badWhenPositive) => { if (badWhenPositive ? v > 0.5 : v <
 dash.draw('lm-cats', (tb) => {
   const g = dash.data('lm_cats'); if (g.status !== 'ok') { tb.replaceChildren(); return; }
   // Suggested plan next to Category (#238): it is the figure the household acts on, so a phone sees it before the box scrolls (DS-LAYOUT-1)
-  HL.fillTable(tb, g.data, [(r) => r.category, (r) => HL.usd0(r.suggest), (r) => HL.usd0(r.planned), (r) => HL.usd0(r.actual), (r, td) => signed(r.vs_plan, td, !r.want_more), (r) => HL.usd0(r.avg12), (r, td) => signed(r.vs_avg, td, !r.want_more)]);
+  HL.fillTable(tb, g.data, [(r) => r.category, (r) => HL.usd0(r.suggest), (r) => HL.usd0(r.planned), (r) => HL.usd0(r.actual), (r, td) => r.set_aside ? HL.signed(r.vs_plan) : signed(r.vs_plan, td, !r.want_more), (r) => HL.usd0(r.avg12), (r, td) => r.set_aside ? HL.signed(r.vs_avg) : signed(r.vs_avg, td, !r.want_more)]);   // a savings envelope is not judged (#300)
   g.data.forEach((r, i) => { if (!r.kept) return; const td = tb.rows[i] && tb.rows[i].cells[1]; if (!td) return;   // the key's "=" mark, on the rows the rule keeps
     const m = Object.assign(document.createElement('span'), { className: 'key-mark', textContent: '= ' }); m.setAttribute('aria-hidden', 'true'); td.prepend(m); td.classList.add('kept');
     td.append(Object.assign(document.createElement('span'), { className: 'visually-hidden', textContent: ', kept at its plan' })); });
 });
 // the Detail key, from the plan_keep_categories rule as built, so it names the household's own kept categories (and none when the rule is empty)
-dash.draw('lm-cats-key', (ul) => { const gc = dash.data('goal_config'), c = gc.status === 'ok' && gc.data[0] ? gc.data[0] : {};
+dash.draw('lm-cats-key', (ul) => { const gc = dash.data('goal_config'), c = gc.status === 'ok' && gc.data[0] ? gc.data[0] : {}, lc = dash.data('lm_cats');
   const keep = c.plan_keep_categories || ['Housing', 'Debt', 'Insurance'];   // role default, until a rebuild emits plan_keep_categories
+  const saved = lc.status === 'ok' ? lc.data.filter((r) => r.set_aside && !keep.includes(r.category)).map((r) => r.category) : [];   // the savings groups' categories keep theirs too (#300)
   const li = (mark, text) => { const l = document.createElement('li'); if (mark) { const m = Object.assign(document.createElement('span'), { className: 'key-mark', textContent: mark }); m.setAttribute('aria-hidden', 'true'); l.append(m); } l.append(text); return l; };
-  const list = keep.length < 2 ? keep.join('') : keep.slice(0, -1).join(', ') + ' and ' + keep[keep.length - 1];
-  ul.replaceChildren(li('', 'Planned and spent are this budget month; the average is the months before it'), li('', `Suggested plan: the average rounded up to the next ${HL.usd0(10)}`),
-    ...(keep.length ? [li('=', `${list} keep${keep.length === 1 ? 's' : ''} ${keep.length === 1 ? 'its' : 'their'} plan (Settings → Pipeline rules, Roles)`)] : [])); });
+  const and = (xs) => xs.length < 2 ? xs.join('') : xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1], list = and(keep);
+  ul.replaceChildren(li('', 'Planned and spent are this budget month; Average is over the months named above, this one included'), li('', `Suggested plan: the average rounded up to the next ${HL.usd0(10)}`),
+    ...(keep.length ? [li('=', `${list} keep${keep.length === 1 ? 's' : ''} ${keep.length === 1 ? 'its' : 'their'} plan (Settings → Pipeline rules, Roles)`)] : []),
+    ...(saved.length ? [li('=', `${and(saved)} keep${saved.length === 1 ? 's' : ''} ${saved.length === 1 ? 'its' : 'their'} plan: what a savings envelope does not move out stays set aside`)] : [])); });
 
 
 dash.draw('lm-review', (el) => {
@@ -1959,7 +1972,7 @@ dash.draw('lm-review', (el) => {
 });
 dash.draw('lm-summary', (ul) => {   // the three that need a look and the three with room, each as a bar against its plan
   const g = dash.data('lm_cats'); if (g.status !== 'ok') { ul.replaceChildren(); return; }
-  const rows = g.data.filter((r) => r.flow !== 'income' && Math.abs(r.vs_plan) >= 0.5);
+  const rows = g.data.filter((r) => r.flow !== 'income' && !r.set_aside && Math.abs(r.vs_plan) >= 0.5);   // a savings envelope is on the chips above (#300)
   const bad = (r) => HL.tone(r, r.vs_plan) === 'off';
   const look = rows.filter(bad).sort((a, b) => Math.abs(b.vs_plan) - Math.abs(a.vs_plan)).slice(0, 3);
   const room = rows.filter((r) => !bad(r)).sort((a, b) => Math.abs(b.vs_plan) - Math.abs(a.vs_plan)).slice(0, 3);
@@ -1972,7 +1985,7 @@ dash.draw('lm-summary', (ul) => {   // the three that need a look and the three 
     amt.textContent = HL.usd0(Math.abs(r.vs_plan)) + (r.want_more ? (r.vs_plan < 0 ? ' short' : ' extra') : (r.vs_plan > 0 ? ' over' : ' under'));
     if (st) chip.append(st); chip.append(amt);
     const usual = document.createElement('span'); usual.className = 'usual';
-    usual.textContent = Math.abs(r.vs_avg) < 25 ? '≈ usual' : (r.vs_avg > 0 ? '▲ ' : '▼ ') + HL.usd0(Math.abs(r.vs_avg)) + ' vs usual';
+    usual.textContent = Math.abs(r.vs_avg) < 25 ? '≈ average' : (r.vs_avg > 0 ? '▲ ' : '▼ ') + HL.usd0(Math.abs(r.vs_avg)) + ' vs average';
     li.append(name, bar, chip, usual); li.setAttribute('aria-label', `${r.category}: spent ${HL.usd0(r.actual)} of ${HL.usd0(r.planned)} planned, ${st ? st.textContent + ', ' : ''}${amt.textContent}; ${usual.textContent}`); return li; };
   ul.replaceChildren(...look.map(row), ...room.map(row));
 });
@@ -2019,7 +2032,7 @@ const gDelta = (name, field, shareField, words, goodUp, goalKey, none, needs) =>
 });
 const needGross = () => ['Needs gross pay recorded', 'Record gross pay'];
 gDelta('g-giving-d', 'giving_vs_floor', 'giving_share', () => 'the ' + (goalPct('giving_floor') || '') + ' floor', true, 'giving_floor', 'No floor set', needGross);
-gDelta('g-joy-d', 'joy_vs_target', 'joy_share', () => 'the ' + (goalPct('joy_target') || '') + ' target', true, 'joy_target', 'No target set', () => gvNum('gross_annual') == null ? needGross() : ['Needs savings groups chosen', 'Choose savings groups', '/settings#rules/roles']);
+gDelta('g-joy-d', 'joy_vs_target', 'joy_share', () => 'the ' + (goalPct('joy_target') || '') + ' target', true, 'joy_target', 'No target set', () => gvNum('gross_annual') == null ? needGross() : ['Needs savings envelopes chosen', 'Choose savings envelopes', '/settings#rules/roles']);
 gDelta('g-house-d', 'housing_vs_cap', 'housing_share', () => 'the ' + (goalPct('housing_cap') || '') + ' cap', false, 'housing_cap', 'No cap set', () => ['Needs paychecks read from the exports', 'Check the employer rules', '/settings#rules/people']);
 gDelta('g-th-d', 'takehome_note', 'takehome_share', '', true, null, '', needGross);
 
@@ -2087,6 +2100,13 @@ dash.draw('lm-ef', (el) => {
     (r.change != null ? (Math.abs(r.change) < 0.05 ? 'About the same as last month. ' : `${r.change >= 0 ? '+' : '−'}${months1(Math.abs(r.change))} since last month. `) : '') + (short ? `${months1(aim - shown)} short of the target.` : target == null ? 'No target set.' : 'At or above the target.'),
     target == null ? 'none' : r.months == null ? null : short ? 'off' : 'good', target == null ? ['Set one on Settings → Goals', '/settings#goals'] : null);
   add('Emergency savings', HL.usd0(r.emergency), `in ${r.accounts} account${r.accounts === 1 ? '' : 's'}, over ${HL.usd0(r.outgo)} a month of outgo (the average of ${HL.windowMonths(HL.window(r, 'outgo'))})` + (r.unconfirmed ? `; ${r.unconfirmed} balance${r.unconfirmed === 1 ? '' : 's'} not yet confirmed` : '') + (r.outgo_switch ? '. ' + HL.windowSwitch(HL.window(r, 'outgo')) : ''));
+  // the same money counted in full elsewhere (#300): a planned purchase or a yearly bill kept in an account marked Emergency
+  const rows = (n) => { const d = dash.data(n); return d.status === 'ok' ? d.data : []; };
+  const em = new Set(rows('balances').filter((b) => b.m === r.m && b.emergency).map((b) => b.account));
+  const also = [...rows('planned_purchases').filter((p) => !p.done && p.funded_kind === 'account' && em.has(p.funded_by)).map((p) => `the planned purchase ${p.label}`),
+    ...rows('yearly_bills').filter((b) => b.funded_kind === 'account' && b.source !== 'dismissed' && em.has(b.funded_by)).map((b) => `the yearly bill ${b.item}`)];
+  if (also.length) { const d = document.createElement('div'); d.className = 'muted';
+    d.textContent = `The same money is counted in full by ${also.length < 2 ? also[0] : also.slice(0, -1).join(', ') + ' and ' + also[also.length - 1]}: spending it on one leaves less for the other.`; el.lastElementChild.append(d); }
 });
 dash.draw('ef-lines', (el) => {   /* series 4: never series 2 beside a waypoint (DS-CHART-3), and series 5 is Planned savings in the chart above */
   const g = HL.rd('emergency_fund'), G = dash.data('goals'); el.replaceChildren();
@@ -2254,8 +2274,8 @@ finding('net', () => { const g = HL.rd('yearly'); if (g.status !== 'ok' || !g.da
 const lmGap = (field, up, down, keep) => () => { const g = dash.data('lm_cats'); if (g.status !== 'ok') return; const rows = g.data.filter(keep).filter((r) => Math.abs(r[field]) >= 0.5); if (!rows.length) return;
   const hi = rows.reduce((a, b) => b[field] > a[field] ? b : a), lo = rows.reduce((a, b) => b[field] < a[field] ? b : a), out = [];
   if (hi[field] > 0) out.push(up + ' ' + hi.category + ', ' + sg(hi[field])); if (lo[field] < 0) out.push(down + ' ' + lo.category + ', ' + sg(lo[field])); return out.join('; ') + '.'; };
-finding('lm-var', lmGap('vs_plan', 'Spending furthest over plan:', 'furthest under plan:', (r) => r.flow !== 'income'));
-finding('lm-avg', lmGap('vs_avg', 'Furthest above its average:', 'furthest below it:', (r) => r.flow !== 'income'));
+finding('lm-var', lmGap('vs_plan', 'Spending furthest over plan:', 'furthest under plan:', (r) => r.flow !== 'income' && !r.set_aside));   // a savings envelope's money left in it is not spending under plan (DS-STATUS-2)
+finding('lm-avg', lmGap('vs_avg', 'Furthest above its average:', 'furthest below it:', (r) => r.flow !== 'income' && !r.set_aside));
 // The charts coloured by a name state what the data says, hidden names included: hiding is display only (DS-CHART-6), as for the
 // net worth finding above. A yearly finding is of the latest year in the period, labelled as the axis labels it, so a
 // partial year says how many months it has ("2026 (6 mo)").

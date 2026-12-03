@@ -384,9 +384,10 @@ def test_last_month_stamps_the_emergency_fund_and_keys_the_kept_rows(sample):
     assert "(target 6 months)" in ef["text"] and "3.9 months short of the target." in ef["text"] and "emergency_months" not in ef["text"]
     assert ef["dts"][1] == "Emergency savings"
     key = lm["key"]   # built from the rule as built: the default keeps Housing, Debt and Insurance
-    assert key[-1]["mark"] == "=" and "Housing, Debt and Insurance keep their plan" in key[-1]["text"] and not any(k["mark"] == "↑10" for k in key)
+    assert key[-2]["mark"] == "=" and "Housing, Debt and Insurance keep their plan" in key[-2]["text"] and not any(k["mark"] == "↑10" for k in key)
+    assert key[-1]["mark"] == "=" and key[-1]["text"].startswith("=Savings keeps its plan")   # a savings group's envelope keeps its plan too (#300)
     kept = {c["category"] for c in lm["cats"] if c["mark"]}
-    assert kept == {"Housing", "Debt", "Insurance"} and all(c["hidden"] == ", kept at its plan" for c in lm["cats"] if c["mark"])
+    assert kept == {"Housing", "Debt", "Insurance", "Savings"} and all(c["hidden"] == ", kept at its plan" for c in lm["cats"] if c["mark"])
     assert not any(c["hidden"] for c in lm["cats"] if not c["mark"])
     # #238: Suggested plan, the figure the household acts on, sits next to Category, so a phone sees it without swiping the box;
     # the rest still scroll inside it (DS-LAYOUT-1), and every figure column stays right-aligned (DS-TYPE-3)
@@ -413,7 +414,7 @@ def test_last_month_stamps_the_emergency_fund_and_keys_the_kept_rows(sample):
     assert all(";" not in dd for _, dd in lm["aheadInputs"])   # no row strings several figures together
     assert ef["text"].count("the average of the last 12 budget months") == 1 and SWITCH in ef["text"]
     # the Average card's key says what its colours mean, as the plan card's does (DS-CHART-5), and keeps the direction in words
-    assert lm["avgKey"][:4] == ["worse than usual", "better than usual", "a bar to the right is above its average, to the left below it", "for savings, giving and debt, more is better"]
+    assert lm["avgKey"][:4] == ["worse than its average", "better than its average", "a bar to the right is above its average, to the left below it", "for giving and debt, more is better; savings envelopes are not judged"]
     st = s["settings"]   # the offer on an edited move row; heard when it appears, and gone once yes is chosen or the kind is not a move
     opened = {k: st["opened"][k] for k in ("text", "role", "live", "describedby", "value", "link")}
     assert opened == {"text": "Did this change what a normal month costs? Set New normal to yes. What New normal does", "role": "status", "live": "polite", "describedby": "new-normal-hint", "value": "no", "link": "#events"}
@@ -470,15 +471,17 @@ def test_the_key_and_the_marks_follow_a_households_own_keep_list(client, sample)
     try:
         assert client.post("/rebuild").status_code in (200, 303)
         lm = ba_harness(sample, width=1280)["lastmonth"]
-        assert lm["key"][-1]["text"] == "=Food keeps its plan (Settings → Pipeline rules, Roles)"
-        assert [c["category"] for c in lm["cats"] if c["mark"]] == ["Food"]
+        assert lm["key"][-2]["text"] == "=Food keeps its plan (Settings → Pipeline rules, Roles)"
+        assert lm["key"][-1]["text"].startswith("=Savings keeps its plan")   # not on the list, kept as a savings envelope (#300)
+        assert sorted(c["category"] for c in lm["cats"] if c["mark"]) == ["Food", "Savings"]
         food = next(c for c in lm["cats"] if c["category"] == "Food")
         assert food["suggest"].startswith("= ") and food["hidden"] == ", kept at its plan"
         with db.pool.connection() as conn:
             db.put_setting(conn, "rules", {**rules, "plan_keep_categories": []}); conn.commit()
         assert client.post("/rebuild").status_code in (200, 303)
         lm = ba_harness(sample, width=1280)["lastmonth"]
-        assert not any(k["mark"] == "=" for k in lm["key"]) and not any(c["mark"] for c in lm["cats"])   # nothing kept: no mark to explain
+        assert [k["text"][:23] for k in lm["key"] if k["mark"] == "="] == ["=Savings keeps its plan"]   # an empty list: only the savings envelope is kept
+        assert [c["category"] for c in lm["cats"] if c["mark"]] == ["Savings"]
     finally:
         with db.pool.connection() as conn:
             db.put_setting(conn, "rules", rules); conn.commit()

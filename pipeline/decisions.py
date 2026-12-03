@@ -103,9 +103,10 @@ def usual_payment(rows: list[dict], item: str, before: str, n: int = 3) -> float
     return round(statistics.median(paid), 2) if paid else 0.0
 
 
-def plan_suggestions(budget_rows: list[dict], keep: list[str], window=None) -> list[dict]:
+def plan_suggestions(budget_rows: list[dict], keep: list[str], window=None, savings_groups=()) -> list[dict]:
     """The Last month tab's suggested plan, per category, for the latest budget month: the average over the averaging window,
-    rounded up to $10, or the current plan for the plan_keep_categories. The tab and the check-in's Next month step both read this,
+    rounded up to $10, or the current plan for the plan_keep_categories and for the categories of the goal_savings_groups
+    (`savings_groups`): what a savings envelope did not move out stays set aside in it, so its average is no plan for it. The tab and the check-in's Next month step both read this,
     so they cannot disagree. `window` (averaging.window for the latest month, #236: the one rule the look ahead's pace and the
     emergency fund share) gives the months; without one, the last twelve budget months up to and including the latest. avg_from,
     avg_months and avg_since (the new normal's label, or None) say which months were averaged; avg_switch, avg_switch_since and
@@ -117,6 +118,7 @@ def plan_suggestions(budget_rows: list[dict], keep: list[str], window=None) -> l
     w = window(months) if callable(window) else (window or {})
     prev = [m for m in w["months"] if m in months] if w else months[-12:]
     n = len(prev) or 1
+    keep = set(keep) | {r["category"] for r in budget_rows if r.get("group") in set(savings_groups or ())}
     out = []
     for c in sorted({r["category"] for r in budget_rows}):
         cur = [r for r in budget_rows if r["m"] == last and r["category"] == c]

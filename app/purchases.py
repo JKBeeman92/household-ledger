@@ -12,7 +12,7 @@ from decimal import Decimal
 from psycopg.rows import dict_row
 
 from . import db
-from .yearly_bills import parse_amount
+from .yearly_bills import parse_amount, for_page as bills_for_page
 
 PREFIX = "purchase:"
 MONTH_RE = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
@@ -49,12 +49,20 @@ def built(conn) -> list[dict]:
 
 
 def for_page(conn) -> list[dict]:
-    """Each stored purchase with the last build's progress laid over it (none until a build has seen it)."""
+    """Each stored purchase with the last build's progress laid over it (none until a build has seen it). shared_with names what else
+    counts the same money in full: another open purchase kept in the same place, the emergency fund when it is kept in an account marked
+    Emergency, and a yearly bill set aside in the same place (#300)."""
     prog = {p["key"]: p for p in built(conn)}
     rows = stored(conn)
+    emergency = {r["name"] for r in _x(conn, "SELECT name FROM accounts WHERE emergency AND active").fetchall()}
+    by_fund: dict[str, list[str]] = {}
+    for b in bills_for_page(conn):   # a yearly bill set aside in the same place counts it too
+        if b.get("funded_by") and b.get("source") != "dismissed":
+            by_fund.setdefault(b["funded_by"], []).append(f"the yearly bill {b['item']}")
     out = []
     for s in rows:
         shared = [o["label"] for o in rows if o["key"] != s["key"] and o["funded_by"] == s["funded_by"] and not o["done_at"]]
+        shared += (["the emergency fund"] if s["funded_kind"] == "account" and s["funded_by"] in emergency else []) + by_fund.get(s["funded_by"], [])
         p = prog.get(s["key"]) or {}
         same = p and p.get("target_amount") == s["target_amount"] and p.get("target_month") == s["target_month"] and p.get("funded_by") == s["funded_by"]
         out.append({**s, "anchor": anchor(s["key"]), "done": bool(s["done_at"]), "progress": p if same else None,

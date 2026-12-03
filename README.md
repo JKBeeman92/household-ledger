@@ -65,6 +65,11 @@ monthly exports    ──upload──▶ Postgres (source_files, transactions, b
   Another tool's files are read through a source profile, and their month is confirmed on upload ([Other budget tools](#other-budget-tools)).
 - Reconciliation: for every envelope, Σ transactions must equal the BudgetItems "Spent". A month that fails still loads, and the
   page says so.
+- **The figures say what the budget tool says.** Income is what reached the budget: paychecks after what payroll takes out, contract
+  income before its tax is paid. **Living spend** is every expense row that is not a debt payment or a transfer, and it includes what is
+  put into savings envelopes (a savings envelope's money is budgeted out, as your budget tool counts it). **Net kept** is income less
+  living spend and debt payments (interest included), and the **savings rate** is net kept ÷ income. **Take-home** is net paychecks
+  only (the Goals tab and debt-to-income); a share of all income says *of income*. The pages say this where the figures appear.
 - The pipeline scripts are plain Python with no database knowledge; `pipeline/run_pipeline.py` feeds them from Postgres and loads
   their outputs back. They can also be run by hand on a folder of CSVs.
 
@@ -382,7 +387,7 @@ rule, default 3; 0 never folds) under **Paid off**. A household that types nothi
 |---|---|---|---|
 | `paycheck_items` | `["Paycheck"]` | CanonicalItem | Rows of these items get an employer (the `employers` rule) and count as deposits (`paycheck_min`). The Employer chart, the Goals tab's take-home and paycheck count, and the month-close review's paycheck count are built from them. A list, so `Salary` and `Contract Income` can stay apart; tell earners apart with `income_by_person`. |
 | `recurring_categories` | `["Subscriptions", "Utilities", "Insurance"]` | Category | The Recurring tab lists `expense` rows in these categories. |
-| `plan_keep_categories` | `["Housing", "Debt", "Insurance"]` | Category | The Last month tab's suggested plan keeps the current plan for these instead of the twelve-month average. |
+| `plan_keep_categories` | `["Housing", "Debt", "Insurance"]` | Category | The Last month tab's suggested plan keeps the current plan for these instead of the twelve-month average. The categories of the `goal_savings_groups` rule keep theirs too, whatever this says: what a savings envelope does not move out stays set aside in it, so it is never short, and its average of what left is no plan for it. |
 | `income_groups` | `["Income"]` | Budget group | An inflow whose merchant equals its item name is read as a carry-forward into a fund (a transfer), except in these groups; income-typed transfers are counted from them. New source profiles for other tools, and the mapping draft, start from these. |
 | `debt_groups` | `["Debt"]` | Budget group | The `debt_plug_until` rule looks at these groups; the off-budget outflow count leaves them out; the mapping draft gives their items Flow `debt`. |
 | `loan_categories` | `["Family Loan"]` | Category | The Method tab's two family-loan lines: inflows kept out of income, repayments kept out of spend. |
@@ -530,7 +535,7 @@ rate than it really has. Settings → Goals → **Pre-tax saving** takes each pe
 as a share of the household's gross pay (`7%`) or dollars a month; they are stored as the goals `pretax_contribution:<person>` and
 asked at month-close like the others. Then:
 
-- the savings rate is given twice: **take-home only** (net ÷ income, as before) and **counting pre-tax saving**, (net + pre-tax) ÷
+- the savings rate is given twice: **of income** (net ÷ income, as before) and **counting pre-tax saving**, (net + pre-tax) ÷
   (income + pre-tax), on the Overview tile, the Year by year table and in the review;
 - net worth's split (above) counts the contributions as **what you did**, and the rest of a retirement account's movement as what
   happened to you.
@@ -543,7 +548,8 @@ figure applies to every month, as the stated gross does. The `monthly` and `year
 
 "If income stopped tomorrow, how many months could we cover?" Coverage is the month-end balance of the asset accounts marked
 **Emergency** (Settings → Accounts; on by default for cash and savings, so a holiday fund can be switched off) divided by the average
-monthly outgo, living spend plus debt payments, over the last 12 budget months (or since the household's new normal, and it
+monthly outgo, living spend plus debt payments (living spend includes what is put into savings envelopes, so money moved into the
+fund itself counts as outgo), over the last 12 budget months (or since the household's new normal, and it
 says so: the averaging window in [Before and after a life event](#before-and-after-a-life-event), the same months the pace uses). Total outgo, not a bare-bones budget: it is the
 honest figure. The Last month tab gives it with its change since last month ("4.2 months (target 6)"), the Goals tab draws it month
 by month, and `emergency_months` on Settings → Goals sets the target. With no emergency account it shows "—" and says where to mark
@@ -618,7 +624,9 @@ usual way to save for one thing) or an account. Each is a goal with an amount an
 
 - **Saved so far** for an envelope is what it was given less what was spent from it, from the month the saving began (Saving since;
   blank means the latest month loaded when it was added) to the latest month. For an account it is the balance. Two purchases kept
-  in the same place each count all of it; the page marks them Shared, so keep one envelope per purchase where you can.
+  in the same place each count all of it, and so do the emergency fund (a purchase kept in an account marked Emergency) and a yearly
+  bill set aside in the same place; the page says so (*Same money as …*), and the Emergency fund card names the purchase or bill, so keep one
+  envelope per purchase where you can.
 - **Needed a month** is what is left ÷ the budget months from the latest month to the target month. **Pace** is what was actually put
   aside a month over the last three months (the envelope's given less spent, or the account's change). The verdict: *ahead* (pace at
   least 1.1 × needed), *on pace*, *$N a month short*, *reached*, or, once the month has come, *past its date, $N short*.

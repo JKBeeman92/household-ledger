@@ -40,11 +40,13 @@ def test_presets_cover_the_requested_periods():
     assert "since:" in SRC and "custom:" in SRC
 
 
-def test_more_is_better_for_income_savings_giving_and_debt():
-    """Last month colours: a shortfall on savings, giving or debt is not "under budget, good" (issue #121)."""
+def test_more_is_better_for_income_giving_and_debt_and_savings_are_never_good_for_falling_short():
+    """Last month colours: a shortfall on giving or debt is not "under budget, good" (issue #121). A savings group's envelope is not
+    judged either way (#300): what it does not move out stays set aside, so under plan is neither good nor a shortfall."""
     assert "dash.calc('lm_cats', { inputs: ['budget_items', 'goal_config']" in SRC
-    assert "const want_more = flow === 'income' || flow === 'debt' || giveCats.has(c) || cur.some((r) => saveGroups.has(r.group))" in SRC
-    assert "HL.tone = (r, gap) => Math.abs(gap) < 0.5 ? 'neutral' : ((r.want_more ? gap > 0 : gap < 0) ? 'good' : 'off');" in SRC
+    assert "const want_more = flow === 'income' || flow === 'debt' || giveCats.has(c);" in SRC
+    assert "const set_aside = budget_items.some((r) => r.category === c && saveGroups.has(r.group));" in SRC
+    assert "HL.tone = (r, gap) => r.set_aside || Math.abs(gap) < 0.5 ? 'neutral' : ((r.want_more ? gap > 0 : gap < 0) ? 'good' : 'off');" in SRC
 
 
 def test_people_charts_avoid_the_good_and_bad_hues_and_shared_spend_is_a_caption():

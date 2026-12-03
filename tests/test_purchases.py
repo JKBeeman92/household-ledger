@@ -90,6 +90,19 @@ def test_sample_household_has_planned_purchases(client, sample):
     assert {c["ref"] for c in _ds(client, "coming_up") if c["kind"] == "goal"} == {k for k, r in rows.items() if r["target_month"] > r["m"]}
     page = client.get("/checkin/2026-06").text
     assert "Planned purchases" in page and "A trip to Rivendell" in page
+    # #300 (auditor-9): the cart is kept in Green Hills Savings, the account marked Emergency, so both count all of it, and say so
+    assert "Green Hills Savings also saves for the emergency fund, and each counts all of it." in page
+
+
+def test_shared_with_names_the_emergency_fund_and_a_yearly_bill(client, sample):
+    from app import purchases, yearly_bills
+    with _db() as conn:
+        shared = {p["label"]: p["shared_with"] for p in purchases.for_page(conn)}
+        assert shared == {"A trip to Rivendell": [], "A new cart": ["the emergency fund"]}
+        yearly_bills.save(conn, "Cart Registration", 3, 120, funded_by="Green Hills Savings"); conn.commit()
+        conn.execute("UPDATE accounts SET emergency=false WHERE name='Green Hills Savings'"); conn.commit()
+        shared = {p["label"]: p["shared_with"] for p in purchases.for_page(conn)}
+    assert shared["A new cart"] == ["the yearly bill Cart Registration"]   # no longer an emergency account; the bill counts it now
 
 
 def test_settings_add_change_delete_and_a_failed_add_keeps_what_was_typed(client, sample):
@@ -114,7 +127,8 @@ def test_settings_add_change_delete_and_a_failed_add_keeps_what_was_typed(client
     assert (g["label"], float(g["target_amount"]), g["funded_kind"]) == ("Pony and trap", 1800.0, "account")
     page = client.get("/settings").text
     assert 'id="st-goals-purchases"' in page and 'id="pp-pony"' in page
-    assert "Same money as A new cart: each counts all of it." in page   # both kept in Green Hills Savings
+    # both kept in Green Hills Savings, which is the emergency fund too (#300)
+    assert "Same money as A new cart, the emergency fund: each counts all of it." in page
     assert 'data-key="purchase:pony"' not in page   # not in the plain goals grid
     from app.routes.checklist import checklist_goals
     with _db() as conn:
