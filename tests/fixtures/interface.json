@@ -660,6 +660,7 @@
   "year_review": [
    "ahead",
    "change",
+   "change_same_months",
    "debt",
    "decisions",
    "events",
@@ -667,10 +668,12 @@
    "last",
    "months",
    "movers",
+   "movers_same_months",
    "net_worth",
    "net_worth_previous",
    "partial",
    "previous",
+   "same_months",
    "this",
    "withholding",
    "year"
@@ -1150,6 +1153,7 @@
   "year_review": [
    "ahead",
    "change",
+   "change_same_months",
    "debt",
    "decisions",
    "events",
@@ -1157,10 +1161,12 @@
    "last",
    "months",
    "movers",
+   "movers_same_months",
    "net_worth",
    "net_worth_previous",
    "partial",
    "previous",
+   "same_months",
    "this",
    "withholding",
    "year"
