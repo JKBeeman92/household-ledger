@@ -5,7 +5,7 @@
 {% block content %}
 
 <div id="dash-root" class="hl{% if not span.has_data %} empty{% endif %}">
-  <noscript><p class="flash warn" role="note">The dashboard draws its figures with JavaScript, which is off in this browser, so they show as dashes. The check-in and Close a month work without it.</p></noscript>
+  <noscript><p class="note">The dashboard draws its figures with JavaScript, which is off in this browser, so they show as dashes. The check-in and Close a month work without it.</p></noscript>
   {% if freshness.stale %}<div class="flash warn" id="stale-banner" role="status">{{ freshness.message }}.{% if user and user.is_editor %} <a href="/upload">Close a month</a>{% endif %}</div>{% endif %}
   <p class="eyebrow">{{ words.dashboard_eyebrow }}{% if household.name %}<span class="hh-name"> · {{ household.name }}</span>{% endif %}{% if span.has_data %} · {{ span.years }}-year audit{% endif %}</p>
   <div class="masthead">

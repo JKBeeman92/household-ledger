@@ -39,7 +39,7 @@ def test_charts_with_no_rows_draw_their_empty_state():
 
 def test_the_dashboard_explains_itself_without_script_and_the_theme_follows_the_os(client, reset_db):
     # eng-frontend-4
-    assert re.search(r"<noscript><p class=\"flash warn\" role=\"note\">The dashboard draws its figures with JavaScript", DASH)
+    assert re.search(r"<noscript><p class=\"note\">The dashboard draws its figures with JavaScript", DASH)
     assert '<noscript><link rel="stylesheet" href="/brand/theme-os.css"></noscript>' in BASE and "theme_mode" not in BASE
     css = client.get("/brand/theme-os.css")
     assert css.status_code == 200 and css.headers["content-type"].startswith("text/css")
