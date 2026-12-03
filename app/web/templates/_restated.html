@@ -1,5 +1,5 @@
 {# A finished check-in's totals that moved since (#300, auditor-7): each figure as it was signed off on, as it is now, and the change.
    Used on the check-in page and on Close a month; `changes` is app.checkin.restated() or one month of restatements(). #}
 {% macro restated_figures(changes) -%}
-{% for c in changes %}{{ c.label }} {{ c.before|money(2) }} → {{ c.after|money(2) }} ({{ c.delta|money(2, signed=True) }}){{ '; ' if not loop.last }}{% endfor %}
+{% for c in changes %}{{ c.label }} <span class="nowrap">{{ c.before|money(2) }}</span> → <span class="nowrap">{{ c.after|money(2) }}</span> <span class="nowrap">({{ c.delta|money(2, signed=True) }})</span>{{ '; ' if not loop.last }}{% endfor %}
 {%- endmacro %}

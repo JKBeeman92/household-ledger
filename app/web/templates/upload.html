@@ -11,7 +11,9 @@ addEventListener('DOMContentLoaded', () => {
     const fin = document.getElementById('finished-note'), warn = document.getElementById('finished-warn');
     if (fin && warn) {
       const done = new Set(fin.dataset.finished.split(' ')), fmt = m => new Date(m + '-15').toLocaleDateString(undefined, {month: 'long', year: 'numeric'});
-      const check = () => { const hit = [...new Set([...input.files].map(f => (f.name.match(/(\d{4})-(0[1-9]|1[0-2])/) || [])[0]).filter(m => m && done.has(m)))].sort();
+      // the month in either naming scheme (pipeline/filenames.py): YYYY-MM-… or EveryDollar's <hex>-MM-YYYY-EveryDollar-…
+      const monthOf = n => { let x = n.match(/^(\d{4})-(0[1-9]|1[0-2])-/); if (x) return x[1] + '-' + x[2]; x = n.match(/-(0[1-9]|1[0-2])-(\d{4})-EveryDollar-/i); return x ? x[2] + '-' + x[1] : null; };
+      const check = () => { const hit = [...new Set([...input.files].map(f => monthOf(f.name)).filter(m => m && done.has(m)))].sort();
         warn.hidden = !hit.length; warn.textContent = hit.length ? hit.map(fmt).join(', ') + (hit.length === 1 ? ' has' : ' have') + ' a finished check-in: uploading restates it, and the check-in will show what changed.' : ''; };
       input.addEventListener('change', check); zone.addEventListener('drop', () => setTimeout(check));
     }

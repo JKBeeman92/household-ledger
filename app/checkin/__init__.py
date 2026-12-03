@@ -79,7 +79,7 @@ def row(conn, month: str) -> dict | None:
     return _x(conn, "SELECT month, mode, steps, completed_at, completed_by, reopened_at, figures FROM checkins WHERE month=%s", (month,)).fetchone()
 
 
-FIGURES = (("income", "Income"), ("spend", "Living spend"), ("debt", "Debt payments"), ("net", "Net kept"))
+FIGURES = (("income", "Income"), ("spend", "Living spend"), ("debt", "Debt payments"), ("net", "Net kept"))   # label, not a role
 
 
 def month_figures(conn, month: str) -> dict | None:
