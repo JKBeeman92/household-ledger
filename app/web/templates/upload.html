@@ -14,7 +14,9 @@ addEventListener('DOMContentLoaded', () => {
       // the month in either naming scheme (pipeline/filenames.py): YYYY-MM-… or EveryDollar's <hex>-MM-YYYY-EveryDollar-…
       const monthOf = n => { let x = n.match(/^(\d{4})-(0[1-9]|1[0-2])-/); if (x) return x[1] + '-' + x[2]; x = n.match(/-(0[1-9]|1[0-2])-(\d{4})-EveryDollar-/i); return x ? x[2] + '-' + x[1] : null; };
       const check = () => { const hit = [...new Set([...input.files].map(f => monthOf(f.name)).filter(m => m && done.has(m)))].sort();
-        warn.hidden = !hit.length; warn.textContent = hit.length ? hit.map(fmt).join(', ') + (hit.length === 1 ? ' has' : ' have') + ' a finished check-in: uploading restates it, and the check-in will show what changed.' : ''; };
+        warn.replaceChildren(); if (!hit.length) return;
+        const p = Object.assign(document.createElement('p'), {className: 'edge edge-note', textContent: hit.map(fmt).join(', ') + (hit.length === 1 ? ' has' : ' have') + ' a finished check-in: uploading restates it, and the check-in will show what changed.'});
+        p.style.setProperty('--edge', 'var(--warning)'); warn.append(p); };
       input.addEventListener('change', check); zone.addEventListener('drop', () => setTimeout(check));
     }
     ['dragenter', 'dragover'].forEach(t => zone.addEventListener(t, e => { e.preventDefault(); zone.classList.add('over'); }));
@@ -78,12 +80,15 @@ addEventListener('DOMContentLoaded', () => {
     <div id="dropzone" class="dropzone"><input id="files" name="files" type="file" accept=".csv,.zip" multiple required>
       <p class="muted dz-hint" hidden>Drop CSV or zip files here, or choose them above.</p></div>
     <ul id="file-list" class="muted file-list" aria-live="polite"></ul>
+    {%- if finished %}
+    {# under the file list, above the button; the live region is always present and only its text changes (#300) #}
+    <div id="finished-warn" role="status" aria-live="polite"></div>{% endif %}
     <p class="mt-4"><button class="btn primary" type="submit" id="upload-btn"{{ locked(busy, 'upload-busy') }}>Upload and rebuild</button></p>
     {{ busy_note(busy, 'upload-busy') }}
     {%- if finished %}
     {# before an upload (#300, auditor-7): a month whose check-in is finished is restated by its files again; not refused, said #}
     <p class="muted" id="finished-note" data-finished="{{ finished|join(' ') }}">{{ finished|length }} month{{ '' if finished|length == 1 else 's' }} ha{{ 's' if finished|length == 1 else 've' }} a finished check-in, the latest {{ finished[-1]|month }}. Uploading one of them again restates figures already signed off on; its check-in then shows the before and after.</p>
-    <p class="edge edge-note" id="finished-warn" role="status" aria-live="polite" style="--edge: var(--warning)" hidden></p>{% endif %}
+    {% endif %}
     <p class="muted">On arrival each envelope's transactions are checked against its Spent, then the ledger rebuilds.</p>
     <details class="keyhelp" id="upload-which"><summary>Several months, another budget tool, the internal format</summary>
     <ul class="indent-list">

@@ -164,6 +164,9 @@ def test_a_finished_check_in_keeps_its_figures_and_shows_a_restatement(client, l
     up = client.get("/upload").text
     assert 'id="restated-months"' in up and 'href="/checkin/2025-04"' in up and 'data-finished="2025-04"' in up
     assert 'class="edge edge-note restated-note"' in up and "April 2025's check-in was finished on other figures" in up   # the Last upload sheet
+    # the live warning's region sits under the file list, above the button, and is always in the page (#300 UX review)
+    assert up.index('id="file-list"') < up.index('id="finished-warn"') < up.index('id="upload-btn"') < up.index('id="finished-note"')
+    assert 'id="finished-warn" role="status" aria-live="polite"></div>' in up
     # reopening and finishing again signs off on the figures as they are now
     client.post("/checkin/2025-04/reopen"); client.post("/checkin/2025-04/complete")
     with db.pool.connection() as conn:
