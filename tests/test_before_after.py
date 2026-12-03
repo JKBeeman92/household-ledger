@@ -408,9 +408,10 @@ def test_last_month_stamps_the_emergency_fund_and_keys_the_kept_rows(sample):
     rows = dict(lm["aheadInputs"])
     assert lm["aheadHow"].count("Freed is a debt's monthly payment once that debt is paid off") == 1
     for h in (3, 12, 36):
-        assert re.fullmatch(r"[+−]?\$[\d,]+ × %d( \+ \$[\d,]+ freed)? = [+−]?\$[\d,]+" % h, rows[f"In {h} months, kept"]), rows
+        # in cents, so the worked sum adds up as shown (#300, auditor-14)
+        assert re.fullmatch(r"[+−]?\$[\d,]+\.\d\d × %d( \+ \$[\d,]+\.\d\d freed)? = [+−]?\$[\d,]+\.\d\d" % h, rows[f"In {h} months, kept"]), rows
         assert re.fullmatch(r"\$[\d,]+", rows[f"In {h} months, paid down"])
-        assert rows[f"In {h} months, net worth"].count(" + ") == 2 and " = $" in rows[f"In {h} months, net worth"]
+        assert rows[f"In {h} months, net worth"].count(" + ") == 3 and " = $" in rows[f"In {h} months, net worth"]   # now, kept, paid down, pre-tax (#300)
     assert all(";" not in dd for _, dd in lm["aheadInputs"])   # no row strings several figures together
     assert ef["text"].count("the average of the last 12 budget months") == 1 and SWITCH in ef["text"]
     # the Average card's key says what its colours mean, as the plan card's does (DS-CHART-5), and keeps the direction in words
