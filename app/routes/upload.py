@@ -7,7 +7,7 @@ from fastapi import APIRouter, BackgroundTasks, Request, Depends, UploadFile, Fi
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from ..config import settings
-from .. import db, auth, review
+from .. import db, auth, review, checkin
 from ..web_helpers import flash, render, _months, month_text, number_text
 from ..uploads import MAX_FILE_BYTES, expand_zip, is_zip, Item
 from psycopg.types.json import Jsonb
@@ -36,9 +36,10 @@ def upload_page(request: Request, user=Depends(auth.require_editor)):
         review_ok = review.providers.is_configured(conn)
         last = conn.execute("SELECT created_at, results FROM upload_batches ORDER BY id DESC LIMIT 1").fetchone()
         bal = balances_form(conn, request.query_params.get("balances_month"))
+        restated, finished = checkin.restatements(conn), checkin.finished(conn)   # #300: finished check-ins an upload has restated, or could
     with db.pool.connection() as conn:
         review_job = review.latest_job(conn)
-    return render(request, "upload.html", user, active="upload", bal=bal, review_job=review_job, findings=findings, checklist=checklist, files=files, months=months, build=build, review_enabled=review_ok, last_upload=last, max_upload_mb=settings.max_upload_mb, import_dir_set=bool(settings.import_dir))
+    return render(request, "upload.html", user, active="upload", bal=bal, review_job=review_job, findings=findings, checklist=checklist, files=files, months=months, build=build, review_enabled=review_ok, last_upload=last, restated=restated, finished=finished, max_upload_mb=settings.max_upload_mb, import_dir_set=bool(settings.import_dir))
 
 
 def _recognised(data: bytes, specs: list[dict]) -> bool:
@@ -92,7 +93,7 @@ async def upload(request: Request, background: BackgroundTasks, files: list[Uplo
             if it.data is not None:
                 try:
                     info = ingest(conn, it.name, it.data, uploaded_by=user.get("email", ""))
-                    res.update(ok=True, detail=f"{month_text(info['budget_month'])}, {info['kind'].replace('_', ' ')}, {number_text(info['rows'])} rows"); stored += 1
+                    res.update(ok=True, month=info["budget_month"], detail=f"{month_text(info['budget_month'])}, {info['kind'].replace('_', ' ')}, {number_text(info['rows'])} rows"); stored += 1
                 except Exception as e:  # noqa: BLE001
                     conn.rollback(); res["detail"] = str(e)[:300]
             results.append(res)

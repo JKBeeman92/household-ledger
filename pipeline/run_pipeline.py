@@ -742,8 +742,9 @@ def seed_reference_tables(conn: psycopg.Connection, seed_dir: Path = HERE) -> No
         cur.execute("SELECT count(*) FROM checkins")
         if cur.fetchone()[0] == 0 and (seed_dir / "checkins.json").exists():   # the check-ins done (#164), from settings.zip
             for c in json.loads(_read(seed_dir / "checkins.json")):
-                cur.execute("INSERT INTO checkins (month, mode, steps, completed_at, completed_by, reopened_at) VALUES (%s,%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING",
-                            (c["month"], c.get("mode") or "month", json.dumps(c.get("steps") or {}), c.get("completed_at"), c.get("completed_by"), c.get("reopened_at")))
+                cur.execute("INSERT INTO checkins (month, mode, steps, completed_at, completed_by, reopened_at, figures) VALUES (%s,%s,%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING",
+                            (c["month"], c.get("mode") or "month", json.dumps(c.get("steps") or {}), c.get("completed_at"), c.get("completed_by"), c.get("reopened_at"),
+                             json.dumps(c["figures"]) if c.get("figures") else None))   # the totals it was finished on (#300); older files have none
         cur.execute("SELECT count(*) FROM tax_payments")
         if cur.fetchone()[0] == 0 and (seed_dir / "tax_payments.json").exists():   # the quarters' estimated tax ticked paid (#153)
             for p in json.loads(_read(seed_dir / "tax_payments.json")):

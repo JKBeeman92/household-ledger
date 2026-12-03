@@ -135,7 +135,52 @@ def test_settings_zip_carries_done_check_ins(client, loaded, reset_db, tmp_path)
     import io, zipfile
     finish_latest(client); client.post("/checkin/2025-04/complete")
     zipfile.ZipFile(io.BytesIO(client.get("/export/settings.zip").content)).extractall(tmp_path)
-    assert json.loads((tmp_path / "checkins.json").read_text())[0]["month"] == "2025-04"
+    exported = json.loads((tmp_path / "checkins.json").read_text())[0]
+    assert exported["month"] == "2025-04" and exported["figures"]["net"] is not None   # the totals it was finished on (#300)
     reset_db(tmp_path)
     with db.pool.connection() as conn:
         assert conn.execute("SELECT month, completed_at IS NOT NULL AS done FROM checkins").fetchall() == [{"month": "2025-04", "done": True}]
+        assert conn.execute("SELECT figures FROM checkins").fetchone()["figures"] == exported["figures"]
+
+
+def test_a_finished_check_in_keeps_its_figures_and_shows_a_restatement(client, loaded):
+    """#300 (auditor-7): Done keeps the month's totals; when they move later, the check-in and Close a month say so with before and after."""
+    finish_latest(client); client.post("/checkin/2025-04/complete")
+    with db.pool.connection() as conn:
+        figs = conn.execute("SELECT figures FROM checkins WHERE month='2025-04'").fetchone()["figures"]
+        assert figs == checkin.month_figures(conn, "2025-04") and set(figs) == {"income", "spend", "debt", "net"}
+        assert checkin.restated(conn, "2025-04") == [] and checkin.restatements(conn) == {}
+    assert "Restated since the check-in" not in client.get("/checkin/2025-04").text
+    # a later upload moved the month's figures: here, the snapshot as if it had been taken on spend $100 lower and net $100 higher
+    with db.pool.connection() as conn:
+        conn.execute("UPDATE checkins SET figures = figures || jsonb_build_object('spend', (figures->>'spend')::numeric - 100, "
+                     "'net', (figures->>'net')::numeric + 100) WHERE month='2025-04'"); conn.commit()
+        ch = checkin.restated(conn, "2025-04")
+        assert [c["key"] for c in ch] == ["spend", "net"] and [c["delta"] for c in ch] == [100.0, -100.0]
+        assert ch[1]["after"] == figs["net"] and ch[1]["before"] == round(figs["net"] + 100, 2)
+        assert list(checkin.restatements(conn)) == ["2025-04"]
+    page = client.get("/checkin/2025-04").text
+    assert 'id="checkin-restated"' in page and "Net kept" in page and "−$100.00" in page
+    up = client.get("/upload").text
+    assert 'id="restated-months"' in up and 'href="/checkin/2025-04"' in up and 'data-finished="2025-04"' in up
+    # reopening and finishing again signs off on the figures as they are now
+    client.post("/checkin/2025-04/reopen"); client.post("/checkin/2025-04/complete")
+    with db.pool.connection() as conn:
+        assert checkin.restated(conn, "2025-04") == []
+
+
+def test_a_check_in_finished_before_figures_were_kept_shows_no_restatement(client, loaded):
+    finish_latest(client); client.post("/checkin/2025-04/complete")
+    with db.pool.connection() as conn:
+        conn.execute("UPDATE checkins SET figures=NULL"); conn.commit()
+        assert checkin.restated(conn, "2025-04") == [] and checkin.restatements(conn) == {}
+    assert "Restated since the check-in" not in client.get("/checkin/2025-04").text
+    assert "Restated since the check-in" not in client.get("/upload").text
+
+
+def test_after_an_upload_close_a_month_offers_the_check_in(client, loaded):
+    """#300 (ux-marketing-6): the Last upload sheet names the next step, the latest uploaded month's check-in."""
+    page = client.get("/upload").text
+    assert 'id="continue-checkin" href="/checkin/2025-04"' in page and "Continue the April 2025 check-in" in page
+    finish_latest(client); client.post("/checkin/2025-04/complete")
+    assert "See the April 2025 check-in" in client.get("/upload").text
