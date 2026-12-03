@@ -206,3 +206,10 @@ def test_build_log_guesses_use_the_existing_mapping(client, two_unmapped):
     with db.pool.connection() as conn:
         un = {u["item"]: u for u in latest_findings(conn)["unmapped"]}
     assert un["Holiday"]["canonical_guess"] == "Holiday Fund" and un["Holiday"]["category_guess"] == "Savings"
+
+
+def test_draft_refusal_shows_its_error_even_when_nothing_is_unmapped(client, reset_db):
+    """A refused draft with no unmapped item left used to show no error at all."""
+    r = client.post("/settings/mapping/draft", data={"body": "Item,CanonicalItem,Category,Flow,Note\nX,X,Cat,nonsense,\n"})
+    page = client.get(r.headers["location"]).text
+    assert 'id="draft-err" role="alert" tabindex="-1"' in page and "Nothing saved:" in page   # focusable, so the script brings it into view

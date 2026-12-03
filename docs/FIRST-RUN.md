@@ -68,7 +68,7 @@ commands start one on `http://localhost:8010` against an empty database; run the
 same `DATABASE_URL`. The sample household's figures are fixed, so what you see should match the figures below.
 
 - [ ] **Open it.** **Check-in** in the top bar (or `/checkin`) opens `/checkin/2026-06`, the latest month loaded. June ends a
-      quarter, so the eyebrow says *Quarterly check-in*. A panel says 17 earlier months, January 2025 to May 2026, have no
+      quarter, so the eyebrow says *Check-in · quarterly*. A panel says 17 earlier months, January 2025 to May 2026, have no
       check-in; leave it for the end. Eleven steps are listed, the first one still to do is open, and the foot of the page says
       "8 steps still to do" with **Finish the check-in** disabled.
 - [ ] **1 Files** is *done*: `2026-06-budget.csv` (28 rows) and `2026-06-transactions.csv` (44 rows), the month in the internal
@@ -100,7 +100,7 @@ same `DATABASE_URL`. The sample household's figures are fixed, so what you see s
 - [ ] **11 Next month** offers six rows from the Suggested plan. **Add to the plan** on the first (Savings: $930 to $320): "Added
       “Plan Savings at $320” for July 2026." **Say there are no changes this month** would complete the step too.
 - [ ] **Finish.** The foot of the page now says "Every step is done or skipped." Press **Finish the check-in**: "The June 2026
-      check-in is done. Next to catch up: January 2025." The page moves to January 2025's short form (*Monthly check-in ·
+      check-in is done. Next to catch up: January 2025." The page moves to January 2025's short form (*Check-in · monthly ·
       catching up*): Files, Clean books and Balances only.
 - [ ] **Afterwards.** The dashboard's Last month tab says "June 2026 check-in: done" with today's date, and 17 earlier months
       without one. `python -m app.admin checkin status 2026-06` prints the eleven steps and exits 0. With a webhook set, it

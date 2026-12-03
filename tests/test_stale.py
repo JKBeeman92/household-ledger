@@ -14,13 +14,17 @@ D = dt.date
 @pytest.mark.parametrize("months,on,missing,message", [
     (["2026-09", "2026-10"], D(2026, 11, 9), [], None),                     # previous calendar month loaded
     (["2026-09", "2026-10", "2026-11"], D(2026, 11, 9), [], None),          # ahead of schedule
-    (["2026-09"], D(2026, 11, 9), ["2026-10"], "October's exports are not loaded yet"),
-    (["2026-09"], D(2026, 11, 1), ["2026-10"], "October's exports are not loaded yet"),
+    (["2026-09"], D(2026, 11, 9), ["2026-10"], "October 2026's exports are not loaded yet"),
+    (["2026-09"], D(2026, 11, 1), ["2026-10"], "October 2026's exports are not loaded yet"),
     (["2026-09"], D(2026, 10, 31), [], None),                               # October not due until November
-    (["2026-09"], D(2027, 1, 5), ["2026-10", "2026-11", "2026-12"], "October, November and December: exports are not loaded yet"),
-    (["2026-11"], D(2027, 1, 5), ["2026-12"], "December's exports are not loaded yet"),   # year rollover
-    (["2024-03", "2025-12"], D(2026, 2, 2), ["2026-01"], "January's exports are not loaded yet"),   # unordered input, latest wins
+    (["2026-09"], D(2027, 1, 5), ["2026-10", "2026-11", "2026-12"], "October to December 2026: exports are not loaded yet"),
+    (["2026-11"], D(2027, 1, 5), ["2026-12"], "December 2026's exports are not loaded yet"),   # year rollover
+    (["2024-03", "2025-12"], D(2026, 2, 2), ["2026-01"], "January 2026's exports are not loaded yet"),   # unordered input, latest wins
     ([], D(2026, 11, 9), [], None),                                         # nothing loaded: nothing is late
+    (["2026-06"], D(2026, 12, 3), ["2026-07", "2026-08", "2026-09", "2026-10", "2026-11"], "July to November 2026: exports are not loaded yet"),
+    (["2026-09"], D(2026, 12, 3), ["2026-10", "2026-11"], "October and November 2026: exports are not loaded yet"),
+    (["2026-10"], D(2027, 2, 3), ["2026-11", "2026-12", "2027-01"], "November 2026 to January 2027: exports are not loaded yet"),   # crosses a year
+    (["2025-06"], D(2026, 2, 3), ["2025-07", "2025-08", "2025-09", "2025-10", "2025-11", "2025-12", "2026-01"], "7 months, July 2025 to January 2026: exports are not loaded yet"),
 ])
 def test_stale_status(months, on, missing, message):
     r = stale.stale_status(months, on)
@@ -48,7 +52,7 @@ def test_status_banner_and_metric_when_a_month_is_missing(loaded):
     s = c.get("/api/status").json()
     assert s["stale"] is True and s["months_missing"] == ["2026-10"] and s["expected_month"] == "2026-10" and s["latest_month"] == "2026-09" and s["last"] == "2026-09"
     page = c.get("/").text
-    assert 'id="stale-banner"' in page and "October&#39;s exports are not loaded yet" in page and 'href="/upload">Close a month' in page
+    assert 'id="stale-banner"' in page and "October 2026&#39;s exports are not loaded yet" in page and 'href="/upload">Close a month' in page
     assert parse(c.get("/metrics").text)["ledger_months_missing"] == 1
 
 
@@ -65,3 +69,9 @@ def test_viewer_sees_the_banner_without_the_link(loaded, roles, browser):
     sign_in(browser, roles, "rosie", "/")
     page = browser.get("/").text
     assert 'id="stale-banner"' in page and 'href="/upload"' not in page
+
+
+def test_long_gap_banner_is_short_and_dated(loaded):
+    """ux-marketing-4: the sample household (ends June 2026) opened under a growing list of month names; now it is one dated span."""
+    c = loaded(["2026-06"], D(2026, 12, 3))
+    assert "July to November 2026: exports are not loaded yet" in c.get("/").text

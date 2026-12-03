@@ -39,9 +39,9 @@
     <nav aria-label="Pages">
       <a href="/" {% if active == 'dashboard' %}aria-current="page"{% endif %}>{{ glyph('dashboard') }} Dashboard</a>
       {% if user and user.is_editor %}
-      <a href="/checkin" {% if active == 'checkin' %}aria-current="page"{% endif %}>{{ glyph('check-in') }} Check-in</a>
-      <a href="/upload" {% if active == 'upload' %}aria-current="page"{% endif %}>{{ glyph('close-month') }} Close a month</a>
-      <a href="/reviews" {% if active == 'reviews' %}aria-current="page"{% endif %}>{{ glyph('reviews') }} Reviews</a>
+      <a href="/checkin" title="The monthly sit-down: where the household stands and what to adjust. Do it after Close a month." {% if active == 'checkin' %}aria-current="page"{% endif %}>{{ glyph('check-in') }} Check-in</a>
+      <a href="/upload" title="Load a month's exports and check the books. This comes first, then the check-in." {% if active == 'upload' %}aria-current="page"{% endif %}>{{ glyph('close-month') }} Close a month</a>
+      <a href="/reviews" title="The optional written review of a closed month, after its check-in." {% if active == 'reviews' %}aria-current="page"{% endif %}>{{ glyph('reviews') }} Reviews</a>
       {% endif %}
     </nav>
   </header>
