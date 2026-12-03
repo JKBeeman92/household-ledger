@@ -7,6 +7,21 @@ and keeps in view where it is heading. A navigator does the same with a chart: t
 is the chart table for that sitting. It is not a full financial tracker: no bank syncing, no daily budgeting, no investment
 performance, no reminders, no tax preparation ([What this is, and isn't](#what-this-is-and-isnt)).
 
+**Who it is for:** a household that already budgets in a tool such as EveryDollar and wants one sitting a month to close the
+books, see where it stands and decide what to change. To look before you install anything of your own, the
+[sample household](#try-it-with-the-sample-household) runs with one command and no sign-in to set up.
+
+<p>
+<img src="docs/img/overview.png" width="49%" alt="The dashboard's Overview tab in day mode: four tiles for income, living spend, debt payments and net kept over the last twelve months, above a chart of income against outgo by budget month">
+<img src="docs/img/overview-night.png" width="49%" alt="The same Overview tab in night mode">
+</p>
+<p>
+<img src="docs/img/last-month.png" width="66%" alt="The Last month tab: June 2026 against its plan, with what was kept, on-track stamps for income and living spend, and the net worth card beneath">
+<img src="docs/img/check-in-phone.png" width="24%" alt="The monthly check-in on a phone: numbered steps, each stamped done or to do">
+</p>
+
+Every figure in these pictures is invented: they are the sample household, retaken by `docs/img/capture.py`.
+
 **It reads any budget tool's exports.** Each month, upload the two files your budget tool already makes: its transactions and its
 budget. Files in the app's own [internal format](#the-internal-format) and EveryDollar's exports (the built-in profile) need no
 setup; any other tool's are read through a [source profile](#other-budget-tools) you confirm once. From them you get a reconciled
@@ -308,6 +323,10 @@ pair each month: **a transactions CSV and a budget CSV**. Upload both on **Close
 a **Set up a source profile** page that shows their first rows, guesses which column is which, which file is which and the budget month, and asks
 you to confirm. What you confirm is saved as a *source profile* under a name you choose and is offered again automatically
 for next month's files with the same columns. Profiles can be edited, exported and imported as JSON on **Sources**, linked from Settings.
+
+**Works with, as of 1.0.0:** EveryDollar's exports and the internal format are built in and tested with every release. No other
+tool's profile ships yet: YNAB, Actual Budget or a spreadsheet's CSVs go through the page above, which you confirm once, and a
+profile that works for one is welcome in [`examples/source-profiles/`](examples/source-profiles/).
 
 | File | Required columns | Optional |
 |---|---|---|
@@ -875,14 +894,27 @@ and optionally its kind and person). Each is a dotted marker on **Income against
 months, life events (the baby's birth marked as the new normal), six accounts with two years of month-end balances) that reconciles clean, so you can see every tab before loading your own exports. The seed files go in `SEED_DIR`
 (first boot only) and the exports in `IMPORT_DIR`.
 
-Compose, from a checkout of this repo (`LEDGER_DATA` defaults to `./data`, which git ignores):
+Compose, from a checkout of this repo (`LEDGER_DATA` defaults to `./data`, which git ignores). The Compose file reads a `.env`;
+for a look at the sample, this one turns sign-in off, so no identity provider is needed:
 
 ```sh
 mkdir -p data/seed data/import
 cp examples/sample-household/*.json examples/sample-household/item_mapping.csv examples/sample-household/accounts.csv examples/sample-household/balances.csv data/seed/
 cp examples/sample-household/*-EveryDollar-*.csv examples/sample-household/2026-06-*.csv data/import/
+cat > .env <<EOF
+POSTGRES_PASSWORD=$(openssl rand -hex 24)
+SESSION_SECRET=$(openssl rand -hex 32)
+BASE_URL=http://localhost:8010
+AUTH_DISABLED=true
+I_KNOW_AUTH_IS_OFF=1
+EOF
 docker compose up -d
 ```
+
+Then open <http://localhost:8010>. With `AUTH_DISABLED=true` anyone who can reach port 8010 is signed in, and the Compose file
+publishes that port on every interface: try it on a machine others cannot reach, or change the port line in
+`docker-compose.yml` to `"127.0.0.1:8010:8010"` first. `I_KNOW_AUTH_IS_OFF=1` is the app asking you to say so: without it the
+container refuses to start with sign-in off. Never run a real household's data this way; [Run it](#run-it) is the real install.
 
 Local, against a Postgres of your own:
 
