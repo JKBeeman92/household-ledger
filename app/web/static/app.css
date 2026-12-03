@@ -120,10 +120,20 @@
 :root[data-motion="lively"] #rebuild-banner.nudge:not([hidden]) { animation: app-nudge var(--t-slow) var(--ease) backwards; }
 :root { color-scheme: dark; }
 :root[data-theme="light"] { color-scheme: light; }
+/* with script off nothing sets data-theme, so a light OS gets day from /brand/theme-os.css (base.html's <noscript>): the marks follow it */
+@media (prefers-color-scheme: light) { :root:not([data-theme]) .mark-day { display: inline-block !important; } :root:not([data-theme]) .mark-night { display: none !important; } }
 
 html, body { margin: 0; background: var(--surface-100); color: var(--ink); font-family: var(--font-sans); font-size: var(--text-body); line-height: 1.45; }
 /* the page is a chart table: a faint graticule under everything (a kit sets --graticule: transparent to leave the paper plain) */
-body { background-image: linear-gradient(var(--graticule) 1px, transparent 1px), linear-gradient(90deg, var(--graticule) 1px, transparent 1px); background-size: 44px 44px; }
+/* a money field's currency mark sits inside its left edge; the value typed stays a plain number (DS-WORD-6) */
+.money-in { position: relative; display: inline-block; }
+.money-in .cur { position: absolute; left: var(--space-2); top: 50%; transform: translateY(-50%); color: var(--ink-muted); pointer-events: none; }
+.money-in input { padding-left: calc(var(--space-2) + 1.4ch + var(--space-1)); }
+/* the dashboard's eyebrow names the household only where the header does not (a phone hides it, and so does print) */
+@media (min-width: 601px) { #dash-root .eyebrow .hh-name { display: none; } }
+.hl .tiles-note:empty { display: none; }
+/* the body is at least the viewport's height, so the graticule runs to the foot of a short page (a 404, an empty state) */
+body { min-height: 100vh; min-height: 100dvh; background-image: linear-gradient(var(--graticule) 1px, transparent 1px), linear-gradient(90deg, var(--graticule) 1px, transparent 1px); background-size: 44px 44px; }
 h1, h2, h3 { font-family: var(--font-display); font-weight: var(--weight-heading); }
 h1 { font-size: var(--text-title); }
 /* a skip link, first in the page: off-screen until it has the keyboard (DS-A11Y-4) */
@@ -326,6 +336,7 @@ table.edit [aria-invalid=true] { border-color: var(--danger); }
   @page { margin: 14mm; }
   html, body { background: var(--surface-000); color: var(--ink); font-size: 11pt; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .topbar, .flash, #theme-toggle, .controls, .btn, .dfn-pop, .foot { display: none !important; }
+  #dash-root .eyebrow .hh-name { display: inline !important; }
   .shell { max-width: none; padding: 0; }
   #dash-root.hl .masthead, #dash-root.hl .eyebrow { break-after: avoid; }
   #dash-root.hl .card { break-inside: avoid; box-shadow: none; padding: var(--space-3); margin-bottom: var(--space-2); }
@@ -360,9 +371,9 @@ table.edit [aria-invalid=true] { border-color: var(--danger); }
 .linkrow { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); align-items: center; }
 /* Phone scrollers (top nav, dashboard tabs) fade at the edge where more items are hidden; base.html sets data-more. */
 @media (max-width: 820px) {
-  .topbar nav[data-more="end"], #dash-root.hl .tabs[data-more="end"] { mask-image: linear-gradient(to right, black calc(100% - 32px), transparent); }
-  .topbar nav[data-more="start"], #dash-root.hl .tabs[data-more="start"] { mask-image: linear-gradient(to left, black calc(100% - 32px), transparent); }
-  .topbar nav[data-more="both"], #dash-root.hl .tabs[data-more="both"] { mask-image: linear-gradient(to right, transparent, black 32px, black calc(100% - 32px), transparent); }
+  .topbar nav[data-more="end"], #dash-root.hl .tabs[data-more="end"] { mask-image: linear-gradient(to right, black calc(100% - 48px), transparent); }
+  .topbar nav[data-more="start"], #dash-root.hl .tabs[data-more="start"] { mask-image: linear-gradient(to left, black calc(100% - 48px), transparent); }
+  .topbar nav[data-more="both"], #dash-root.hl .tabs[data-more="both"] { mask-image: linear-gradient(to right, transparent, black 48px, black calc(100% - 48px), transparent); }
 }
 /* Settings editors */
 .formgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: var(--space-3) var(--space-4); }
