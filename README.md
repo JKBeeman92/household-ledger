@@ -12,8 +12,8 @@ budget. Files in the app's own [internal format](#the-internal-format) and Every
 setup; any other tool's are read through a [source profile](#other-budget-tools) you confirm once. From them you get a reconciled
 ledger, charts across every year you load, goals, balances and net worth, a [guided check-in](docs/CHECK-IN.md) for the month,
 the quarter and the year, and a model-written month-close review. It is self-hosted and runs behind your own identity provider.
-The review provider, the MCP endpoint and webhooks are sent derived figures only; an API token you make for your own scripts
-(`read`) reads every dataset, account names included, so give an agent an [`mcp` token](#connect-an-agent).
+Only derived figures go to the review provider and to webhooks, or out through the MCP endpoint; an API token you make for your
+own scripts (`read`) reads every dataset, account names included, so give an agent an [`mcp` token](#connect-an-agent).
 
 Everything the app decides from is data you can edit on its Settings page: the item → category mapping, the CPI table for real
 dollars, goals, life-event markers, the classification rules (who earns what, which items are transfers), and the household name.
@@ -979,9 +979,9 @@ claude mcp add --transport http bearings https://ledger.example.com/mcp --header
 Tools: `list_months`, `get_dataset(name)`, `month_summary(m)`, `category_trend(category, months)`, `goals()`, `review(m)`,
 `review_instructions()`, and `save_review(m, sections)`, which needs a review scope (`mcp+review` or `read+review`), replaces that month's review and records
 the token that wrote it. The endpoint accepts API tokens only (no browser session, not even with `AUTH_DISABLED=true`). It serves
-derived datasets only: there is no `transactions` tool, and merchants, notes and raw rows never leave through MCP. That holds for
-what the token can reach only with an `mcp` token: an agent that can make an HTTP request can also use its token on `/api`, and a
-`read` token reads every dataset there, account names included.
+derived datasets only: there is no `transactions` tool, and merchants, notes and raw rows never leave through MCP. The token is
+what keeps an agent to that: one that can make an HTTP request can also send its token to `/api`, where an `mcp` token reads only
+these datasets but a `read` token reads every dataset, account names included.
 
 **If it doesn't connect.** `claude mcp list` shows only ✗, so ask the endpoint directly:
 
