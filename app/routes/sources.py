@@ -176,11 +176,12 @@ def _map_confirm(request: Request, batch: str, background: BackgroundTasks, user
             bad = {}
             for k, msg in getattr(e, "fields", {}).items():
                 sec, _, f = k.partition(".")
-                fid = ("profile_name" if k == "name" else "t_date_format" if k == "transactions.date_format"
-                       else k if k == "month" or k.startswith("kind_") else prefix.get(sec, "") + f)
+                fid = ("profile_name" if k == "name" else k if k == "month" or k.startswith("kind_")
+                       else {"transactions": "t_", "budget": "b_"}.get(sec, "") + f if f in ("date_format", "decimal")   # settings, not columns
+                       else prefix.get(sec, "") + f)
                 bad[fid] = msg
-            order = ([f"kind_{f['id']}" for f in plan["files"] if "header" in f] + ["month", "profile_name"] + [f"t_col_{f}" for f in TXN_LABELS] + ["t_date_format"]
-                     + [f"b_col_{f}" for f in BUDGET_LABELS])
+            order = ([f"kind_{f['id']}" for f in plan["files"] if "header" in f] + ["month", "profile_name"] + [f"t_col_{f}" for f in TXN_LABELS] + ["t_date_format", "t_decimal"]
+                     + [f"b_col_{f}" for f in BUDGET_LABELS] + ["b_decimal"])
             bad = {fid: bad[fid] for fid in order if fid in bad}   # in page order: the first is linked from the banner and focused
             return render(request, "upload_map.html", user, active="upload", batch=batch, plan=plan, txn_labels=TXN_LABELS, budget_labels=BUDGET_LABELS,
                           date_formats=src.DATE_FORMATS, kind_label=KIND_LABEL, default_income_groups=plan["income_groups"], error=str(e), form=form, bad=bad)

@@ -331,6 +331,21 @@ def validate_profile(p: dict) -> dict:
     return p
 
 
+def _row_fields(kind: str, n: int, field: str | None, value: str, sec: dict) -> dict:
+    """A row error, marked where the person can fix it (DS-FORM-1, DS-WORD-4): under the column the value came from, and under the
+    setting that more often causes it (the date format for a date; the decimal mark and thousands separator for an amount)."""
+    if not field:
+        return {}
+    s = _sec(kind)
+    if field == "date":
+        fmt = sec.get("date_format", "MM/DD/YYYY")
+        return {f"{s}.date": f"Row {n} holds {value!r}, which is not a date in {fmt}. Choose the column that holds dates.",
+                f"{s}.date_format": f"Row {n}'s date {value!r} is not in {fmt}. Choose the format this file uses."}
+    sep = f"Row {n}'s amount {value!r} could not be read. Set the decimal mark and thousands separator this file uses."
+    return {f"{s}.{field}": f"Row {n} holds {value!r}, which is not an amount. Choose the column that holds amounts.",
+            f"{s}.decimal": sep}   # once, under the first of the two settings, which the sentence names together
+
+
 def apply(kind: str, data: bytes, profile: dict) -> list[dict]:
     """The file's rows in the internal (EveryDollar) shape. Raises ProfileError naming the row and column that could not be read."""
     sec = profile.get("transactions") if kind == "transactions" else profile.get("budget")
@@ -343,41 +358,54 @@ def apply(kind: str, data: bytes, profile: dict) -> list[dict]:
                            {f"{_sec(kind)}.{f}": f"“{c}” is not a column of this file." for f, c in cols.items() if c and c not in header})
     dec, th = sec.get("decimal", "."), sec.get("thousands", ",")
     get = lambda r, f: (r.get(cols[f], "") if cols.get(f) else "").strip()
+    at = [None]   # the field being read, so a row error is marked under its column on the page, not only in the alert (DS-FORM-1)
+
+    def money(r, f):
+        at[0] = f
+        return parse_money(get(r, f), dec, th)
     out = []
     for n, r in enumerate(rows, start=2):
+        at[0] = None
         try:
             if kind == "transactions":
                 mode = sec.get("amount_mode", "signed")
                 if mode == "split":
-                    amt = parse_money(get(r, "credit"), dec, th).copy_abs() - parse_money(get(r, "debit"), dec, th).copy_abs()
+                    amt = money(r, "credit").copy_abs() - money(r, "debit").copy_abs()
                 elif mode == "type":
-                    a = parse_money(get(r, "amount"), dec, th).copy_abs()
+                    a = money(r, "amount").copy_abs()
                     amt = a if get(r, "type").lower() in {v.lower() for v in sec.get("income_values", [])} else -a
                 else:
-                    a = parse_money(get(r, "amount"), dec, th)
+                    a = money(r, "amount")
                     amt = a if sec.get("expense_sign", "negative") == "negative" else -a
                 if not get(r, "date") and amt == 0:
                     continue   # a blank or summary line
                 # Type is EveryDollar's: the kind of budget line (income or expense), not the sign of this row
                 income = (mode == "type" and get(r, "type").lower() in {v.lower() for v in sec.get("income_values", [])}) or \
                          get(r, "group").lower() in {g.lower() for g in sec.get("income_groups", DEFAULT_INCOME_GROUPS)}
+                at[0] = "date"
+                day = parse_date(get(r, "date"), sec.get("date_format", "MM/DD/YYYY"))
                 out.append({"Group": get(r, "group"), "Item": get(r, "item"), "Type": "Income" if income else "Expense",   # format value, not a role
-                            "Date": parse_date(get(r, "date"), sec.get("date_format", "MM/DD/YYYY")), "Merchant": get(r, "merchant"),
+                            "Date": day, "Merchant": get(r, "merchant"),
                             "Account": get(r, "account"), "Amount": _money(amt), "Note": get(r, "note")})
             else:
                 if not get(r, "item"):
                     continue
                 income = get(r, "group").lower() in {g.lower() for g in sec.get("income_groups", DEFAULT_INCOME_GROUPS)}
-                planned = parse_money(get(r, "planned"), dec, th).copy_abs()
-                spent = parse_money(get(r, "spent"), dec, th)
+                planned = money(r, "planned").copy_abs()
+                spent = money(r, "spent")
                 if not income and sec.get("spent_sign", "negative") == "positive":
                     spent = -spent
                 remaining = planned - spent if income else planned + spent
                 out.append({"Group": get(r, "group"), "Item": get(r, "item"), "Planned": _money(planned), "Spent": _money(spent), "Remaining": _money(remaining)})
         except ProfileError as e:
-            raise ProfileError(f"row {n}: {e}") from None
-    if not out:
-        raise ProfileError("no rows could be read")
+            raise ProfileError(f"row {n}: {e}", _row_fields(kind, n, at[0], get(r, at[0]) if at[0] else "", sec)) from None
+    if not out:   # every row was skipped: mark the columns that decide whether a row is read, with what to do
+        s = _sec(kind)
+        if kind == "transactions":
+            raise ProfileError("no rows could be read", {f"{s}.date": "Every row was blank here, with a zero amount, so none was read. Choose the column that holds the dates."}
+                               if cols.get("date") else {f"{s}.date": "Choose the column that holds the dates."})
+        raise ProfileError("no rows could be read", {f"{s}.item": "Every row was blank here, so none was read. Choose the column that holds the budget lines."}
+                           if cols.get("item") else {f"{s}.item": "Choose the column that holds the budget lines."})
     return out
 
 

@@ -700,7 +700,7 @@ or two months loaded (labelled "2 of 3 months") still compares fairly. A quarter
 - **The check-in** at a quarter's last month adds **The quarter** step: money in, living spend, debt paid and kept against the quarter
   before and a year before, the categories that moved most, net worth and debt balances over the quarter, and the next quarter.
 - **The Quarter tab** on the dashboard has the rest: the change in percent and the five categories that moved most against each.
-  Movers are living spend: the debt groups and the savings goal groups are set apart (the Debt paid line already has them). A mover
+  Movers are living spend: the debt groups and the savings goal groups are set apart (the Debt payments line already has them). A mover
   that moved the same way the same quarter a year before is marked *also last year*; when half the movers in a table or more are, one
   sentence under that table says so instead of a mark on each row. Either way it means a yearly bill or a season, not a change in habit.
   A figure that changed sign (kept turning negative) gives the dollar change and says so, never a percent.
