@@ -54,6 +54,22 @@ def test_pr_check_scans_the_loaded_image_with_trivy():
     assert build["with"]["tags"] in nopip["run"] and st.index(build) < st.index(nopip) < st.index(trivy)
 
 
+def test_the_debian_security_layer_is_not_served_stale_from_the_build_cache():
+    # the gha layer cache kept `apt-get -y upgrade` from an old build while the line was unchanged, so the PR scan failed on
+    # Debian fixes that had already shipped: the build date is a build arg the upgrade layer reads, so it reruns at least daily
+    df = (ROOT / "Dockerfile").read_text()
+    upgrade = next(l for l in df.splitlines() if "apt-get -y upgrade" in l)
+    assert "${APT_REFRESH}" in upgrade
+    assert df.index("ARG APT_REFRESH") < df.index(upgrade)
+    jobs = yaml.safe_load((ROOT / ".github/workflows/build.yml").read_text())["jobs"]
+    for name in ("image", "image-check"):
+        st = jobs[name]["steps"]
+        day = next(s for s in st if s.get("id") == "day")
+        build = next(s for s in st if s.get("uses", "").startswith("docker/build-push-action@"))
+        assert "APT_REFRESH=${{ steps.day.outputs.day }}" in build["with"]["build-args"]
+        assert st.index(day) < st.index(build)
+
+
 def test_compose_app_container_is_hardened():
     svc = yaml.safe_load((ROOT / "docker-compose.yml").read_text())["services"]["ledger"]
     assert svc["read_only"] is True
