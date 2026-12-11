@@ -148,7 +148,7 @@ var FMT = (function () {   // the household's locale and currency, as the server
       }
       tr.cancelEdit = function () { cn.click(); };
       sv.onclick = function () { save(tr); };
-      cn.onclick = function () { if (tr.dataset.new) { var a = tr.closest("section, .panel, body").querySelector("[data-act=add]"); dropOffer(tr); tr.remove(); if (a) a.focus(); } else { show(tr, row); back(tr); } };
+      cn.onclick = function () { if (tr.dataset.new) { var a = document.querySelector('[data-add="' + kind + '"]'); dropOffer(tr); tr.remove(); if (a) a.focus(); } else { show(tr, row); back(tr); } };
       tr.onkeydown = function (e) { if (e.key === "Enter" && e.target.tagName === "INPUT") { e.preventDefault(); save(tr); } else if (e.key === "Escape") cn.click(); };
       var first = tr.querySelector("input,select"); if (first) first.focus();
     }
@@ -178,7 +178,7 @@ var FMT = (function () {   // the household's locale and currency, as the server
       if (!confirm("Delete this row?")) return;
       var gone = named(rowOf(tr));
       post("/settings/" + kind + "/row/delete", origOf(tr)).then(function (res) {
-        if (res.ok) { var nx = tr.nextElementSibling || tr.previousElementSibling, add = tr.closest("section, .panel, body").querySelector("[data-act=add]"); tr.remove();
+        if (res.ok) { var nx = tr.nextElementSibling || tr.previousElementSibling, add = document.querySelector('[data-add="' + kind + '"]'); tr.remove();
           /* focus stays with the list (DS-A11Y-5): the neighbour's Edit, else its first field when it is being edited, else Add */
           var to = nx && (nx.querySelector("[data-act=edit]") || nx.querySelector("input,select,button")); if (to) to.focus(); else if (add) add.focus(); gridStatus("Row deleted: " + gone + "." + (res.rebuild_needed ? " The dashboard shows it after a rebuild." : ""), false, res.rebuild_needed); needRebuild(res); } else gridStatus("Row not deleted: " + ((res.errors && res.errors._) || "it may already be gone; reload the page."), true);
       }).catch(function () { gridStatus("Row not deleted: could not reach the server.", true); });

@@ -256,3 +256,30 @@ def test_apply_names_the_row_of_an_amount_it_cannot_read():
         assert str(e).startswith("row 3: '12.00 CR' is not an amount")
     else:
         raise AssertionError("read")
+
+
+def test_a_row_error_is_marked_under_the_column_it_came_from():
+    # #317 (DS-FORM-1): "row N: … is not an amount / not a date" and "no rows could be read" sit under their column, not only in the alert
+    data = "Date,Description,Category,Subcategory,Amount\n01/02/2026,Shop,Food,Groceries,-5.00\n01/03/2026,Shop,Food,Groceries,12.00 CR\n".encode()
+    prof = {"name": "x", "transactions": src.propose("transactions", data), "budget": None}
+    try:
+        src.apply("transactions", data, prof)
+    except src.ProfileError as e:
+        assert e.fields == {"transactions.amount": "Row 3: '12.00 CR' is not an amount: only digits, a sign, the profile's separators and a currency symbol are read."}
+    else:
+        raise AssertionError("read")
+    bad_day = data.replace(b"01/03/2026", b"2026-13-03").replace(b"12.00 CR", b"12.00")
+    try:
+        src.apply("transactions", bad_day, prof)
+    except src.ProfileError as e:
+        assert str(e).startswith("row 3: ") and list(e.fields) == ["transactions.date"] and e.fields["transactions.date"].startswith("Row 3: ")
+    else:
+        raise AssertionError("read")
+    blank = b"Date,Description,Category,Subcategory,Amount\n,,,,0\n"
+    try:
+        src.apply("transactions", blank, prof)
+    except src.ProfileError as e:
+        assert str(e) == "no rows could be read"
+        assert e.fields == {"transactions.date": "No row of this file has a value in this column.", "transactions.amount": "No row of this file has a value in this column."}
+    else:
+        raise AssertionError("read")

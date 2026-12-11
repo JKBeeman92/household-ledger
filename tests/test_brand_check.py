@@ -104,3 +104,16 @@ def test_serving_theme_css_rechecks_and_settings_shows_the_count(client, monkeyp
 
 def test_shipped_theme_shows_no_warning_on_settings(client):
     assert 'id="brand-problems"' not in client.get("/settings").text
+
+
+def test_status_text_is_checked_on_a_hovered_row():
+    # #317 (DS-COLOR-3): a hovered or focused row lays ink at --hover-tint over the panel; status and danger text there is checked on it
+    assert {fg for fg, bg, need, _ in bc.HOVERED} == {"danger", "success", "warning", "info"} and all(bg == "surface-200" and need == bc.TEXT for _, bg, need, _ in bc.HOVERED)
+    assert not [p for p in bc.check(SHIPPED.read_text()) if "hovered table row" in p]   # the shipped theme passes (lowest about 4.8:1)
+    assert bc.hover_pct({}) == bc.hover_pct({"hover-tint": "soft"}) == 6.0 and bc.hover_pct({"hover-tint": "12%"}) == 12.0
+    light = bc.tokens(SHIPPED.read_text(), "light")
+    ground = bc.resolve("surface-200", light)
+    fg = next(c for c in ("#b0473a", "#b4493c", "#b84b3e", "#bc4d40", "#c04f42") if bc.ratio(c, ground) >= 4.5 and bc.ratio(c, bc.blend(bc.resolve("ink", light), ground, 6)) < 4.5)
+    problems = bc.check(SHIPPED.read_text() + f'\n:root[data-theme="light"] {{ --danger: {fg}; }}')
+    assert not any(p.startswith("theme.css light: danger on surface-200 ") for p in problems)
+    assert any(p.startswith("theme.css light: danger on 6% ink over surface-200 = ") and p.endswith("for danger text in a hovered table row") for p in problems)
