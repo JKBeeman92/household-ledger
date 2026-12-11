@@ -96,7 +96,9 @@ def test_the_image_drops_pip_and_its_bundled_copy_after_installing():
 
 def test_dependabot_does_not_group_minor_bumps_of_zero_x_packages():
     groups = next(u for u in yaml.safe_load((ROOT / ".github/dependabot.yml").read_text())["updates"] if u["package-ecosystem"] == "pip")["groups"]
-    zero = {re.sub(r"\[.*\]", "", p) for p in re.findall(r"^([A-Za-z0-9_.\[\]-]+)==0\.", (ROOT / "requirements.txt").read_text(), re.M)}
+    # requirements-dev.txt too: ruff (0.x) was missed there and its 0.16 -> 0.17 bump rode in the minor+patch group (#320)
+    reqs = "\n".join((ROOT / f).read_text() for f in ("requirements.txt", "requirements-dev.txt"))
+    zero = {re.sub(r"\[.*\]", "", p) for p in re.findall(r"^([A-Za-z0-9_.\[\]-]+)==0\.", reqs, re.M)}
     assert zero
     for name, grp in groups.items():
         if "minor" in grp["update-types"]:
