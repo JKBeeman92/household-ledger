@@ -39,7 +39,20 @@ PAIRS = [
 TINTS = [
     ("success", "success", 14, "surface-200", TEXT, "'Saved' in a row"),   # table.edit tr.saved td, .rowmsg
 ]
+# Text on a hovered or focused row (#317, DS-COLOR-3): app.css lays `color-mix(in srgb, var(--ink) var(--hover-tint), transparent)` over
+# the panel, so status and danger text in a table row is checked against ink at the kit's --hover-tint (app.css's 6% when unset) over it.
+HOVER_TINT_DEFAULT = 6.0
+HOVERED = [(fg, "surface-200", TEXT, f"{fg} text in a hovered table row") for fg in ("danger", "success", "warning", "info")]
 MODES = ("dark", "light")
+
+
+def hover_pct(toks: dict[str, str]) -> float:
+    """The kit's --hover-tint as a number of percent; app.css's default when it is unset or not a plain percentage."""
+    v = (toks.get("hover-tint") or "").strip()
+    try:
+        return float(v[:-1]) if v.endswith("%") else HOVER_TINT_DEFAULT
+    except ValueError:
+        return HOVER_TINT_DEFAULT
 
 
 class Unreadable(ValueError):
@@ -241,6 +254,10 @@ def check(css: str, label: str = "theme.css", custom_css: str = "") -> list[str]
         for fg, tint, pct, bg, need, use in TINTS:
             if (vals := _values((fg, tint, bg), toks, missing, unreadable)) and (r := ratio(vals[0], blend(vals[1], vals[2], pct))) < need:
                 out.append(f"{label} {mode}: {fg} on {pct}% {tint} over {bg} = {r:.2f} (< {need}) for {use}")
+        pct = hover_pct(toks)
+        for fg, bg, need, use in HOVERED:
+            if (vals := _values((fg, "ink", bg), toks, missing, unreadable)) and (r := ratio(vals[0], blend(vals[1], vals[2], pct))) < need:
+                out.append(f"{label} {mode}: {fg} on {pct:g}% ink over {bg} = {r:.2f} (< {need}) for {use}")
         out += [f"{label} {mode}: {m if m.startswith('--') else '--' + m} is not defined" for m in sorted(missing)]
         out += [f"{label} {mode}: {u}" for u in sorted(unreadable)]
     return out + check_motion(css, custom_css, label)

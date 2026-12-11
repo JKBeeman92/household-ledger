@@ -256,3 +256,35 @@ def test_apply_names_the_row_of_an_amount_it_cannot_read():
         assert str(e).startswith("row 3: '12.00 CR' is not an amount")
     else:
         raise AssertionError("read")
+
+
+def test_a_row_error_is_marked_where_it_can_be_fixed():
+    # #317 (DS-FORM-1, DS-WORD-4): a row error sits under the column the value came from and under the setting that usually causes it,
+    # each with what to do; "no rows could be read" marks the column that decides whether a row is read
+    data = "Date,Description,Category,Subcategory,Amount\n01/02/2026,Shop,Food,Groceries,-5.00\n01/03/2026,Shop,Food,Groceries,12.00 CR\n".encode()
+    prof = {"name": "x", "transactions": src.propose("transactions", data), "budget": None}
+    try:
+        src.apply("transactions", data, prof)
+    except src.ProfileError as e:
+        assert str(e).startswith("row 3: '12.00 CR' is not an amount")
+        assert e.fields == {"transactions.amount": "Row 3 holds '12.00 CR', which is not an amount. Choose the column that holds amounts.",
+                            "transactions.decimal": "Row 3's amount '12.00 CR' could not be read. Set the decimal mark and thousands separator this file uses."}
+    else:
+        raise AssertionError("read")
+    bad_day = data.replace(b"01/03/2026", b"2026-13-03").replace(b"12.00 CR", b"12.00")
+    fmt = prof["transactions"]["date_format"]
+    try:
+        src.apply("transactions", bad_day, prof)
+    except src.ProfileError as e:
+        assert str(e).startswith("row 3: ")
+        assert e.fields == {"transactions.date": f"Row 3 holds '2026-13-03', which is not a date in {fmt}. Choose the column that holds dates.",
+                            "transactions.date_format": f"Row 3's date '2026-13-03' is not in {fmt}. Choose the format this file uses."}
+    else:
+        raise AssertionError("read")
+    try:
+        src.apply("transactions", b"Date,Description,Category,Subcategory,Amount\n,,,,0\n", prof)
+    except src.ProfileError as e:
+        assert str(e) == "no rows could be read"
+        assert e.fields == {"transactions.date": "Every row was blank here, with a zero amount, so none was read. Choose the column that holds the dates."}
+    else:
+        raise AssertionError("read")
