@@ -33,7 +33,7 @@ def _ceil10(x: float) -> float:
     return float(math.ceil(round(x, 6) / 10) * 10)
 
 
-def trend(rows: list[dict], window, keep: list[str] = (), savings_groups=(), giving=("Giving",),
+def trend(rows: list[dict], window, keep: list[str] = (), savings_groups=(), giving=(),
           flag_share: float = FLAG_SHARE, flag_min: float = FLAG_MIN, min_months: int = MIN_MONTHS, yearly=()) -> list[dict]:
     """The `item_trend` dataset from the budget_items rows ({m, group, item, canonical, category, flow, planned, actual}). `window` is
     averaging.window already bound to the events and the trend length: window(months) -> the window dict for the latest month."""

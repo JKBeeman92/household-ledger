@@ -62,7 +62,7 @@ def test_one_row_per_canonical_item_with_its_latest_category():
 def test_want_more_for_income_debt_and_giving():
     rows = (_rows("Paycheck", [4000.0] * 15, flow="income", category="Income", group="Income")
             + _rows("Generosity", [300.0] * 15, category="Giving", group="Giving"))
-    assert {r["item"]: r["want_more"] for r in it.trend(rows, _win())} == {"Generosity": True, "Paycheck": True}
+    assert {r["item"]: r["want_more"] for r in it.trend(rows, _win(), giving=["Giving"])} == {"Generosity": True, "Paycheck": True}
 
 
 def test_a_new_normal_cuts_the_trend_window_and_holds_until_the_longer_window_has_passed():
@@ -75,3 +75,24 @@ def test_a_new_normal_cuts_the_trend_window_and_holds_until_the_longer_window_ha
     w = averaging.window(months, None, ev, 15)   # 2026-12: eighteen months on, the plain fifteen are all after it
     assert w["since"] is None and w["n"] == 15 and w["from"] == "2025-10"
     assert averaging.window(months[:19], None, ev)["since"] is None   # #236's own twelve are unchanged
+
+
+def test_the_next_month_step_offers_an_item_worth_a_look_as_a_plan_change(client, reset_db):
+    """#318: the check-in's Next month step lists the flagged items, each an item plan change in one press."""
+    import json
+    from conftest import GOLDEN, upload_files
+    from app import checkin, db
+    upload_files(client, GOLDEN / "exports")   # 2025-01 … 2025-04: too short for any item to be flagged, so one is written in
+    row = {"m": "2025-04", "item": "Car Maintenance", "category": "Transportation", "group": "Transportation", "flow": "expense",
+           "planned": 60.0, "spent": 0.0, "avg": 73.03, "vs_avg": -73.03, "suggest": 80.0, "avg_from": "2024-01", "avg_months": 15,
+           "kept": False, "set_aside": False, "yearly_bill": False, "flag": True, "want_more": False, "win_from": "2024-02", "win_months": 15,
+           "win_since": None, "win_switch": None, "win_switch_since": None, "win_switch_event": None}
+    with db.pool.connection() as conn:
+        conn.execute("UPDATE datasets SET rows=%s::jsonb WHERE name='item_trend'", (json.dumps([row, {**row, "item": "Groceries", "flag": False}]),))
+        conn.commit()
+        ctx = next(s for s in checkin.overview(conn, "2025-04")["steps"] if s["key"] == "next")["context"]
+    assert [r["item"] for r in ctx["trend_items"]] == ["Car Maintenance"]
+    page = client.get("/checkin/2025-04").text
+    assert "1 item plan worth a look</summary>" in page and "over the last 15 budget months" in page
+    assert "Car Maintenance (Transportation): $0 in Apr 2025, average $73. Plan: $60 to $80, up $20" in page
+    assert '<input type="hidden" name="what" value="item:Car Maintenance">' in page and 'aria-label="Add to the plan: item Car Maintenance at $80"' in page
