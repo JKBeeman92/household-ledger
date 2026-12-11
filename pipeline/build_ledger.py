@@ -46,6 +46,9 @@ RULES = {
   "yearly_bill_min_years": 2,         # ... in at least this many of the last three budget years (#151)
   "decision_partly_over": 0.10,        # a spend cap missed by up to this share counts as "partly" kept (#155)
   "decision_partly_share": 0.5,        # a save or an extra payment that reaches this share of its aim counts as "partly" kept (#155)
+  "trend_window_months": 15,           # the item trend (#318): each item's average is over this many budget months (a new normal cuts it)
+  "trend_flag_share": 0.25,            # ... and an item is worth a look when last month is this share of its average away from it
+  "trend_flag_min": 25,                # ... and at least this many dollars away
   "debt_paid_off_months": 3,           # a debt with no payment in this many months is folded under "Paid off" on the Debts tab (#141)
   "loan_categories": ["Family Loan"],  # categories of loans between family: their inflows and repayments are counted on the Method tab
   "offbudget_since": None,             # "YYYY-MM": count unpaired off-budget outflows from here (exclusions table)

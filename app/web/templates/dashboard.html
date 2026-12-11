@@ -249,7 +249,7 @@
     <div class="card">
       <div class="card-head">
         <h2 id="lm-table">Detail</h2>
-        <div class="seg" role="group" aria-label="Which table" data-switch="lm-tables"><button type="button" aria-pressed="true" data-show="lm-t-cats">By category</button><button type="button" aria-pressed="false" data-show="lm-t-items">Envelopes that missed most</button></div>
+        <div class="seg" role="group" aria-label="Which table" data-switch="lm-tables"><button type="button" aria-pressed="true" data-show="lm-t-cats">By category</button><button type="button" aria-pressed="false" data-show="lm-t-items">Envelopes that missed most</button><button type="button" aria-pressed="false" data-show="lm-t-trend">Items against their average</button></div>
       </div>
       <div id="lm-t-cats">
         <p class="note" data-draw="lm-since" data-source="plan_suggestions"></p>
@@ -264,6 +264,16 @@
         <div class="tbl short" role="region" tabindex="0" aria-labelledby="lm-items"><table data-source="lm_items" data-row-key="item"><thead><tr>
           <th data-field="item">Envelope</th><th data-field="category">Category</th><th data-field="planned">Planned</th><th data-field="actual">Spent</th><th data-field="gap">Gap</th>
         </tr></thead><tbody data-draw="lm-items"></tbody></table></div>
+      </div>
+      <div id="lm-t-trend" hidden>
+        <h3 class="visually-hidden" id="lm-trend">Items against their average</h3>
+        <p class="finding" data-draw="lm-trend-lead" data-source="item_trend"></p>
+        <p class="note" data-draw="lm-trend-since" data-source="item_trend"></p>
+        <ul class="key row"><li><span class="key-mark" aria-hidden="true">!</span>worth a look: a quarter or more away from its average, and at least the minimum in dollars (Settings → Pipeline rules)</li><li><span class="key-mark" aria-hidden="true">—</span>no suggested plan: fewer than six months to average, or a yearly bill</li><li><span class="key-mark" aria-hidden="true">=</span>keeps its plan</li></ul>
+        <details class="how"><summary>How to read this</summary><p>Each budget item, under the name Item mapping gives it, against its own average. The average is over a longer window than the categories' (15 budget months unless changed in Settings, this one included), so an item that moves on a yearly rhythm is averaged over more than one turn of it. A marked new normal cuts it, as it cuts the others. An item that began inside the window is averaged over the months it has been in use, and needs six of them before it gets a suggested plan. The suggested plan is its average rounded up to the next {{ 10|money }}, the categories' rule; items in categories that keep their plan, and savings envelopes, keep theirs. Savings envelopes and yearly bills are never marked: what they do not move out stays set aside for them.</p></details>
+        <div class="tbl short" role="region" tabindex="0" aria-labelledby="lm-trend"><table class="words2" data-list="unbounded"><thead><tr>
+          <th scope="col">Item</th><th scope="col">Category</th><th scope="col" class="num">Suggested plan</th><th scope="col" class="num">Planned</th><th scope="col" class="num">Spent</th><th scope="col" class="num" data-draw="lm-trend-avg-head" data-source="item_trend">Average</th><th scope="col" class="num">vs average</th>
+        </tr></thead><tbody data-draw="lm-trend"></tbody></table></div>
       </div>
     </div>
     {% if checkin and checkin.prev %}<nav class="page-turn" aria-label="Earlier month">
@@ -2047,6 +2057,29 @@ dash.draw('lm-summary', (ul) => {   // the three that need a look and the three 
     li.append(name, bar, chip, usual); li.setAttribute('aria-label', `${r.category}: spent ${HL.usd0(r.actual)} of ${HL.usd0(r.planned)} planned, ${st ? st.textContent + ', ' : ''}${amt.textContent}; ${usual.textContent}`); return li; };
   ul.replaceChildren(...look.map(row), ...room.map(row));
 });
+// the item trend (#318): each item against its own average, the few worth a look first; its window is its own (trend_window_months)
+const trendRows = () => { const g = dash.data('item_trend'); return g.status === 'ok' ? g.data : []; };
+const trendWin = () => { const r = trendRows()[0]; return r ? HL.window(r, 'win') : null; };
+dash.draw('lm-trend-avg-head', (el) => { const w = trendWin(); el.replaceChildren('Average'); if (w && w.n) el.append(document.createElement('br'), w.since ? `(since ${HL.fmtM(HL.parseM(w.from))})` : `(last ${w.n} budget month${w.n === 1 ? '' : 's'})`); });
+dash.draw('lm-trend-since', (el) => { el.textContent = HL.windowNote(trendWin(), 'Item averages use'); });
+dash.draw('lm-trend-lead', (el) => { const rows = trendRows(); el.replaceChildren(); if (!rows.length) { el.textContent = dash.data('item_trend').status === 'missing' ? 'Rebuild the ledger to see each item against its average (Close a month).' : ''; return; }
+  const look = rows.filter((r) => r.flag).sort((a, b) => Math.abs(b.vs_avg) - Math.abs(a.vs_avg));
+  if (!look.length) { el.textContent = 'No item was far from its average last month.'; return; }
+  const n = look.length, words = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
+  el.textContent = `${n < 10 ? words[n] : n} item${n === 1 ? ' was' : 's were'} far from ${n === 1 ? 'its' : 'their'} average last month: ` + look.slice(0, 5).map((r) => `${r.item} ${HL.signed(r.vs_avg)}`).join(', ') + (n > 5 ? `, and ${n - 5} more.` : '.'); });
+dash.draw('lm-trend', (tb) => { tb.replaceChildren(); const rows = trendRows().slice().sort((a, b) => (b.flag - a.flag) || a.category.localeCompare(b.category) || a.item.localeCompare(b.item));
+  for (const r of rows) { const tr = document.createElement('tr');
+    const name = document.createElement('th'); name.scope = 'row'; name.textContent = r.item;
+    if (r.flag) { const m = Object.assign(document.createElement('span'), { className: 'key-mark', textContent: '! ' }); m.setAttribute('aria-hidden', 'true'); name.prepend(m);
+      name.append(Object.assign(document.createElement('span'), { className: 'visually-hidden', textContent: ', worth a look' })); }
+    const cat = document.createElement('td'); cat.textContent = r.category;
+    const sug = document.createElement('td'); sug.className = 'num';
+    if (r.suggest == null) { sug.textContent = '—'; sug.append(Object.assign(document.createElement('span'), { className: 'visually-hidden', textContent: r.yearly_bill ? ', a yearly bill' : `, only ${r.avg_months} month${r.avg_months === 1 ? '' : 's'} to average` })); }
+    else { sug.textContent = HL.usd0(r.suggest); if (r.kept) { const m = Object.assign(document.createElement('span'), { className: 'key-mark', textContent: '= ' }); m.setAttribute('aria-hidden', 'true'); sug.prepend(m); sug.append(Object.assign(document.createElement('span'), { className: 'visually-hidden', textContent: ', kept at its plan' })); } }
+    const num = (v) => { const td = document.createElement('td'); td.className = 'num'; td.textContent = v; return td; };
+    const avg = num(HL.usd0(r.avg)); if (r.avg_months < r.win_months) avg.append(document.createElement('br'), `${r.avg_months} month${r.avg_months === 1 ? '' : 's'}`);   // an item newer than the window says over how many
+    const gap = document.createElement('td'); gap.className = 'num'; gap.textContent = (r.set_aside || r.yearly_bill) ? HL.signed(r.vs_avg) : signed(r.vs_avg, gap, !r.want_more);   // not judged: savings, yearly bills
+    tr.append(name, cat, sug, num(HL.usd0(r.planned)), num(HL.usd0(r.spent)), avg, gap); tb.append(tr); } });
 dash.draw('lm-items', (tb) => {
   const g = dash.data('lm_items'); if (g.status !== 'ok') { tb.replaceChildren(); return; }
   HL.fillTable(tb, g.data, [(r) => r.item, (r) => r.category, (r) => HL.usd0(r.planned), (r) => HL.usd0(r.actual), (r, td) => signed(r.gap, td, true)]);

@@ -44,7 +44,7 @@ test below checks; it is the record of the interface at each release.
 **Datasets** (each served at `/api/datasets`, `/api/dataset/{name}` and as `{name}.json` in `datasets.zip`; fields are the top-level
 keys of a dataset's rows): `balance_totals`, `balances`, `before_after`, `budget_items`, `build_meta`, `by_person`, `cat_month`,
 `cat_quarter`, `cat_year`, `coming_up`, `cpi`, `debt_to_income`, `debts`, `decision_summary`, `decisions`, `emergency_fund`,
-`employer`, `events`, `exclusions`, `goal_config`, `goals`, `item_year`, `look_ahead`, `monthly`, `net_worth`, `payoff`, `people`,
+`employer`, `events`, `exclusions`, `goal_config`, `goals`, `item_trend` (from 1.1.0), `item_year`, `look_ahead`, `monthly`, `net_worth`, `payoff`, `people`,
 `plan_suggestions`, `planned_purchases`, `quarter_review`, `quarterly`, `reconciliation`, `recurring`, `review`, `slush`, `tax`,
 `verify`, `year_review`, `yearly`, `yearly_bills`. A field that is sometimes absent from a row (an optional `person`, say) is still
 a field. Rows' order, and the shape inside a nested value, are not frozen by the test but follow the same rules on review.

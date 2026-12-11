@@ -109,7 +109,7 @@ PAYCHECK_ITEMS_DEFAULT = ["Paycheck"]   # role default: build_ledger.RULES["payc
 
 
 def build_context(conn, month: str) -> dict:
-    ds = {r["name"]: r["rows"] for r in conn.execute("SELECT name, rows FROM datasets WHERE name IN ('monthly','cat_month','budget_items','goals','people','balance_totals','debt_to_income','net_worth','emergency_fund','coming_up','tax','planned_purchases','look_ahead','events','by_person')").fetchall()}
+    ds = {r["name"]: r["rows"] for r in conn.execute("SELECT name, rows FROM datasets WHERE name IN ('monthly','cat_month','budget_items','goals','people','balance_totals','debt_to_income','net_worth','emergency_fund','coming_up','tax','planned_purchases','look_ahead','events','by_person','item_trend')").fetchall()}
     monthly = {r["m"]: r for r in ds.get("monthly", [])}
     months = sorted(monthly)
     if month not in monthly:
@@ -145,6 +145,7 @@ def build_context(conn, month: str) -> dict:
         **({"planned_purchases": pp} if (pp := purchases_context(ds.get("planned_purchases", []), month)) else {}),   # #158
         **({"look_ahead": la} if (la := look_ahead_context(ds.get("look_ahead", []), month)) else {}),   # #148
         **({"new_normal": nn} if (nn := new_normal_context(conn, ds, month)) else {}),   # #159
+        **({"items_vs_average": it} if (it := items_context(ds.get("item_trend", []), month)) else {}),   # #318
         **({"averaging_window": aw} if (aw := window_context(ds.get("emergency_fund", []), month)) else {}),   # #236
         **({"by_person": bp} if (bp := by_person_context(ds.get("by_person", []), month)) else {}),   # #156: only with two or more people
         **({"quarter": qc} if (qc := quarter_context(conn, month)) else {}),
@@ -152,6 +153,26 @@ def build_context(conn, month: str) -> dict:
         **({"coming_up": coming_up_context(ds.get("coming_up", []), month)} if coming_up_context(ds.get("coming_up", []), month) else {}),
         "continuity": continuity(conn, month, prev),
     }
+
+
+ITEMS_NOTE = ("The budget items whose month was well away from their own average (the item trend, #318): at least a quarter of the "
+              "average and at least the household's minimum in dollars. average is over avg_months budget months (window says which); "
+              "suggest is that average rounded up to the next $10, the item's recommended monthly plan. For income, debt and giving "
+              "(want_more) more than the average is good. Mention the few that matter, and whether it looks like a one-off or a new level; "
+              "a yearly bill or a savings envelope is never listed here.")
+
+
+def items_context(rows: list[dict], month: str) -> dict | None:
+    """The items worth a look for `month`, when the item trend was built for it (it is for the latest month only)."""
+    mine = [r for r in rows if r.get("m") == month and r.get("flag")]
+    if not mine:
+        return None
+    w = mine[0]
+    return {"note": ITEMS_NOTE,
+            "window": {"months": w.get("win_months"), "from": w.get("win_from"), "since_new_normal": w.get("win_since")},
+            "items": [{"item": r["item"], "category": r["category"], "planned": r["planned"], "spent": r["spent"], "average": r["avg"],
+                       "vs_average": r["vs_avg"], "avg_months": r["avg_months"], "suggest": r["suggest"], "want_more": r["want_more"]}
+                      for r in sorted(mine, key=lambda r: -abs(r["vs_avg"]))]}
 
 
 QUARTER_NOTE = ("This month ends a budget quarter. Figures are a month's average, so a partial quarter compares fairly; previous and year_ago "
