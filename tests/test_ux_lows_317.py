@@ -1,5 +1,6 @@
 """The five UX lows left after 1.0.0 (#317): focus after the last row of a Settings grid goes (DS-A11Y-5), the quarter and year changes say
-better or worse in words and a missing period is not "not loaded" (judgement, DS-COLOR-4), and README's "Debt payments" (DS-WORD-3).
+Better or Worse in words, ahead of the figure so a narrow table never hides it (DS-COLOR-4), and a missing period says "no months
+loaded", the app's word for it (DS-WORD-3), and README's "Debt payments" (DS-WORD-3).
 Row errors on the source-profile page are in test_sources.py; the hovered-row contrast in test_brand_check.py."""
 from __future__ import annotations
 import json
@@ -33,16 +34,16 @@ def _verdict(v, up=True):
 
 
 def test_a_change_says_whether_it_is_better_or_worse():
-    assert _verdict(120) == ", better" and _verdict(-120) == ", worse"
-    assert _verdict(120, False) == ", worse" and _verdict(-120, False) == ", better"   # living spend: down is better
+    assert _verdict(120) == "Better: " and _verdict(-120) == "Worse: "
+    assert _verdict(120, False) == "Worse: " and _verdict(-120, False) == "Better: "   # living spend: down is better
     assert _verdict(0) == "" and _verdict(None) == ""
-    assert "HL.verdict(v, k !== 'spend')" in PAGE and "HL.verdict(ch[f].per_month, f !== 'spend')" in PAGE   # quarter and year alike
-    assert PAGE.count("Each change says whether it is better or worse") == 2   # both How to read notes say how
+    assert "HL.verdict(v, k !== 'spend') + sg(v)" in PAGE and "HL.verdict(ch[f].per_month, f !== 'spend') + ySigned(" in PAGE   # quarter and year, word first
+    assert PAGE.count("<li>a change says Better or Worse: more is better for income, debt payments, net kept and the savings rate, less for living spend</li>") == 2
 
 
-def test_a_period_with_no_months_is_not_called_not_loaded():
-    assert "'not loaded'" not in PAGE and "is not loaded.'" not in PAGE
-    assert "HL.NONE_ADDED = 'no months added'" in PAGE and PAGE.count("HL.NONE_ADDED") >= 5
+def test_a_period_with_no_months_says_no_months_loaded():
+    assert "'not loaded'" not in PAGE and "is not loaded.'" not in PAGE and "added" not in PAGE[PAGE.index("const qr = "):PAGE.index("dash.draw('y-facts'")]
+    assert PAGE.count("'no months loaded'") == 5 and "'No months loaded for that quarter yet.'" in PAGE and "'No months loaded for the year before yet.'" in PAGE
 
 
 def test_readme_names_debt_payments():

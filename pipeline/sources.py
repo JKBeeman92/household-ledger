@@ -331,6 +331,21 @@ def validate_profile(p: dict) -> dict:
     return p
 
 
+def _row_fields(kind: str, n: int, field: str | None, value: str, sec: dict) -> dict:
+    """A row error, marked where the person can fix it (DS-FORM-1, DS-WORD-4): under the column the value came from, and under the
+    setting that more often causes it (the date format for a date; the decimal mark and thousands separator for an amount)."""
+    if not field:
+        return {}
+    s = _sec(kind)
+    if field == "date":
+        fmt = sec.get("date_format", "MM/DD/YYYY")
+        return {f"{s}.date": f"Row {n} holds {value!r}, which is not a date in {fmt}. Choose the column that holds dates.",
+                f"{s}.date_format": f"Row {n}'s date {value!r} is not in {fmt}. Choose the format this file uses."}
+    sep = f"Row {n}'s amount {value!r} could not be read. Set the decimal mark and thousands separator this file uses."
+    return {f"{s}.{field}": f"Row {n} holds {value!r}, which is not an amount. Choose the column that holds amounts.",
+            f"{s}.decimal": sep}   # once, under the first of the two settings, which the sentence names together
+
+
 def apply(kind: str, data: bytes, profile: dict) -> list[dict]:
     """The file's rows in the internal (EveryDollar) shape. Raises ProfileError naming the row and column that could not be read."""
     sec = profile.get("transactions") if kind == "transactions" else profile.get("budget")
@@ -383,11 +398,14 @@ def apply(kind: str, data: bytes, profile: dict) -> list[dict]:
                 remaining = planned - spent if income else planned + spent
                 out.append({"Group": get(r, "group"), "Item": get(r, "item"), "Planned": _money(planned), "Spent": _money(spent), "Remaining": _money(remaining)})
         except ProfileError as e:
-            raise ProfileError(f"row {n}: {e}", {f"{_sec(kind)}.{at[0]}": f"Row {n}: {e}."} if at[0] else None) from None
-    if not out:   # every row was blank where these columns are read: say so under them
-        empty = ("date", "amount") if kind == "transactions" else ("item",)
-        raise ProfileError("no rows could be read",
-                           {f"{_sec(kind)}.{f}": "No row of this file has a value in this column." for f in empty if cols.get(f)})
+            raise ProfileError(f"row {n}: {e}", _row_fields(kind, n, at[0], get(r, at[0]) if at[0] else "", sec)) from None
+    if not out:   # every row was skipped: mark the columns that decide whether a row is read, with what to do
+        s = _sec(kind)
+        if kind == "transactions":
+            raise ProfileError("no rows could be read", {f"{s}.date": "Every row was blank here, with a zero amount, so none was read. Choose the column that holds the dates."}
+                               if cols.get("date") else {f"{s}.date": "Choose the column that holds the dates."})
+        raise ProfileError("no rows could be read", {f"{s}.item": "Every row was blank here, so none was read. Choose the column that holds the budget lines."}
+                           if cols.get("item") else {f"{s}.item": "Choose the column that holds the budget lines."})
     return out
 
 
