@@ -5,7 +5,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PORT=8010 BRAND_DIR=/data/brand
 ENV LEDGER_IN_CONTAINER=1
 WORKDIR /srv
 # Take the base image's pending Debian security updates: python:*-slim lags them, and the PR image scan fails on fixable HIGH/CRITICAL.
-RUN apt-get update && apt-get -y upgrade && rm -rf /var/lib/apt/lists/*
+# APT_REFRESH (the build date, from build.yml) is part of this layer's cache key: without it the CI layer cache served a stale
+# upgrade for as long as this line was unchanged, and Debian fixes published since then never reached the image.
+ARG APT_REFRESH=unset
+RUN echo "apt refresh: ${APT_REFRESH}" && apt-get update && apt-get -y upgrade && rm -rf /var/lib/apt/lists/*
 COPY requirements.txt .
 # Then drop pip, and the copy of it ensurepip keeps, once it has installed the app: nothing in the image runs it, and its vendored
 # msgpack, urllib3 and setuptools (pkg_resources) are what the PR image scan flags (#218, read from pip/_vendor/bom.cdx.json).

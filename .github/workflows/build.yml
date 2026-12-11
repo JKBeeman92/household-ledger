@@ -107,6 +107,9 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build date   # passed as APT_REFRESH, so the image's Debian security layer is rebuilt at least daily (Dockerfile)
+        id: day
+        run: echo "day=$(date -u +%F)" >> "$GITHUB_OUTPUT"
       - id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
@@ -124,6 +127,7 @@ jobs:
           platforms: linux/amd64,linux/arm64
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+          build-args: APT_REFRESH=${{ steps.day.outputs.day }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
@@ -137,6 +141,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build date   # passed as APT_REFRESH, so the image's Debian security layer is rebuilt at least daily (Dockerfile)
+        id: day
+        run: echo "day=$(date -u +%F)" >> "$GITHUB_OUTPUT"
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
@@ -144,6 +151,7 @@ jobs:
           platforms: linux/amd64   # single platform: `load` needs one image in the local Docker daemon
           load: true   # Trivy scans the image from the local Docker daemon
           tags: bearings:pr-scan
+          build-args: APT_REFRESH=${{ steps.day.outputs.day }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
       - name: The image ships without pip   # its vendored copies are what the scan flagged (#218); check the image, not the Dockerfile
