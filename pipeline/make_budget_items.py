@@ -45,6 +45,14 @@ if os.path.exists("dash_data/balances.json"):   # make_datasets.py ran first: th
 _names = sorted({r["canonical"] for r in rows})
 _bills = _yb.bills(rows, _stored, _through, {r["m"] for r in rows}, _names, _acct, int(_rl("yearly_bill_tolerance", _yb.TOLERANCE)), int(_rl("yearly_bill_min_years", _yb.MIN_YEARS)))
 w("yearly_bills", _bills)
+# the item trend (#318): each item against its own average over trend_window_months (15), a new normal still cutting it, with a
+# recommended plan and a flag for the few that moved; item_trend.py holds the rules. After the yearly bills, which it leaves to #151
+import item_trend as _it   # noqa: E402
+_tw = int(_rl("trend_window_months", _it.TREND_WINDOW))
+w("item_trend", _it.trend(rows, lambda ms: _avg.window(ms, None, _events, _tw), _rl("plan_keep_categories", ["Housing", "Debt", "Insurance"]),   # role default
+                          _rl("goal_savings_groups", []), _rl("goal_giving_categories", ["Giving"]),   # role default
+                          float(_rl("trend_flag_share", _it.FLAG_SHARE)), float(_rl("trend_flag_min", _it.FLAG_MIN)),
+                          yearly={b["item"] for b in _bills}))   # a yearly bill has its own set-aside (#151): not judged on a month
 if os.path.exists("dash_data/coming_up.json"):
     _cu = [r for r in json.load(open("dash_data/coming_up.json")) if r["kind"] != "yearly_bill"] + _yb.coming_up_rows(_bills)
     _cu.sort(key=lambda r: (r["m"], r["kind"], r["label"])); w("coming_up", _cu)

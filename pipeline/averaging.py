@@ -44,9 +44,11 @@ def _marked(e: dict) -> bool:
     return e.get("new_normal") is True and bool(e.get("m"))
 
 
-def window(months, through: str | None, events: list[dict] | None) -> dict:
+def window(months, through: str | None, events: list[dict] | None, trailing: int = TRAILING) -> dict:
     """The averaging window for budget month `through` over the loaded budget `months` (any order, duplicates allowed); see the
-    module docstring. With `through` None, the latest loaded month."""
+    module docstring. With `through` None, the latest loaded month. `trailing` is the plain window's length: TRAILING for the one
+    rule #236 set; the item trend (#318) passes its own, longer window, and then a new normal stays in force until that many months
+    have passed (the cap is the longer of CAP and `trailing`), so the window never slides back over months before it."""
     loaded = sorted(set(months))
     if through is None:
         through = loaded[-1] if loaded else None
@@ -54,11 +56,12 @@ def window(months, through: str | None, events: list[dict] | None) -> dict:
     if not through:
         return out
     upto = [m for m in loaded if m <= through]
-    trailing = upto[-TRAILING:]
+    cap = max(CAP, trailing)
+    trailing = upto[-trailing:]
     c = _idx(through)
     chosen, since = trailing, None
     pending = []
-    live = sorted((e for e in events or [] if _marked(e) and e["m"] <= through and c - _idx(e["m"]) < CAP),
+    live = sorted((e for e in events or [] if _marked(e) and e["m"] <= through and c - _idx(e["m"]) < cap),
                   key=lambda e: (e["m"], e.get("label") or ""), reverse=True)
     for e in live:
         after = [m for m in upto if m > e["m"]]
@@ -68,7 +71,7 @@ def window(months, through: str | None, events: list[dict] | None) -> dict:
                 chosen, since = cut, e
             break
         switch = _mon(c + SWITCH_AFTER - len(after))   # a month not loaded is still to come
-        if _idx(switch) - _idx(e["m"]) < CAP:   # it would switch before the cap; else it never moves anything
+        if _idx(switch) - _idx(e["m"]) < cap:   # it would switch before the cap; else it never moves anything
             pending.append((e, switch))
     # the next switch, when it would change something (the window still holds a month before its event)
     pending = min(((e, sw) for e, sw in pending if any(m < e["m"] for m in chosen)), key=lambda p: (p[1], -_idx(p[0]["m"])), default=None)

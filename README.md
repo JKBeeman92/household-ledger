@@ -811,6 +811,24 @@ them in place of its own earlier suggestion; a decision's note never leaves the 
 is now worked out in the pipeline (`plan_suggestions`), so the tab and the check-in cannot disagree. Renaming a category, an item or
 an account updates the decisions that name it.
 
+### Each item against its average
+
+"Groceries came in under plan, but which items in Household moved?" The Last month tab's Detail card has a third view, **Items
+against their average** (the `item_trend` dataset, #318): each budget item, under the name Item mapping gives it, with last month's
+planned and spent figures, its own average, the gap and a suggested plan (the average rounded up to the next $10, the categories'
+rule per item). A sentence above it names the few items **worth a look**: last month at least a quarter away from the item's average
+and at least $25 (`trend_flag_share`, `trend_flag_min`). The check-in's Next month step lists them too, each with its suggested plan
+as a plan change in one press.
+
+- **The window** is the last 15 budget months, this one included (`trend_window_months`), longer than the categories' 12, so an item
+  that moves on a yearly rhythm is averaged over more than one turn of it. A marked new normal cuts it, as it cuts the others, and
+  holds until 15 months have passed.
+- **A new item** is averaged over the months it has been in use, not the whole window, and gets no suggested plan until it has six.
+- **Not judged**: savings envelopes (`goal_savings_groups`) and yearly bills (#151) are never marked; the `plan_keep_categories`
+  rule's items keep their plan. An irregular fund such as car repairs is still judged month by month; a fund rule for it is the
+  issue's second part.
+- The review is given the items worth a look (`items_vs_average`) and may name them. `item_trend` reaches MCP and `datasets.zip`.
+
 ## Two people at the table
 
 "Between the two of us, who earned what, and who spent what on themselves?" When the People rule (Settings → Pipeline rules → People

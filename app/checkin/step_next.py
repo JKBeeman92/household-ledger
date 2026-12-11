@@ -20,12 +20,17 @@ def _context(conn, month, state):
     sug = _x(conn, "SELECT rows FROM datasets WHERE name='plan_suggestions'").fetchone()
     made = decisions.made_in(conn, month)
     taken = {(d.get("target") or {}).get("category") for d in made if d["kind"] == "plan_change"}
+    taken_items = {(d.get("target") or {}).get("item") for d in made if d["kind"] == "plan_change"}
+    trend = _x(conn, "SELECT rows FROM datasets WHERE name='item_trend'").fetchone()   # #318: the items worth a look, each with its own plan
+    look = [r for r in (trend["rows"] if trend else []) if r["m"] == month and r.get("flag") and r.get("suggest") is not None
+            and abs(r["suggest"] - r["planned"]) >= 10 and r["item"] not in taken_items]
     rows = [r for r in (sug["rows"] if sug else []) if r["m"] == month and r["flow"] != "income" and abs(r["suggest"] - r["planned"]) >= 10 and r["category"] not in taken]
     cats = [r["name"] for r in _x(conn, "SELECT name FROM categories ORDER BY name").fetchall()]
     items = [r["name"] for r in _x(conn, "SELECT name FROM canonical_items ORDER BY name").fetchall()]
     debts = [r["name"] for r in _x(conn, "SELECT name FROM accounts WHERE kind='debt' AND active AND debt_item IS NOT NULL ORDER BY name").fetchall()]
     people = [p for p in ((_x(conn, "SELECT value FROM settings WHERE key='rules'").fetchone() or {}).get("value") or {}).get("people") or []]
-    return {"made": made, "suggestions": sorted(rows, key=lambda r: -abs(r["suggest"] - r["planned"]))[:6], "categories": cats, "item_names": items,
+    return {"made": made, "suggestions": sorted(rows, key=lambda r: -abs(r["suggest"] - r["planned"]))[:6],
+            "trend_items": sorted(look, key=lambda r: -abs(r["vs_avg"]))[:6], "categories": cats, "item_names": items,
             "debts": debts, "people": people, "kinds": decisions.KIND_WORDS, "cap": rules.SOFT_CAP, "next": rules.add_months(month, 1),
             "acked": "next" in (state.get("ack") or {})}
 

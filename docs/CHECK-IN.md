@@ -53,8 +53,9 @@ Set aside half an hour, with last month's statements to hand (or your bank's app
    A row of the Suggested plan can be taken in one press. The plan averages the last 12 budget months, this one included, or, once
    six budget months after a life event the household marked as its new normal (Settings → Life events) are loaded, the months since
    it; before that it says the month it will move. These are the months the quarter step's pace, the emergency fund in the Where
-   we stand step and the year in review use, said the same way (README, "Before and after a life event"). **Say there are no
-   changes this month** completes the step too (and can be undone).
+   we stand step and the year in review use, said the same way (README, "Before and after a life event"). Under it, the items
+   far from their own average over the last 15 budget months (README, "Each item against its average") can be taken the same way,
+   as a plan change for that item. **Say there are no changes this month** completes the step too (and can be undone).
 
 Then **Finish the check-in**. The Last month tab says "October 2026 check-in: done 2 Nov 2026", or how many steps are left.
 

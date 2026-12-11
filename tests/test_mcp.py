@@ -275,3 +275,11 @@ def test_an_mcp_token_reads_at_api_exactly_what_get_dataset_serves(client, loade
         assert client.get(f"/api/dataset/{name}", headers=bearer(tok)).status_code == 404, name
     err, text = call(tok, "save_review", {"m": call(tok, "list_months")[1][0]["month"], "sections": SECTIONS})
     assert err == (scope == "mcp") and (not err or "create a read+review or mcp+review token" in text)
+
+
+def test_item_trend_is_served_with_budget_lines_and_derived_figures_only(loaded):
+    """#318: each budget item against its own average; item names are the household's budget lines, as budget_items serves them."""
+    assert "item_trend" in mcp_endpoint.DATASETS and "item_trend" not in mcp_endpoint.PUBLIC
+    err, rows = call(make_token(), "get_dataset", {"name": "item_trend"})
+    assert not err and rows and "merchant" not in json.dumps(rows).lower() and "account" not in json.dumps(rows).lower()
+    assert {"item", "category", "planned", "spent", "avg", "vs_avg", "suggest", "flag"} <= set(rows[0])

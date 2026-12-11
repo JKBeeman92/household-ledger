@@ -160,6 +160,18 @@
       "type": ["number", "null"], "minimum": 0, "maximum": 1,
       "description": "A save or extra-payment decision that reaches this share of its aim counts as partly kept (#155). Empty (null) means 0.5."
     },
+    "trend_window_months": {
+      "type": ["integer", "null"], "minimum": 3, "maximum": 36,
+      "description": "The item trend on the Last month tab (#318): each budget item's average is over this many budget months, this one included, or since a new normal the household marked. Empty (null) means 15."
+    },
+    "trend_flag_share": {
+      "type": ["number", "null"], "minimum": 0, "maximum": 1,
+      "description": "The item trend marks an item worth a look when last month is at least this share of its average away from it, and at least trend_flag_min dollars (#318). Empty (null) means 0.25."
+    },
+    "trend_flag_min": {
+      "type": ["number", "null"], "minimum": 0,
+      "description": "The item trend marks an item worth a look only when last month is at least this many dollars away from its average (#318). Empty (null) means 25."
+    },
     "plan_keep_categories": {
       "type": ["array", "null"], "items": {"type": "string", "minLength": 1},
       "description": "Categories whose suggested plan on the Last month tab stays the current plan instead of the twelve-month average; the categories of goal_savings_groups always keep theirs. Empty (null) means [\"Housing\", \"Debt\", \"Insurance\"]."
