@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.1](https://github.com/JKBeeman92/household-ledger/compare/v1.0.0...v1.0.1) (2026-12-11)
+
+
+### Bug Fixes
+
+* **image:** refresh the Debian security layer on every build ([#322](https://github.com/JKBeeman92/household-ledger/issues/322)) ([0a8b255](https://github.com/JKBeeman92/household-ledger/commit/0a8b25592196e92c9a184828b63acefa09a7c187))
+
 ## [1.0.0](https://github.com/JKBeeman92/household-ledger/compare/v0.9.0...v1.0.0) (2026-12-03)
 
 
