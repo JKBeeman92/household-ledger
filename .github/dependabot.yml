@@ -8,11 +8,11 @@ updates:
     # still group together, and stable (>=1.0) packages keep one weekly minor+patch PR. Keep the two pattern lists in step when a 0.x dependency is added.
     groups:
       python-0x-patch:
-        patterns: [fastapi, uvicorn, python-multipart, httpx]
+        patterns: [fastapi, uvicorn, python-multipart, httpx, ruff]
         update-types: [patch]
       python-minor-patch:
         patterns: ["*"]
-        exclude-patterns: [fastapi, uvicorn, python-multipart, httpx]
+        exclude-patterns: [fastapi, uvicorn, python-multipart, httpx, ruff]
         update-types: [minor, patch]
     ignore:
       # babel 2.19.0 drops digit grouping for fr-CH and de-CH: its locale data makes the group symbol an ASCII apostrophe, which
