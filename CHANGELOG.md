@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.1.0](https://github.com/JKBeeman92/household-ledger/compare/v1.0.1...v1.1.0) (2026-12-12)
+
+
+### Features
+
+* **dashboard:** one budget item, month by month ([#335](https://github.com/JKBeeman92/household-ledger/issues/335)) ([26fbe42](https://github.com/JKBeeman92/household-ledger/commit/26fbe42e30e2da9db8886216811af6362235ad26))
+* **review:** each budget item against its own average, with a suggested plan ([#333](https://github.com/JKBeeman92/household-ledger/issues/333)) ([2f7fb49](https://github.com/JKBeeman92/household-ledger/commit/2f7fb49fc1f6daf6f5b9df616643d2156e9003bd))
+* **review:** judge sinking funds on what they cost over time ([#336](https://github.com/JKBeeman92/household-ledger/issues/336)) ([c105522](https://github.com/JKBeeman92/household-ledger/commit/c105522a38e34ec06ca0a51da891a5d7d419d84f))
+
+
+### Bug Fixes
+
+* **ux:** the five UX lows left after 1.0.0 ([#329](https://github.com/JKBeeman92/household-ledger/issues/329)) ([56bb6f9](https://github.com/JKBeeman92/household-ledger/commit/56bb6f9361d37e2d8a3388710257220b55ceda20))
+
 ## [1.0.1](https://github.com/JKBeeman92/household-ledger/compare/v1.0.0...v1.0.1) (2026-12-11)
 
 
