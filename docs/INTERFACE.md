@@ -65,7 +65,7 @@ with the same fields (`mcp_datasets`); any other dataset is a 404 and every othe
 **Commands** (`python -m app.admin <command>`): `import-mapping`,
 `set-rules`, `set-events`, `set-goals`, `set-cpi`, `set-household`, `set-accounts`, `set-balances`, `set-appearance`, `export`,
 `export-mapping`, `draft-mapping`, `add-mapping`, `export-settings`, `rebuild`, `import`, `rename-category`, `rename-canonical`,
-`move-canonical`, `set-debt-type`, `checkin`, `decisions`, `yearly-bills`, `purchases`, `yearly-checklist`, `quarter`,
+`move-canonical`, `set-debt-type`, `set-fund` (from 1.1.0), `checkin`, `decisions`, `yearly-bills`, `purchases`, `yearly-checklist`, `quarter`,
 `by-person`, `tax`, `new-token`, `list-tokens`, `revoke-token`, `preview-mapping-migration`. What a command prints for a person to
 read may change; what it prints for a script (`new-token`'s token alone on stdout, `export`'s file contents) may not.
 Exit codes: 0 done; 1 refused (the validation message is printed), nothing to act on (no build yet, no such token or item), or a

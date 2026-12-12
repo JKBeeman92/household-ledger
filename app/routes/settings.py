@@ -48,6 +48,12 @@ def check_mapping_row(r: dict) -> tuple[dict, dict]:
     for key in ("debt_type", "DebtType"):   # the CSV's optional sixth column (#141): absent means "leave the type as it is"
         if key in r:
             c["debt_type"] = (r.get(key) or "").strip().lower() or None
+    for key in ("fund", "Fund"):   # the optional seventh column (#318): yes or empty; absent means "leave the mark as it is"
+        if key in r:
+            try:
+                c["fund"] = mapping_store.fund_value(r.get(key))
+            except mapping_store.MappingError as e:
+                err["fund"] = str(e)
     if c["flow"] not in FLOWS:
         err["flow"] = f"bad Flow '{c['flow']}': one of {', '.join(FLOWS)}"
     return c, err
@@ -226,9 +232,9 @@ def _row_delete(conn, kind: str, f: dict) -> int:
 
 
 def _mapping_csv(conn) -> str:
-    out = io.StringIO(); w = csv.writer(out); w.writerow(["Item", "CanonicalItem", "Category", "Flow", "Note", "DebtType"])
+    out = io.StringIO(); w = csv.writer(out); w.writerow(["Item", "CanonicalItem", "Category", "Flow", "Note", "DebtType", "Fund"])
     for r in mapping_store.rows(conn):
-        w.writerow([r["item"], r["canonical_item"], r["category"], r["flow"], r["note"], r["debt_type"] or ""])
+        w.writerow([r["item"], r["canonical_item"], r["category"], r["flow"], r["note"], r["debt_type"] or "", "yes" if r["fund"] else ""])
     return out.getvalue()
 
 
@@ -242,7 +248,7 @@ def _mapping_rows(body: str, existing: set[str] | None = None) -> tuple[list[dic
     reader = csv.DictReader(io.StringIO(body.lstrip("\ufeff")))
     rows = list(reader)
     if not rows or not {"Item", "CanonicalItem", "Category", "Flow"}.issubset(rows[0].keys()):
-        raise ValueError("mapping needs columns Item, CanonicalItem, Category, Flow, Note (and optionally DebtType)")
+        raise ValueError("mapping needs columns Item, CanonicalItem, Category, Flow, Note (and optionally DebtType and Fund)")
     clean, lines, problems, seen = [], [], [], {}
     for n, r in enumerate(rows, start=2):
         c, err = check_mapping_row({k: v for k, v in r.items() if isinstance(v, str)})
@@ -539,6 +545,17 @@ async def canonical_debt_type(request: Request, user=Depends(auth.require_editor
         mapping_store.set_debt_type(conn, name, t); db.mark_inputs_changed(conn)
         return f"{name} is {'a ' + t + ' debt' if t else 'no longer typed'}"
     return _definition_change(request, change, back="/settings#mapping/debts")
+
+
+@router.post("/settings/mapping/canonical/fund")
+async def canonical_fund(request: Request, user=Depends(auth.require_editor)):
+    """Mark a canonical item as a sinking fund, or clear the mark (#318)."""
+    f = await request.form()
+    name, on = str(f.get("name", "")), str(f.get("fund", "")) == "1"
+    def change(conn):
+        mapping_store.set_fund(conn, name, on); db.mark_inputs_changed(conn)
+        return f"{name} is {'a sinking fund: its plan is judged on what it costs over time' if on else 'no longer a sinking fund'}"
+    return _definition_change(request, change, back="/settings#mapping/canonical")
 
 
 @router.post("/settings/mapping/notes/dismiss")

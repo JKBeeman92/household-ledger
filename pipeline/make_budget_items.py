@@ -48,11 +48,18 @@ w("yearly_bills", _bills)
 # the item trend (#318): each item against its own average over trend_window_months (15), a new normal still cutting it, with a
 # recommended plan and a flag for the few that moved; item_trend.py holds the rules. After the yearly bills, which it leaves to #151
 import item_trend as _it   # noqa: E402
+# sinking funds (#318, part 2): marked in Item mapping (the Fund column), or the envelope a yearly bill saves into
+_funds = {norm(r["CanonicalItem"]) for r in mp.values() if (r.get("Fund") or "").strip().lower() in ("yes", "y", "true", "1", "fund")}
+_need = {}
+for _b in _bills:
+    if _b.get("funded_kind") == "envelope" and _b.get("funded_by"):
+        _funds.add(_b["funded_by"]); _need[_b["funded_by"]] = round(_need.get(_b["funded_by"], 0.0) + float(_b.get("per_month") or 0.0), 2)
 _tw = int(_rl("trend_window_months", _it.TREND_WINDOW))
 w("item_trend", _it.trend(rows, lambda ms: _avg.window(ms, None, _events, _tw), _rl("plan_keep_categories", ["Housing", "Debt", "Insurance"]),   # role default
                           _rl("goal_savings_groups", []), _rl("goal_giving_categories", ["Giving"]),   # role default
                           float(_rl("trend_flag_share", _it.FLAG_SHARE)), float(_rl("trend_flag_min", _it.FLAG_MIN)),
-                          yearly={b["item"] for b in _bills}))   # a yearly bill has its own set-aside (#151): not judged on a month
+                          yearly={b["item"] for b in _bills},   # a yearly bill has its own set-aside (#151): not judged on a month
+                          funds=_funds, bill_need=_need))
 if os.path.exists("dash_data/coming_up.json"):
     _cu = [r for r in json.load(open("dash_data/coming_up.json")) if r["kind"] != "yearly_bill"] + _yb.coming_up_rows(_bills)
     _cu.sort(key=lambda r: (r["m"], r["kind"], r["label"])); w("coming_up", _cu)

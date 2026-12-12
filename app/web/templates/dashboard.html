@@ -269,8 +269,8 @@
         <h3 class="visually-hidden" id="lm-trend">Items against their average</h3>
         <p class="finding" data-draw="lm-trend-lead" data-source="item_trend"></p>
         <p class="note" data-draw="lm-trend-since" data-source="item_trend"></p>
-        <ul class="key row"><li>Needs a look: a quarter or more away from its average, and at least the minimum in dollars (Settings → Pipeline rules)</li></ul>
-        <details class="how"><summary>How to read this</summary><p>Each budget item, under the name Item mapping gives it, against its own average. The average is over a longer window than the categories' (15 budget months unless changed in Settings, this one included), so an item paid every few months is averaged over more than one payment. A life event marked as the new normal starts it, as it starts the other averages. An item that began inside the window is averaged over the months it has been in use, and needs six of them before it gets a suggested plan. The suggested plan is its average rounded up to the next {{ 10|money }}, the categories' rule; items in categories that keep their plan, and savings envelopes, keep theirs. Savings envelopes and yearly bills are never marked: what they do not move out stays set aside for them.</p></details>
+        <ul class="key row"><li>Needs a look: a quarter or more away from its average, and at least the minimum in dollars (Settings → Pipeline rules); for a sinking fund, a plan a quarter or more below what it costs a month, and at least that minimum</li></ul>
+        <details class="how"><summary>How to read this</summary><p>Each budget item, under the name Item mapping gives it, against its own average. The average is over a longer window than the categories' (15 budget months unless changed in Settings, this one included), so an item paid every few months is averaged over more than one payment. A life event marked as the new normal starts it, as it starts the other averages. An item that began inside the window is averaged over the months it has been in use, and needs six of them before it gets a suggested plan. The suggested plan is its average rounded up to the next {{ 10|money }}, the categories' rule; items in categories that keep their plan, and savings envelopes, keep theirs. Savings envelopes and yearly bills never need a look: what they do not move out stays set aside for them.</p><p>A sinking fund (set as one in Item mapping, or the envelope a yearly bill saves into) is judged on what it costs over time, not on one month. Its average is what it costs a month, the lumps smoothed out. Under its plan is what it holds: all it was given less all it spent. Its suggested plan is that cost, or what its yearly bill needs a month if that is more. Its vs average column says how far its plan falls short, and it needs a look only when that is a quarter or more.</p></details>
         <div class="tbl" role="region" tabindex="0" aria-labelledby="lm-trend"><table data-list="unbounded"><thead><tr>
           <th scope="col">Item</th><th scope="col" class="num">vs average</th><th scope="col" class="num" data-draw="lm-trend-avg-head" data-source="item_trend">Average</th><th scope="col" class="num">Suggested plan</th><th scope="col" class="num">Planned</th><th scope="col" class="num">Spent</th>
         </tr></thead><tbody data-draw="lm-trend"></tbody></table></div>
@@ -2066,22 +2066,30 @@ const trendWin = () => { const r = trendRows()[0]; return r ? HL.window(r, 'win'
 dash.draw('lm-trend-avg-head', (el) => { const w = trendWin(); el.replaceChildren('Average'); if (w && w.n) el.append(document.createElement('br'), w.since ? `(since ${HL.fmtM(HL.parseM(w.from))})` : `(last ${w.n} budget month${w.n === 1 ? '' : 's'})`); });
 dash.draw('lm-trend-since', (el) => { el.textContent = HL.windowNote(trendWin(), 'Item averages use'); });
 dash.draw('lm-trend-lead', (el) => { const rows = trendRows(); el.replaceChildren(); if (!rows.length) { el.textContent = dash.data('item_trend').status === 'missing' ? 'Rebuild the ledger to see each item against its average (Close a month).' : ''; return; }
-  const look = rows.filter((r) => r.flag).sort((a, b) => Math.abs(b.vs_avg) - Math.abs(a.vs_avg));
-  if (!look.length) { el.textContent = 'No item was far from its average last month.'; return; }
+  const short = (r) => r.need - r.planned;   // a sinking fund is worth a look when its plan trails what it costs (#318)
+  const look = rows.filter((r) => r.flag).sort((a, b) => (b.fund ? short(b) : Math.abs(b.vs_avg)) - (a.fund ? short(a) : Math.abs(a.vs_avg)));
+  if (!look.length) { el.textContent = 'No item was far from its average last month' + (rows.some((r) => r.fund) ? ', and no sinking fund is planned short of what it costs.' : '.'); return; }
   const n = look.length, words = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
-  el.textContent = `${n < 10 ? words[n] : n} item${n === 1 ? ' was' : 's were'} far from ${n === 1 ? 'its' : 'their'} average last month: ` + look.slice(0, 5).map((r, i) => `${r.item} ${HL.usd0(Math.abs(r.vs_avg))} ${r.vs_avg < 0 ? 'under' : 'over'}${i ? '' : ' its average'}`).join(', ') + (n > 5 ? `, and ${n - 5} more.` : '.'); });
-dash.draw('lm-trend', (tb) => { tb.replaceChildren(); const rows = trendRows().slice().sort((a, b) => (b.flag - a.flag) || a.category.localeCompare(b.category) || a.item.localeCompare(b.item));
+  let first = true;
+  const say = (r) => { if (r.fund) return `${r.item} (a sinking fund) is ${HL.usd0(short(r))} a month short of what it costs`;
+    const t = `${r.item} ${HL.usd0(Math.abs(r.vs_avg))} ${r.vs_avg < 0 ? 'under' : 'over'}${first ? ' its average' : ''}`; first = false; return t; };
+  el.textContent = `${n < 10 ? words[n] : n} item${n === 1 ? ' is' : 's are'} worth a look: ` + look.slice(0, 5).map(say).join('; ') + (n > 5 ? `; and ${n - 5} more.` : '.'); });
+dash.draw('lm-trend', (tb) => { tb.replaceChildren(); const short = (r) => r.need - r.planned; const rows = trendRows().slice().sort((a, b) => (b.flag - a.flag) || a.category.localeCompare(b.category) || a.item.localeCompare(b.item));
   const note = (td, text) => td.append(document.createElement('br'), Object.assign(document.createElement('span'), { className: 'muted', textContent: text }));   // a row's note on its own line (DS-TABLE-2)
   for (const r of rows) { const tr = document.createElement('tr');
-    const name = document.createElement('th'); name.scope = 'row'; name.textContent = r.item; note(name, r.category);   // the category under the name, so a phone sees the gap first
+    const name = document.createElement('th'); name.scope = 'row'; name.textContent = r.item; note(name, r.fund ? `${r.category}, a sinking fund` : r.category);   // the category under the name, so a phone sees the gap first
     if (r.flag) name.append(document.createElement('br'), HL.stamp('off'));   // DS-STATUS-1: Needs a look, as a stamp
     const num = (v) => { const td = document.createElement('td'); td.className = 'num'; td.textContent = v; return td; };
-    const gap = document.createElement('td'); gap.className = 'num'; gap.textContent = (r.set_aside || r.yearly_bill) ? HL.signed(r.vs_avg) : signed(r.vs_avg, gap, !r.want_more);   // not judged: savings, yearly bills
-    const avg = num(HL.usd0(r.avg)); if (r.avg_months < r.win_months) note(avg, `${r.avg_months} month${r.avg_months === 1 ? '' : 's'}`);   // an item newer than the window says over how many
+    const gap = document.createElement('td'); gap.className = 'num'; if (r.fund) { const s = short(r); gap.textContent = s >= 0.5 ? `${HL.usd0(s)} short` : 'covered'; if (r.flag) gap.classList.add('neg'); note(gap, 'plan against cost'); }   // a fund is judged on its plan against what it costs, never on its month (#318)
+    else gap.textContent = (r.set_aside || r.yearly_bill) ? HL.signed(r.vs_avg) : signed(r.vs_avg, gap, !r.want_more);   // not judged: savings, yearly bills
+    const avg = num(HL.usd0(r.avg)); if (r.avg_months < r.win_months) note(avg, `${r.avg_months} month${r.avg_months === 1 ? '' : 's'}`);
+    if (r.fund) note(avg, 'what it costs a month');   // a fund's average is its long-run cost, the spikes smoothed   // an item newer than the window says over how many
     const sug = num(r.suggest == null ? '—' : HL.usd0(r.suggest));
     if (r.suggest == null) note(sug, r.yearly_bill ? 'a yearly bill' : `${r.avg_months} month${r.avg_months === 1 ? '' : 's'} so far`);
-    else if (r.kept) note(sug, 'keeps its plan');   // in words, not a hidden span: an absolutely placed one would widen the page past this scrolling table
-    tr.append(name, gap, avg, sug, num(HL.usd0(r.planned)), num(HL.usd0(r.spent))); tb.append(tr); } });
+    else if (r.kept) note(sug, 'keeps its plan');
+    else if (r.fund && r.need > r.cost + 0.5) note(sug, 'what its yearly bill needs');   // more than it costs: the bill it saves for sets the plan   // in words, not a hidden span: an absolutely placed one would widen the page past this scrolling table
+    const plan = num(HL.usd0(r.planned)); if (r.fund && r.balance != null) note(plan, r.balance < 0 ? `overdrawn ${HL.usd0(-r.balance)}` : `holds ${HL.usd0(r.balance)}`);   // planned minus spent since it began
+    tr.append(name, gap, avg, sug, plan, num(HL.usd0(r.spent))); tb.append(tr); } });
 dash.draw('lm-items', (tb) => {
   const g = dash.data('lm_items'); if (g.status !== 'ok') { tb.replaceChildren(); return; }
   HL.fillTable(tb, g.data, [(r) => r.item, (r) => r.category, (r) => HL.usd0(r.planned), (r) => HL.usd0(r.actual), (r, td) => signed(r.gap, td, true)]);

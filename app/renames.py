@@ -95,6 +95,8 @@ def rename_canonical(conn, old: str, new: str, by: str = "") -> str:
     clash = merge and types.get(old) and types.get(new) and types[old] != types[new]
     if merge:   # into an existing canonical item: its rows join it, and take its category; its debt type unless it has none (#141)
         conn.execute("UPDATE canonical_items SET debt_type = COALESCE(debt_type, %s) WHERE name=%s", (types.get(old), new))
+        if old in mapping_store.funds_of(conn):   # a sinking fund merged into another item marks it (#318)
+            conn.execute("UPDATE canonical_items SET fund = true WHERE name=%s", (new,))
         conn.execute("UPDATE item_mapping SET canonical_item=%s, updated_at=now() WHERE canonical_item=%s", (new, old))
         mapping_store.prune(conn)
     else:
@@ -142,7 +144,7 @@ def overview(conn) -> dict:
     canon: dict[str, dict] = {}
     for r in rows:
         c = canon.setdefault(r["canonical_item"], {"name": r["canonical_item"], "category": r["category"], "rows": 0, "flows": set(),
-                                                    "debt_type": r.get("debt_type")})
+                                                    "debt_type": r.get("debt_type"), "fund": bool(r.get("fund"))})
         c["rows"] += 1; c["flows"].add(r["flow"])
     for c in canon.values():
         c["mixed"] = "income" in c["flows"] and bool(c["flows"] & {"expense", "debt"})

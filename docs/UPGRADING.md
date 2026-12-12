@@ -16,6 +16,15 @@ Upgrading several releases in one step works: every pending migration applies at
 no export row or setting is lost, and that the rebuilt figures equal a new install's from the same files. Read each section
 between your release and the new one all the same: some ask for something before the upgrade (0.5.0) or after it.
 
+## 1.1.0
+
+Nothing to do by hand. One migration applies at start:
+
+- **Sinking funds** (#318, `0318_sinking_fund.sql`): canonical items gain a sinking-fund mark, off for every existing one. Exports of
+  the mapping (`settings.zip`, the CSV download, `export-mapping`) gain a seventh column, `Fund` (`yes` or empty); five- and
+  six-column files still import and leave marks alone. Until you mark one (Settings → Item mapping → Canonical items, or
+  `python -m app.admin set-fund NAME yes`), only an envelope a yearly bill names as its fund is treated as one.
+
 ## 1.0.0
 
 ### The database moves to Postgres 18 (one time, by hand)

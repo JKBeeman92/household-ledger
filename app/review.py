@@ -159,7 +159,9 @@ ITEMS_NOTE = ("The budget items whose month was well away from their own average
               "average and at least the household's minimum in dollars. average is over avg_months budget months (window says which); "
               "suggest is that average rounded up to the next $10, the item's recommended monthly plan. For income, debt and giving "
               "(want_more) more than the average is good. Mention the few that matter, and whether it looks like a one-off or a new level; "
-              "a yearly bill or a savings envelope is never listed here.")
+              "a yearly bill or a savings envelope is never listed here. A sinking_fund item (car repairs: a little set aside each month, "
+              "spent in a lump) is listed for another reason: its plan is short of need, what it costs a month over time (or what its "
+              "yearly bills still need, if more); holds is what it has built up. Never judge a fund on one month's spending.")
 
 
 def items_context(rows: list[dict], month: str) -> dict | None:
@@ -171,7 +173,8 @@ def items_context(rows: list[dict], month: str) -> dict | None:
     return {"note": ITEMS_NOTE,
             "window": {"months": w.get("win_months"), "from": w.get("win_from"), "since_new_normal": w.get("win_since")},
             "items": [{"item": r["item"], "category": r["category"], "planned": r["planned"], "spent": r["spent"], "average": r["avg"],
-                       "vs_average": r["vs_avg"], "avg_months": r["avg_months"], "suggest": r["suggest"], "want_more": r["want_more"]}
+                       "vs_average": r["vs_avg"], "avg_months": r["avg_months"], "suggest": r["suggest"], "want_more": r["want_more"],
+                       **({"sinking_fund": True, "need": r.get("need"), "holds": r.get("balance")} if r.get("fund") else {})}
                       for r in sorted(mine, key=lambda r: -abs(r["vs_avg"]))]}
 
 
