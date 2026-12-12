@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.2.0](https://github.com/JKBeeman92/household-ledger/compare/v1.1.0...v1.2.0) (2026-12-12)
+
+
+### Features
+
+* **dashboard:** sort and filter on the longer tables ([#337](https://github.com/JKBeeman92/household-ledger/issues/337)) ([43b9678](https://github.com/JKBeeman92/household-ledger/commit/43b967805e43c7a8b09d288c7b19bd86fe0db874))
+* **export:** link a figure to the ledger rows behind it ([#338](https://github.com/JKBeeman92/household-ledger/issues/338)) ([d650087](https://github.com/JKBeeman92/household-ledger/commit/d65008775da4619dc77f512f96ea4ffe081189b9))
+
 ## [1.1.0](https://github.com/JKBeeman92/household-ledger/compare/v1.0.1...v1.1.0) (2026-12-12)
 
 
