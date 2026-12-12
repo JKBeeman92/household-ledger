@@ -254,14 +254,14 @@
       <div id="lm-t-cats">
         <p class="note" data-draw="lm-since" data-source="plan_suggestions"></p>
         <ul class="key row" data-draw="lm-cats-key" data-source="lm_cats goal_config"></ul>
-        <div class="tbl short" role="region" tabindex="0" aria-labelledby="lm-table"><table data-source="lm_cats" data-row-key="category"><thead><tr>
+        <div class="tbl short" role="region" tabindex="0" aria-labelledby="lm-table"><table data-source="lm_cats" data-row-key="category" data-sortable><thead><tr>
           <th data-field="category">Category</th><th data-field="suggest">Suggested plan</th><th data-field="planned">Planned</th><th data-field="actual">Spent</th><th data-field="vs_plan">vs plan</th><th data-field="avg12">Average</th><th data-field="vs_avg">vs average</th>
         </tr></thead><tbody data-draw="lm-cats"></tbody></table></div>
       </div>
       <div id="lm-t-items" hidden>
         <h3 class="visually-hidden" id="lm-items">Envelopes that missed by the most</h3>
         <ul class="key row"><li><span class="key-mark" aria-hidden="true">25</span>Largest gaps, either way</li><li><span class="key-mark" aria-hidden="true">+</span>spent more than planned</li><li><span class="key-mark" aria-hidden="true">&lt;$1</span>hidden</li></ul>
-        <div class="tbl short" role="region" tabindex="0" aria-labelledby="lm-items"><table data-source="lm_items" data-row-key="item"><thead><tr>
+        <div class="tbl short" role="region" tabindex="0" aria-labelledby="lm-items"><table data-source="lm_items" data-row-key="item" data-sortable><thead><tr>
           <th data-field="item">Envelope</th><th data-field="category">Category</th><th data-field="planned">Planned</th><th data-field="actual">Spent</th><th data-field="gap">Gap</th>
         </tr></thead><tbody data-draw="lm-items"></tbody></table></div>
       </div>
@@ -271,7 +271,8 @@
         <p class="note" data-draw="lm-trend-since" data-source="item_trend"></p>
         <ul class="key row"><li>Needs a look: a quarter or more away from its average, and at least the minimum in dollars (Settings → Pipeline rules); for a sinking fund, a plan a quarter or more below what it costs a month, and at least that minimum</li></ul>
         <details class="how"><summary>How to read this</summary><p>Each budget item, under the name Item mapping gives it, against its own average. The average is over a longer window than the categories' (15 budget months unless changed in Settings, this one included), so an item paid every few months is averaged over more than one payment. A life event marked as the new normal starts it, as it starts the other averages. An item that began inside the window is averaged over the months it has been in use, and needs six of them before it gets a suggested plan. The suggested plan is its average rounded up to the next {{ 10|money }}, the categories' rule; items in categories that keep their plan, and savings envelopes, keep theirs. Savings envelopes and yearly bills never need a look: what they do not move out stays set aside for them.</p><p>A sinking fund (set as one in Item mapping, or the envelope a yearly bill saves into) is judged on what it costs over time, not on one month. Its average is what it costs a month, the lumps smoothed out. Under its plan is what it holds: all it was given less all it spent. Its suggested plan is that cost, or what its yearly bill needs a month if that is more. Its vs average column says how far its plan falls short, and it needs a look only when that is a quarter or more.</p></details>
-        <div class="tbl" role="region" tabindex="0" aria-labelledby="lm-trend"><table data-list="unbounded"><thead><tr>
+        <p class="filterbox"><label for="lm-trend-filter">Filter the items against their average</label><input type="search" id="lm-trend-filter" data-filter-table="lm-trend-table" data-filter-hide data-filter-one="item" data-filter-many="items" aria-describedby="lm-trend-filter-count" placeholder="Part of a name, category or note"> <span class="muted">Press a heading to sort.</span></p><p class="muted" id="lm-trend-filter-count" aria-live="polite"></p>
+        <div class="tbl" role="region" tabindex="0" aria-labelledby="lm-trend"><table id="lm-trend-table" data-list="unbounded" data-sortable><thead><tr>
           <th scope="col">Item</th><th scope="col" class="num">vs average</th><th scope="col" class="num" data-draw="lm-trend-avg-head" data-source="item_trend">Average</th><th scope="col" class="num">Suggested plan</th><th scope="col" class="num">Planned</th><th scope="col" class="num">Spent</th>
         </tr></thead><tbody data-draw="lm-trend"></tbody></table></div>
       </div>
@@ -367,7 +368,7 @@
         <ul class="key row"><li><span class="key-mark" aria-hidden="true">Σ</span>last column: the {{ span.years }}-year total</li><li><span class="key-mark" aria-hidden="true">—</span>nothing booked that year</li></ul>
       
       <details class="how"><summary>How to read this</summary><p>Same figures as the chart. Columns are budget years; the last column is the {{ span.years }}-year total. Dashes mean nothing was booked to that category that year. Negative numbers are possible where refunds or inbound transfers outweighed spending in an envelope.</p></details>
-      <div class="tbl" role="region" tabindex="0" aria-label="Category by year"><table data-source="cat_pivot" data-row-key="category"><thead><tr>
+      <div class="tbl" role="region" tabindex="0" aria-label="Category by year"><table data-source="cat_pivot" data-row-key="category" data-sortable><thead><tr>
         <th data-field="category">Category</th><th data-field="total">Total</th>
       </tr></thead><tbody data-draw="cat-pivot"></tbody></table></div>
     </div>
@@ -377,7 +378,7 @@
       
       <details class="how"><summary>How to read this</summary><p>Pick a category to see its canonical items by year. Item names are the merged names from Item mapping, not the budget tool's originals. Items are the budget tool's envelopes after merging renamed copies (Grocery 2 and Grocery are one item). Pick a category above to change the list.</p></details>
       <div class="controls"><select class="cat-pick" aria-label="Category" data-draw="cat-pick" data-source="cat_year item_year"></select></div>
-      <div class="tbl" role="region" tabindex="0" aria-labelledby="item-table"><table data-source="item_pivot" data-row-key="item"><thead><tr>
+      <div class="tbl" role="region" tabindex="0" aria-labelledby="item-table"><table data-source="item_pivot" data-row-key="item" data-sortable><thead><tr>
         <th data-field="item">Item</th><th data-field="total">Total</th>
       </tr></thead><tbody data-draw="item-pivot"></tbody></table></div>
     </div>
@@ -391,7 +392,8 @@
       <h2 id="recurring-table">Recurring costs</h2>
         <ul class="key row"><li>subscriptions, utilities and insurance</li><li><span class="key-mark" aria-hidden="true">÷12</span>now: twelve-month average, empty months included</li><li>inactive: no charge in three months</li></ul>
       <details class="how"><summary>How to read this</summary><p>Subscriptions, utilities and insurance. "Now" is the average over the last twelve budget months, including months with no charge, so an annual bill shows as a twelfth. Inactive rows have had no charge in the last three months. “Now / month” averages the last twelve budget months including months with no charge, so an annual bill shows as a twelfth of itself. Compare it with the lifetime column to see how long a cost has been running.</p></details>
-      <div class="tbl" role="region" tabindex="0" aria-labelledby="recurring-table"><table data-source="recurring" data-row-key="item"><thead><tr>
+      <p class="filterbox"><label for="recurring-filter">Filter the recurring costs</label><input type="search" id="recurring-filter" data-filter-table="recurring-rows" data-filter-hide data-filter-one="recurring cost" data-filter-many="recurring costs" aria-describedby="recurring-filter-count" placeholder="Part of a name"> <span class="muted">Press a heading to sort.</span></p><p class="muted" id="recurring-filter-count" aria-live="polite"></p>
+      <div class="tbl" role="region" tabindex="0" aria-labelledby="recurring-table"><table id="recurring-rows" data-source="recurring" data-row-key="item" data-sortable><thead><tr>
         <th data-field="item">Item</th><th data-field="active">Active</th><th data-field="first">First</th><th data-field="last">Last</th><th data-field="monthly_now">Now / month</th><th data-field="lifetime">Lifetime</th>
       </tr></thead><tbody data-draw="recurring"></tbody></table></div>
     </div>
@@ -550,13 +552,13 @@
     <div class="card" id="recon-card">
       <h2>Reconciliation</h2>
       <p class="note" data-draw="reconciliation-note">Every envelope's transactions should sum to its Spent in the BudgetItems export; any that do not are listed here.</p>
-      <div class="tbl" role="region" tabindex="0" aria-label="Reconciliation"><table data-source="reconciliation" data-row-key="item"><thead><tr><th data-field="m">Month</th><th data-field="item">Envelope</th><th data-field="txn_sum">Σ transactions</th><th data-field="spent">Spent</th><th data-field="delta">Delta</th><th data-field="status">Status</th></tr></thead><tbody data-draw="reconciliation"></tbody></table></div>
+      <div class="tbl" role="region" tabindex="0" aria-label="Reconciliation"><table data-source="reconciliation" data-row-key="item" data-sortable><thead><tr><th data-field="m">Month</th><th data-field="item">Envelope</th><th data-field="txn_sum">Σ transactions</th><th data-field="spent">Spent</th><th data-field="delta">Delta</th><th data-field="status">Status</th></tr></thead><tbody data-draw="reconciliation"></tbody></table></div>
       <script nonce="{{ csp_nonce(request) }}">(() => {
         const rows = () => { const g = dash.data('reconciliation'); return g.status === 'ok' ? g.data : null; };
         dash.draw('reconciliation-note', (el) => { const d = rows(); if (d) el.textContent = d.length ? d.length + ' envelope' + (d.length === 1 ? '' : 's') + ' do not reconcile. Fix or re-upload the month, then rebuild.' : 'All envelopes reconcile: every month\'s transactions sum to the budget\'s Spent.'; });
         dash.draw('reconciliation', (tb) => {
           const d = rows(); if (!d) { tb.replaceChildren(); return; }
-          HL.fillTable(tb, d, [(r) => HL.mo(r.m), (r) => r.item, (r) => r.txn_sum == null ? '—' : dash.fmt.money2(r.txn_sum), (r) => r.spent == null ? '—' : dash.fmt.money2(r.spent), (r) => r.delta == null ? '—' : dash.fmt.signed2(r.delta), (r) => r.status]);
+          HL.fillTable(tb, d, [(r, td) => { td.dataset.v = r.m; return HL.mo(r.m); }, (r) => r.item, (r) => r.txn_sum == null ? '—' : dash.fmt.money2(r.txn_sum), (r) => r.spent == null ? '—' : dash.fmt.money2(r.spent), (r) => r.delta == null ? '—' : dash.fmt.signed2(r.delta), (r) => r.status]);
         });
       })();</script>
     </div>
@@ -575,7 +577,8 @@
       </div>
       <div id="m-t-verify" hidden><h3 class="visually-hidden" id="verify-table">Unverified inflows</h3>
         <p class="note">Booked as income in the budget tool but not yet identified. Kept out of every total until confirmed.</p>
-        <div class="tbl" role="region" tabindex="0" aria-labelledby="verify-table"><table data-source="verify" data-row-key="m,item"><thead><tr><th data-field="m">Month</th><th data-field="item">Item</th><th data-field="merchant">Merchant</th><th data-field="amount">Amount</th></tr></thead><tbody data-draw="verify"></tbody></table></div>
+        <p class="filterbox"><label for="verify-filter">Filter the unverified inflows</label><input type="search" id="verify-filter" data-filter-table="verify-rows" data-filter-hide data-filter-one="unverified inflow" data-filter-many="unverified inflows" aria-describedby="verify-filter-count" placeholder="Part of an item, merchant or month"> <span class="muted">Press a heading to sort.</span></p><p class="muted" id="verify-filter-count" aria-live="polite"></p>
+        <div class="tbl" role="region" tabindex="0" aria-labelledby="verify-table"><table id="verify-rows" data-source="verify" data-row-key="m,item" data-sortable><thead><tr><th data-field="m">Month</th><th data-field="item">Item</th><th data-field="merchant">Merchant</th><th data-field="amount">Amount</th></tr></thead><tbody data-draw="verify"></tbody></table></div>
       </div>
     </div>
   </section>
@@ -1377,7 +1380,8 @@ dash.draw('item-pivot', (tb) => {
 dash.draw('recurring', (tb) => {
   const g = dash.data('recurring'); if (g.status !== 'ok') { tb.replaceChildren(); return; }
   const rows = [...g.data].sort((a, b) => Number(b.monthly_now) - Number(a.monthly_now));
-  HL.fillTable(tb, rows, [(r) => r.item, (r) => (r.active === true || r.active === 'true') ? 'Yes' : 'No', (r) => HL.mo(r.first), (r) => HL.mo(r.last), (r) => dash.fmt.money2(Number(r.monthly_now)), (r) => HL.usd0(Number(r.lifetime))]);
+  const ym = (m) => (r, td) => { if (r[m]) td.dataset.v = r[m]; return HL.mo(r[m]); };   // a month sorts by YYYY-MM, not by its name (#332)
+  HL.fillTable(tb, rows, [(r) => r.item, (r) => (r.active === true || r.active === 'true') ? 'Yes' : 'No', ym('first'), ym('last'), (r) => dash.fmt.money2(Number(r.monthly_now)), (r) => HL.usd0(Number(r.lifetime))]);
 });
 let slushOrder = [];
 dash.draw('slush', (el) => {
@@ -1903,7 +1907,7 @@ dash.draw('cpi-estimated', (el) => {
 });
 dash.draw('verify', (tb) => {
   const g = dash.data('verify'); if (g.status !== 'ok') { tb.replaceChildren(); return; }
-  HL.fillTable(tb, g.data, [(r) => HL.mo(r.m), (r) => r.item, (r) => r.merchant, (r) => HL.usd0(Number(r.amount))]);
+  HL.fillTable(tb, g.data, [(r, td) => { td.dataset.v = r.m; return HL.mo(r.m); }, (r) => r.item, (r) => r.merchant, (r) => HL.usd0(Number(r.amount))]);
   if (!g.data.length) { const td = Object.assign(document.createElement('td'), { colSpan: 4, textContent: 'None. Every inflow booked as income has been identified.' }); const tr = document.createElement('tr'); tr.appendChild(td); tb.replaceChildren(tr); }
   if (g.data.length) for (const tr of tb.children) tr.dataset.key = encodeURIComponent(tr.children[0].textContent) + ',' + encodeURIComponent(tr.children[1].textContent);
 });
@@ -2035,7 +2039,7 @@ dash.draw('lm-cats', (tb) => {
   // Suggested plan next to Category (#238): it is the figure the household acts on, so a phone sees it before the box scrolls (DS-LAYOUT-1)
   HL.fillTable(tb, g.data, [(r) => r.category, (r) => HL.usd0(r.suggest), (r) => HL.usd0(r.planned), (r) => HL.usd0(r.actual), (r, td) => r.set_aside ? HL.signed(r.vs_plan) : signed(r.vs_plan, td, !r.want_more), (r) => HL.usd0(r.avg12), (r, td) => r.set_aside ? HL.signed(r.vs_avg) : signed(r.vs_avg, td, !r.want_more)]);   // a savings envelope is not judged (#300)
   g.data.forEach((r, i) => { if (!r.kept) return; const td = tb.rows[i] && tb.rows[i].cells[1]; if (!td) return;   // the key's "=" mark, on the rows the rule keeps
-    const m = Object.assign(document.createElement('span'), { className: 'key-mark', textContent: '= ' }); m.setAttribute('aria-hidden', 'true'); td.prepend(m); td.classList.add('kept');
+    const m = Object.assign(document.createElement('span'), { className: 'key-mark', textContent: '= ' }); m.setAttribute('aria-hidden', 'true'); td.prepend(m); td.classList.add('kept'); td.dataset.v = String(r.suggest);   // sorts by the figure, not the mark (#332)
     td.append(Object.assign(document.createElement('span'), { className: 'visually-hidden', textContent: ', kept at its plan' })); });
   const lm = HL.lastBudgetMonth(); if (lm) g.data.forEach((r, i) => { const tr = tb.rows[i]; if (tr) HL.rowsNote(tr.cells[0], r.actual, 'category', r.category, lm); });   // its rows (#331)
 });
@@ -2103,7 +2107,7 @@ dash.draw('lm-trend', (tb) => { tb.replaceChildren(); const short = (r) => r.nee
     const name = document.createElement('th'); name.scope = 'row'; name.textContent = r.item; note(name, r.fund ? `${r.category}, a sinking fund` : r.category);   // the category under the name, so a phone sees the gap first
     if (r.flag) name.append(document.createElement('br'), HL.stamp('off'));   // DS-STATUS-1: Needs a look, as a stamp
     const num = (v) => { const td = document.createElement('td'); td.className = 'num'; td.textContent = v; return td; };
-    const gap = document.createElement('td'); gap.className = 'num'; if (r.fund) { const s = short(r); gap.textContent = s >= 0.5 ? `${HL.usd0(s)} short` : 'covered'; if (r.flag) gap.classList.add('neg'); note(gap, 'plan against cost'); }   // a fund is judged on its plan against what it costs, never on its month (#318)
+    const gap = document.createElement('td'); gap.className = 'num'; if (r.fund) { const s = short(r); gap.textContent = s >= 0.5 ? `${HL.usd0(s)} short` : 'covered'; gap.dataset.v = String(Math.round(-Math.max(0, s)));   /* sorts with the gaps: a fund short of its cost reads as under */ if (r.flag) gap.classList.add('neg'); note(gap, 'plan against cost'); }   // a fund is judged on its plan against what it costs, never on its month (#318)
     else gap.textContent = (r.set_aside || r.yearly_bill) ? HL.signed(r.vs_avg) : signed(r.vs_avg, gap, !r.want_more);   // not judged: savings, yearly bills
     const avg = num(HL.usd0(r.avg)); if (r.avg_months < r.win_months) note(avg, `${r.avg_months} month${r.avg_months === 1 ? '' : 's'}`);
     if (r.fund) note(avg, 'what it costs a month');   // a fund's average is its long-run cost, the spikes smoothed   // an item newer than the window says over how many
@@ -2345,7 +2349,7 @@ dash.draw('goal-params', (tb) => {
 
 <script src="{{ static_url('a11y.js') }}"></script>
 {% endblock %}
-{% block head %}<meta name="ledger-currency" content="{{ fmt.currency }}"><meta name="ledger-locale" content="{{ fmt.locale }}"><script type="application/json" id="ledger-appearance" nonce="{{ csp_nonce(request) }}">{{ appearance|tojson }}</script><script src="{{ static_url('dash-shim.js') }}"></script><script nonce="{{ csp_nonce(request) }}">
+{% block head %}<meta name="ledger-currency" content="{{ fmt.currency }}"><meta name="ledger-locale" content="{{ fmt.locale }}"><script type="application/json" id="ledger-appearance" nonce="{{ csp_nonce(request) }}">{{ appearance|tojson }}</script><script src="{{ static_url('dash-shim.js') }}"></script><script src="{{ static_url('sort-table.js') }}" defer></script><script src="{{ static_url('filter-table.js') }}" defer></script><script nonce="{{ csp_nonce(request) }}">
 // Segmented switches inside a card ([data-switch]): each button shows its own panel (data-show) and hides its siblings'.
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-switch] button[data-show]'); if (!b) return;
