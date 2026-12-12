@@ -71,7 +71,7 @@ const sideways = () => document.documentElement.scrollWidth - document.documentE
     out.lastmonth = await page.evaluate(() => ({
       avg: [...document.querySelectorAll('[data-draw="dt-lm-avg"] tr')].map((tr) => tr.lastElementChild.textContent),
       plan: [...document.querySelectorAll('[data-draw="dt-lm-var"] tr')].map((tr) => tr.lastElementChild.textContent),
-      cats: [...document.querySelectorAll('[data-draw="lm-cats"] tr')].map((tr) => [...tr.cells].map((c) => c.textContent)),   // Detail, By category
+      cats: [...document.querySelectorAll('[data-draw="lm-cats"] tr')].map((tr) => [...tr.cells].map((c, i) => (i ? c : c.firstChild || c).textContent)),   // Detail, By category (a name's first line: its rows link sits under it, #331)
       ticks: [...document.querySelectorAll('.chart[data-draw="lm-var"] .tick text, .chart[data-draw="lm-avg"] .tick text')].map((t) => t.textContent),
       peopleKey: [...document.querySelectorAll('#lm-people-card .key li')].map((li) => li.textContent),
       // #300: the headline, its chips and Before setting next month say one thing about a savings envelope; the emergency fund card
