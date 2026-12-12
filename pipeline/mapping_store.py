@@ -23,7 +23,7 @@ class MappingError(ValueError):
 
 def rows(conn: psycopg.Connection, order: str = "category, canonical_item, item") -> list[dict]:
     with conn.cursor(row_factory=dict_row) as cur:
-        cur.execute(f"SELECT item, canonical_item, category, flow, note, debt_type FROM mapping_rows ORDER BY {order}")
+        cur.execute(f"SELECT item, canonical_item, category, flow, note, debt_type, fund FROM mapping_rows ORDER BY {order}")
         return cur.fetchall()
 
 
@@ -52,6 +52,44 @@ def debt_type_problems(new: list[dict], current: dict[str, str | None] | None = 
             out.append(f"{where}{canon} has debt type {current[canon]}, not {t}: change it on Settings → Item mapping → Canonical items")
         seen.setdefault(canon, (t, lines[i] if lines else None))
     return out
+
+
+FUND_WORDS = {"yes": True, "y": True, "true": True, "1": True, "fund": True, "": False, "no": False, "n": False, "false": False, "0": False}
+
+
+def fund_value(raw) -> bool:
+    """The CSV's Fund column (#318): yes or empty. Raises MappingError on anything else."""
+    v = (raw or "").strip().lower() if not isinstance(raw, bool) else ("yes" if raw else "")
+    if v not in FUND_WORDS:
+        raise MappingError(f"Fund {raw!r} is not yes or empty")
+    return FUND_WORDS[v]
+
+
+def funds_of(conn: psycopg.Connection) -> set[str]:
+    """The canonical items marked as sinking funds (#318)."""
+    with conn.cursor(row_factory=tuple_row) as cur:
+        cur.execute("SELECT name FROM canonical_items WHERE fund")
+        return {r[0] for r in cur.fetchall()}
+
+
+def fund_problems(new: list[dict], lines: list[int] | None = None) -> list[str]:
+    """Rows that carry a fund mark (the CSV's optional Fund column; absent means "leave it"): one canonical item, one mark."""
+    seen: dict[str, tuple[bool, int | None]] = {}
+    out = []
+    for i, r in enumerate(new):
+        if "fund" not in r:
+            continue
+        where = f"line {lines[i]}: " if lines else ""
+        canon, f = r["canonical_item"], bool(r["fund"])
+        if canon in seen and seen[canon][0] != f:
+            out.append(f"{where}{canon} is given Fund {'yes' if f else '(empty)'}, but {'line ' + str(seen[canon][1]) if seen[canon][1] else 'another row'} gives it {'yes' if seen[canon][0] else '(empty)'}")
+        seen.setdefault(canon, (f, lines[i] if lines else None))
+    return out
+
+
+def set_fund(conn: psycopg.Connection, name: str, fund: bool) -> None:
+    if conn.execute("UPDATE canonical_items SET fund=%s WHERE name=%s", (bool(fund), name)).rowcount == 0:
+        raise MappingError(f"there is no canonical item {name}")
 
 
 def set_debt_type(conn: psycopg.Connection, name: str, debt_type: str | None) -> None:
@@ -133,7 +171,8 @@ def write_rows(conn: psycopg.Connection, new: list[dict], *, replace: bool = Fal
     canonical item keeps its category and a row naming another one is refused (moving is the Canonical items panel's job).
     Raises MappingError, before writing anything, on any problem."""
     current = categories_of(conn)
-    problems = conflicts(new, None if replace else current, lines) + debt_type_problems(new, None if replace else debt_types_of(conn), lines)
+    problems = conflicts(new, None if replace else current, lines) + debt_type_problems(new, None if replace else debt_types_of(conn), lines) \
+        + fund_problems(new, lines)
     if replace:   # the CSV is the whole mapping: blank categories are not filled from what it replaces
         problems = [p for p in problems if "needs a category" not in p] + \
                    [(f"line {lines[i]}: " if lines else "") + f"category required on: {r['item']}" for i, r in enumerate(new) if not r.get("category")]
@@ -161,6 +200,10 @@ def write_rows(conn: psycopg.Connection, new: list[dict], *, replace: bool = Fal
         if typed:   # rows that carry a DebtType set it; without the column a canonical item keeps the type it has (#141)
             cur.executemany("UPDATE canonical_items SET debt_type=%s WHERE name=%s AND debt_type IS DISTINCT FROM %s",
                             [(t, n, t) for n, t in sorted(typed.items()) if replace or t])
+        marked = {r["canonical_item"]: bool(r["fund"]) for r in new if "fund" in r}
+        if marked:   # rows that carry a Fund mark set it; without the column a canonical item keeps its mark (#318). Appending only ever marks
+            cur.executemany("UPDATE canonical_items SET fund=%s WHERE name=%s AND fund IS DISTINCT FROM %s",
+                            [(f, n, f) for n, f in sorted(marked.items()) if replace or f])
         if replace:
             cur.execute("DELETE FROM item_mapping WHERE item <> ALL(%s)", ([r["item"] for r in new],))
     prune(conn)

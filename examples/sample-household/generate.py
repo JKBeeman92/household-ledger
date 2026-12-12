@@ -62,6 +62,7 @@ ITEMS = [
 YEARLY = {"Smial Insurance": (2, 96000, 11), "Cart Registration": (3, 18600, 8)}   # item: (month, cents, day)
 BABY = ("Baby Things", 15000, {"2026-02": (21240, 9), "2026-03": (16815, 14), "2026-04": (14180, 11), "2026-05": (15525, 16), "2026-06": (14960, 10)})   # item, planned cents, month: (cents, day)
 DEBT_TYPES = {"Student Loan": "student"}   # the mapping's optional DebtType column (#141)
+FUNDS = {"Car Maintenance"}   # the mapping's optional Fund column (#318): car repairs, set aside monthly and spent in lumps
 FIXED_DAY = {"Rent": 1, "Internet": 6, "Renters Insurance": 9, "Car Insurance": 12, "Student Loan": 15, "Emergency Fund": 4, "Electric": 18, "Water": 21, "Charity": 5}
 SEASON = {"Electric": {12: 1.35, 1: 1.45, 2: 1.35, 7: 1.15, 8: 1.15}}
 PAIR_MONTHS = {"2025-05": 4000, "2025-11": 6000, "2026-02": 4500, "2026-05": 5000}   # cents moved Date Night -> Holiday
@@ -392,8 +393,8 @@ def main(out: Path, years: int | None = None):
                 p, s = planned.get(item, 0), spent.get(item, 0)
                 w.writerow([g, item, money(p), money(s), money(p - s if flow == "income" else p + s)])
     with open(out / "item_mapping.csv", "w", newline="", encoding="utf-8") as f:
-        w = csv.writer(f, lineterminator="\n"); w.writerow(["Item", "CanonicalItem", "Category", "Flow", "Note", "DebtType"])
-        for g, item, canon, cat, flow, *_ in ITEMS: w.writerow([item, canon, cat, flow, MAPPING_NOTES.get(canon, ""), DEBT_TYPES.get(canon, "")])
+        w = csv.writer(f, lineterminator="\n"); w.writerow(["Item", "CanonicalItem", "Category", "Flow", "Note", "DebtType", "Fund"])
+        for g, item, canon, cat, flow, *_ in ITEMS: w.writerow([item, canon, cat, flow, MAPPING_NOTES.get(canon, ""), DEBT_TYPES.get(canon, ""), "yes" if canon in FUNDS else ""])
     write_balances(out, [f"{y}-{m:02d}" for y, m in months], kept, earlier)
     write_decisions(out, months_rows)
     for name, obj in [("tax_outcomes.json", TAX_OUTCOMES), ("goals.json", GOALS), ("events.json", [{"m": e[0], "label": e[1], "kind": e[2], **({"person": e[3]} if e[3] else {}), **({"on_chart": False} if len(e) > 4 and not e[4] else {}), **({"new_normal": True} if (e[0], e[1]) in NEW_NORMAL else {})} for e in early_events + EVENTS]), ("rules.json", RULES), ("household.json", HOUSEHOLD), ("appearance.json", APPEARANCE)]:

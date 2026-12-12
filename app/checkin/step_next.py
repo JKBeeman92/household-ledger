@@ -30,7 +30,7 @@ def _context(conn, month, state):
     debts = [r["name"] for r in _x(conn, "SELECT name FROM accounts WHERE kind='debt' AND active AND debt_item IS NOT NULL ORDER BY name").fetchall()]
     people = [p for p in ((_x(conn, "SELECT value FROM settings WHERE key='rules'").fetchone() or {}).get("value") or {}).get("people") or []]
     return {"made": made, "suggestions": sorted(rows, key=lambda r: -abs(r["suggest"] - r["planned"]))[:6],
-            "trend_items": sorted(look, key=lambda r: -abs(r["vs_avg"]))[:6], "categories": cats, "item_names": items,
+            "trend_items": sorted(look, key=lambda r: -(r["need"] - r["planned"] if r.get("fund") else abs(r["vs_avg"])))[:6], "categories": cats, "item_names": items,
             "debts": debts, "people": people, "kinds": decisions.KIND_WORDS, "cap": rules.SOFT_CAP, "next": rules.add_months(month, 1),
             "acked": "next" in (state.get("ack") or {})}
 

@@ -472,6 +472,8 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("name"); sp.add_argument("category")
     sp = sub.add_parser("set-debt-type", help="set a canonical item's debt type (mortgage, student, auto, card, medical, personal, other; '' clears it)")
     sp.add_argument("name"); sp.add_argument("debt_type")
+    sp = sub.add_parser("set-fund", help="mark a canonical item as a sinking fund (yes) or not (no): its item trend is then judged on accrual (#318)")
+    sp.add_argument("name"); sp.add_argument("fund", choices=["yes", "no"])
     sp = sub.add_parser("checkin", help="print where a month's check-in stands (completing it stays a browser action: the household's sign-off)")
     sp.add_argument("what", choices=["status"]); sp.add_argument("month", nargs="?", help="YYYY-MM (default: the latest loaded month)")
     sp = sub.add_parser("decisions", help="the decisions log (#155): list a month's, add one, confirm a month, carry one on, remove one")
@@ -557,6 +559,9 @@ def main(argv: list[str] | None = None) -> int:
     if a.cmd == "set-debt-type":
         from pipeline import mapping_store
         return _write(a.cmd, lambda conn: (mapping_store.set_debt_type(conn, a.name, a.debt_type), f"{a.name}'s debt type ({a.debt_type or 'cleared'})")[1])
+    if a.cmd == "set-fund":
+        from pipeline import mapping_store
+        return _write(a.cmd, lambda conn: (mapping_store.set_fund(conn, a.name, a.fund == "yes"), f"{a.name} {'marked' if a.fund == 'yes' else 'no longer marked'} as a sinking fund")[1])
     if a.cmd in ("rename-category", "rename-canonical", "move-canonical"):
         from app import renames
         if a.cmd == "move-canonical":

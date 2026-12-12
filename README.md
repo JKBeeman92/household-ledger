@@ -122,7 +122,7 @@ at once as `settings.zip` ([Backups](#backups)), so moving to a new box is: unzi
 
 | File | Shape |
 |---|---|
-| `item_mapping.csv` | columns `Item,CanonicalItem,Category,Flow,Note`, and optionally `DebtType` ([Roles](#roles)) |
+| `item_mapping.csv` | columns `Item,CanonicalItem,Category,Flow,Note`, and optionally `DebtType` ([Roles](#roles)) and `Fund` ([Each item against its average](#each-item-against-its-average)) |
 | `cpi_u.csv` | columns `month,cpi,source` (`month` is `YYYY-MM`) |
 | `goals.json` | list of `{"key", "label", "value", "unit", "note"}`; `value` may be `null` |
 | `events.json` | list of `{"m": "YYYY-MM", "label": "…", "kind": "…", "person": "…", "new_normal": true}` (the key is `m`, not `month`); `kind` (one of `job`, `move`, `family`, `health`, `purchase`, `debt`, `other`), `person` (best one of the `people` rule) and `new_normal` (`true` or `false`, default `false`: [Before and after a life event](#before-and-after-a-life-event)) are optional; `"on_chart": false` keeps an event off the timelines ([Life events on the timeline](#life-events-on-the-timeline)) |
@@ -825,8 +825,14 @@ as a plan change in one press.
   holds until 15 months have passed.
 - **A new item** is averaged over the months it has been in use, not the whole window, and gets no suggested plan until it has six.
 - **Not judged**: savings envelopes (`goal_savings_groups`) and yearly bills (#151) are never marked; the `plan_keep_categories`
-  rule's items keep their plan. An irregular fund such as car repairs is still judged month by month; a fund rule for it is the
-  issue's second part.
+  rule's items keep their plan.
+- **Sinking funds** are judged on accrual, never on one month: an envelope that sets a little aside each month and spends it in a
+  lump (car repairs) looks under every quiet month and far over in the month it pays out. Mark one under Settings → Item mapping →
+  Canonical items (the mapping CSV's `Fund` column, or `python -m app.admin set-fund NAME yes`); the envelope a yearly bill names as
+  its fund counts as one without a mark. For a fund the view shows its **long-run cost** (all it spent over the averaged months,
+  divided by them), what it **holds** (planned minus spent since it was first used) and a suggested plan: that cost, or what its
+  yearly bills still need a month if more, rounded up to the next $10. It is worth a look only when the plan in force falls short of
+  that by a quarter and $25; a spike or a quiet month never flags it. A marked fund is judged even in a `goal_savings_groups` group.
 - The review is given the items worth a look (`items_vs_average`) and may name them. `item_trend` reaches MCP and `datasets.zip`.
 - **One item, month by month** (the card below Detail, #330) draws one item's months across that window: what it spent each
   budget month, what was planned and its average, with the figures as a table. Pick the item from the list; the page opens on the

@@ -161,6 +161,12 @@
   "set-events": [
    "<file>"
   ],
+  "set-fund": [
+   "<fund>",
+   "<fund>=no",
+   "<fund>=yes",
+   "<name>"
+  ],
   "set-goals": [
    "<file>"
   ],
@@ -437,13 +443,17 @@
    "avg",
    "avg_from",
    "avg_months",
+   "balance",
    "category",
+   "cost",
    "flag",
    "flow",
+   "fund",
    "group",
    "item",
    "kept",
    "m",
+   "need",
    "planned",
    "set_aside",
    "spent",
@@ -981,13 +991,17 @@
    "avg",
    "avg_from",
    "avg_months",
+   "balance",
    "category",
+   "cost",
    "flag",
    "flow",
+   "fund",
    "group",
    "item",
    "kept",
    "m",
+   "need",
    "planned",
    "set_aside",
    "spent",

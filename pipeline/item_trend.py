@@ -14,9 +14,18 @@ Per canonical item (the name Item mapping gives it, so one item keeps one row wh
                plan_keep_categories, or its group in goal_savings_groups) suggests its current plan and says kept.
   flag         the item is worth a look: |vs_avg| at least trend_flag_share (25%) of avg and at least trend_flag_min ($25), with at
                least MIN_MONTHS months averaged. A savings-group item (set_aside) is never flagged: what it does not move out stays
-               set aside, so a quiet month is not a miss. Sinking-fund items get their own rule in part 2.
+               set aside, so a quiet month is not a miss. A sinking fund has its own rule, below.
   yearly_bill  the item is a yearly bill (#151, the yearly_bills dataset): it is paid in one or two months a year from what is set
                aside for it, so a month is no measure of it. It has no suggest and no flag; its set-aside is on the Coming up list.
+  fund         a sinking fund (part 2): marked in Item mapping (Fund), or the envelope a yearly bill names as its fund (funded_by).
+               It sets a little aside each month and spends it in a lump, so it is judged on accrual, never on one month:
+                 cost     its long-run monthly cost: avg (all it spent over the averaged months, divided by them, spikes smoothed);
+                 need     the larger of cost and what its yearly bills still need a month to be covered when due (their per_month);
+                 balance  what it holds: the sum of planned minus spent over every month since it was first used;
+                 suggest  need rounded up to the next $10 (the same rule), once avg_months reaches MIN_MONTHS or a bill gives a need;
+                 flag     only when the plan in force trails need by trend_flag_share of need and trend_flag_min: a spike month or a
+                          quiet one is never a flag. vs_avg stays on the row, but is not judged.
+               A fund wins over goal_savings_groups: a marked envelope is not kept at its plan. Savings that are never drawn stay kept.
   want_more    income, debt and giving: more than the average is good (the Last month tab's rule, for the words beside a flag).
 """
 from __future__ import annotations
@@ -34,16 +43,18 @@ def _ceil10(x: float) -> float:
 
 
 def trend(rows: list[dict], window, keep: list[str] = (), savings_groups=(), giving=(),
-          flag_share: float = FLAG_SHARE, flag_min: float = FLAG_MIN, min_months: int = MIN_MONTHS, yearly=()) -> list[dict]:
+          flag_share: float = FLAG_SHARE, flag_min: float = FLAG_MIN, min_months: int = MIN_MONTHS, yearly=(), funds=(),
+          bill_need: dict | None = None) -> list[dict]:
     """The `item_trend` dataset from the budget_items rows ({m, group, item, canonical, category, flow, planned, actual}). `window` is
-    averaging.window already bound to the events and the trend length: window(months) -> the window dict for the latest month."""
+    averaging.window already bound to the events and the trend length: window(months) -> the window dict for the latest month.
+    `funds` names the sinking funds; `bill_need` gives, per fund, what its yearly bills need a month (yearly_bills' per_month, summed)."""
     months = sorted({r["m"] for r in rows})
     if not months:
         return []
     last = months[-1]
     w = window(months)
     win = [m for m in w["months"] if m in months]
-    keep, saves, giving, yearly = set(keep or ()), set(savings_groups or ()), set(giving or ()), set(yearly or ())
+    keep, saves, giving, yearly, funds, bill_need = set(keep or ()), set(savings_groups or ()), set(giving or ()), set(yearly or ()), set(funds or ()), bill_need or {}
     by: dict[str, list[dict]] = {}
     for r in rows:
         by.setdefault(r.get("canonical") or r["item"], []).append(r)
@@ -64,16 +75,31 @@ def trend(rows: list[dict], window, keep: list[str] = (), savings_groups=(), giv
         if not cur and not avg:
             continue   # gone from the window: nothing to say about last month or a plan
         category, flow, group = latest["category"], latest["flow"], latest["group"]
-        set_aside = any(r.get("group") in saves for r in rs)
-        kept = category in keep or set_aside
-        enough = n >= min_months
         bill = name in yearly
-        suggest = None if bill else planned if kept else (_ceil10(avg) if enough else None)
+        fund = name in funds and not bill
+        set_aside = any(r.get("group") in saves for r in rs) and not fund
+        kept = (category in keep or set_aside) and not fund
+        enough = n >= min_months
         gap = spent - avg
-        flag = bool(enough and not set_aside and not bill and abs(gap) >= flag_min and abs(gap) >= flag_share * abs(avg))
+        cost = need = balance = None
+        if fund:   # judged on accrual: what goes in against what it costs over time, never one month's spend
+            planned_by = {}
+            for r in rs:
+                planned_by[r["m"]] = planned_by.get(r["m"], 0.0) + float(r["planned"])
+            cost = round(avg, 2)
+            need = round(max(avg, float(bill_need.get(name) or 0.0)), 2)
+            balance = round(sum(planned_by.get(m, 0.0) - spent_by.get(m, 0.0) for m in sorted(set(planned_by) | set(spent_by)) if first <= m <= last), 2)
+            ready = enough or bool(bill_need.get(name))
+            suggest = _ceil10(need) if ready else None
+            short = need - planned
+            flag = bool(ready and short >= flag_min and short >= flag_share * need)
+        else:
+            suggest = None if bill else planned if kept else (_ceil10(avg) if enough else None)
+            flag = bool(enough and not set_aside and not bill and abs(gap) >= flag_min and abs(gap) >= flag_share * abs(avg))
         out.append({"m": last, "item": name, "category": category, "group": group, "flow": flow,
                     "planned": planned, "spent": spent, "avg": round(avg, 2), "vs_avg": round(gap, 2), "suggest": suggest,
                     "avg_from": span[0] if span else None, "avg_months": n, "kept": kept, "set_aside": set_aside, "yearly_bill": bill, "flag": flag,
+                    "fund": fund, "cost": cost, "need": need, "balance": balance,
                     "want_more": flow in ("income", "debt") or category in giving,
                     "win_from": w["from"], "win_months": w["n"], "win_since": w["since"], "win_switch": w["switch"],
                     "win_switch_since": w["switch_since"], "win_switch_event": w["switch_event"]})

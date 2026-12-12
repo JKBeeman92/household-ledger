@@ -24,7 +24,7 @@ def test_untyped_by_default_and_five_column_imports_keep_types(client, reset_db)
         assert set(mapping_store.debt_types_of(conn).values()) == {None}
         mapping_store.set_debt_type(conn, "Student Loan", "student"); conn.commit()
         body = mapping_csv(conn)
-    assert body.splitlines()[0] == "Item,CanonicalItem,Category,Flow,Note,DebtType" and "Student Loan,Student Loan,Debt,debt,,student" in body
+    assert body.splitlines()[0] == "Item,CanonicalItem,Category,Flow,Note,DebtType,Fund" and "Student Loan,Student Loan,Debt,debt,,student," in body
     five = FIVE + "".join(",".join(l.split(",")[:5]) + "\n" for l in body.splitlines()[1:])   # the same mapping, five columns
     r = client.post("/settings/mapping", data={"body": five})
     assert "Not saved" not in client.get(r.headers["location"]).text

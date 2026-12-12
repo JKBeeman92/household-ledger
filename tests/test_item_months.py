@@ -89,3 +89,14 @@ def test_the_chart_labels_the_latest_month_and_cases_its_marks():
     chart = PAGE[PAGE.index("dash.draw('lm-item-chart'"):PAGE.index("dash.draw('dt-lm-item'")]
     assert "(rows.length - 1 - i) % every === 0" in chart               # the month the sentence is about
     assert chart.count("'var(--surface-200)'") == 2                    # plan and average keep 3:1 across a bar (DS-COLOR-3)
+
+
+def test_a_sinking_fund_is_told_by_its_plan_against_its_cost_not_its_month():
+    """#318 part 2 on this card: a fund gets no under/over verdict, in the sentence or the table."""
+    lead = PAGE[PAGE.index("dash.draw('lm-item-lead'"):PAGE.index("dash.draw('lm-item-chart'")]
+    assert "if (r.fund)" in lead and "It is a sinking fund: it costs" in lead and "return; }" in lead
+    table = PAGE[PAGE.index("dash.draw('dt-lm-item'"):]
+    assert "(r.set_aside || r.yearly_bill || r.fund) ? HL.signed" in table[:600]
+    fund = {"item": "Car Repairs", "category": "Car", "m": "2026-03", "avg_from": "2026-01", "vs_avg": -90, "flag": True,
+            "fund": True, "need": 60, "planned": 20}
+    assert _run([TREND[0], fund], ITEMS)["item"] == "Car Repairs"   # flagged first, ranked by how short its plan is
