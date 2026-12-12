@@ -146,6 +146,11 @@ Files already loaded are skipped by checksum, so the directory can stay as a per
 A failed start-up import is logged and recorded in the build log; it never stops the container from starting.
 **Close a month** also has a *Scan import directory now* button (no restart needed), and download links for `ledger.csv`, `datasets.zip` and
 `sources.zip` (internal-format and EveryDollar exports rebuilt in their own shape under their original filenames; other tools' files exactly as uploaded, under `YYYY-MM/`), also at `/export/...` for any signed-in user.
+The dashboard never shows a ledger row, but a figure links to the rows behind it: **Ledger rows (CSV)** under a name in Detail's
+*By category* and *Items against their average*, and in *One item, month by month*, downloads `ledger.csv` filtered to that item or
+category and budget month (`/export/ledger.csv?item=Groceries&m=2026-06`). The figure is the sum of `Amount` over the rows with
+`InTotals` 1 (spending is negative there; `AmountReal` is in the Dollars switch's prices). A month with nothing spent has no link. The
+rows go only to your browser, never to MCP, the review or a webhook.
 The same import is available by hand:
 
 ```sh

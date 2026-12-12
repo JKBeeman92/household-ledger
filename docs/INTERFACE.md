@@ -92,7 +92,8 @@ four standalone scripts `build_ledger.py`, `aggregate.py`, `make_datasets.py`, `
 
 **`ledger.csv`** columns, in this order: `BudgetMonth`, `CalendarMonth`, `Date`, `Group`, `Item`, `Type`, `CanonicalItem`,
 `Category`, `Flow`, `Merchant`, `MerchantNorm`, `Amount`, `AmountReal`, `Earner`, `Payer`, `Employer`, `IsTransfer`, `IsPlug`,
-`TransferPair`, `InTotals`, `HasNote`, `Note`, `SourceFile`, `SourceRow`.
+`TransferPair`, `InTotals`, `HasNote`, `Note`, `SourceFile`, `SourceRow`. From 1.2.0 it takes an optional filter, the rows behind one
+figure: `item=` (a canonical item) or `category=`, and `m=YYYY-MM` or `from=`/`to=`; the columns are the same.
 
 **Metrics** at `/metrics`: `ledger_months_loaded`, `ledger_months_missing`, `ledger_last_build_ok`,
 `ledger_last_build_duration_seconds`, `ledger_last_build_timestamp_seconds`, `ledger_reconciliation_problems`,

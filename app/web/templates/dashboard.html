@@ -284,6 +284,7 @@
       <ul class="key row"><li><span class="key-mark" aria-hidden="true"><span class="bar" style="--k: var(--series-1)"></span></span>spent (brought in, for income)</li><li><span class="key-mark" aria-hidden="true"><span class="tick"></span></span>planned</li><li><span class="key-mark ln dash ref" aria-hidden="true"></span>its average</li></ul>
       <details class="how"><summary>How to read this</summary><p>One bar for each budget month in the item's average, the latest on the right. The bar is what it spent, the mark across it what was planned, and the dashed line its average: the same figure as in the Detail card, under Items against their average. Pick another item to see its months; the first shown is the one furthest from its average.</p></details>
       <div class="chart" data-draw="lm-item-chart" data-source="item_trend budget_items"></div>
+      <p class="linkrow" data-draw="lm-item-rows" data-source="item_trend"></p>
       <details class="datatable"><summary>Show the figures as a table</summary><div class="tbl short" role="region" tabindex="0" aria-label="One item, month by month, figures"><table><thead><tr><th scope="col">Budget month</th><th scope="col" class="num">Planned</th><th scope="col" class="num">Spent</th><th scope="col" class="num">vs average</th></tr></thead><tbody data-draw="dt-lm-item" data-source="item_trend budget_items"></tbody></table></div></details>
     </div>
     {% if checkin and checkin.prev %}<nav class="page-turn" aria-label="Earlier month">
@@ -946,6 +947,18 @@ dash.calc('lm_items', { inputs: ['budget_items'], title: 'Last month envelopes b
 // what counts as giving, housing and savings: the goal_config dataset (from rules.json), or the pipeline defaults before a rebuild has emitted it
 // "good", "off" or "neutral" for a gap: under plan is good for spending, but a shortfall for savings, giving and debt
 // DS-STATUS-1: a verdict is a stamp with a word from a fixed set (On track, Needs a look, No goal set); the figure beside it is plain text
+// the rows behind a figure (#331): a link to the signed-in ledger export, filtered to one item or category and a budget month (or a
+// span of them). The page itself never shows a ledger row; the file goes only to this browser, never to MCP, the review or a webhook.
+HL.rowsLink = (what, name, from, to = from, label) => { const a = document.createElement('a');
+  const q = new URLSearchParams({ [what]: name }); if (from === to) q.set('m', from); else { q.set('from', from); q.set('to', to); }
+  a.href = '/export/ledger.csv?' + q; a.setAttribute('download', ''); a.className = 'rows-link';
+  const span = from === to ? HL.fmtM(HL.parseM(from)) : `${HL.fmtM(HL.parseM(from))} to ${HL.fmtM(HL.parseM(to))}`;
+  if (label) a.textContent = `${label}, ${span} (CSV)`;   // a long label says it all, aloud too
+  else { a.textContent = 'Ledger rows (CSV)'; a.setAttribute('aria-label', `Ledger rows (CSV) behind ${name}, ${span}`); }   // the visible words first (WCAG 2.5.3)
+  return a; };
+// a row's link, on its own line under the row's name (DS-TABLE-2), so a phone sees it; none where nothing was spent: an empty file says nothing
+HL.rowsNote = (cell, spent, ...args) => { if (Math.abs(Number(spent) || 0) < 0.5) return; cell.append(document.createElement('br'), HL.rowsLink(...args)); };
+HL.lastBudgetMonth = () => { const g = dash.data('budget_items'); return g.status === 'ok' ? g.data.reduce((a, r) => (r.m > a ? r.m : a), '') : ''; };
 HL.stamp = (tone) => { if (tone === 'neutral') return null; const s = document.createElement('span'); s.className = 'status-chip' + (tone === 'good' ? ' ok' : tone === 'off' ? ' bad' : '');
   s.textContent = tone === 'good' ? 'On track' : tone === 'off' ? 'Needs a look' : 'No goal set'; return s; };
 // a change, signed through dash.fmt: +$12, −$12, and $0 with no sign when it rounds to nothing; a rate's change in points, +2.1
@@ -2028,6 +2041,7 @@ dash.draw('lm-cats', (tb) => {
   g.data.forEach((r, i) => { if (!r.kept) return; const td = tb.rows[i] && tb.rows[i].cells[1]; if (!td) return;   // the key's "=" mark, on the rows the rule keeps
     const m = Object.assign(document.createElement('span'), { className: 'key-mark', textContent: '= ' }); m.setAttribute('aria-hidden', 'true'); td.prepend(m); td.classList.add('kept'); td.dataset.v = String(r.suggest);   // sorts by the figure, not the mark (#332)
     td.append(Object.assign(document.createElement('span'), { className: 'visually-hidden', textContent: ', kept at its plan' })); });
+  const lm = HL.lastBudgetMonth(); if (lm) g.data.forEach((r, i) => { const tr = tb.rows[i]; if (tr) HL.rowsNote(tr.cells[0], r.actual, 'category', r.category, lm); });   // its rows (#331)
 });
 // the Detail key, from the plan_keep_categories rule as built, so it names the household's own kept categories (and none when the rule is empty)
 dash.draw('lm-cats-key', (ul) => { const gc = dash.data('goal_config'), c = gc.status === 'ok' && gc.data[0] ? gc.data[0] : {}, lc = dash.data('lm_cats');
@@ -2102,6 +2116,7 @@ dash.draw('lm-trend', (tb) => { tb.replaceChildren(); const short = (r) => r.nee
     else if (r.kept) note(sug, 'keeps its plan');
     else if (r.fund && r.need > r.cost + 0.5) note(sug, 'what its yearly bill needs');   // more than it costs: the bill it saves for sets the plan   // in words, not a hidden span: an absolutely placed one would widen the page past this scrolling table
     const plan = num(HL.usd0(r.planned)); if (r.fund && r.balance != null) note(plan, r.balance < 0 ? `overdrawn ${HL.usd0(-r.balance)}` : `holds ${HL.usd0(r.balance)}`);   // planned minus spent since it began
+    HL.rowsNote(name, r.spent, 'item', r.item, r.m);   // its rows (#331)
     tr.append(name, gap, avg, sug, plan, num(HL.usd0(r.spent))); tb.append(tr); } });
 // one item, month by month (#330): the months its average covers, spent against plan and against that average
 const itemPicked = () => { const rows = trendRows(); if (!rows.length) return null; const p = dash.params().item;
@@ -2149,7 +2164,10 @@ dash.draw('lm-item-chart', (el) => { el.replaceChildren(); const r = itemPicked(
   svg.append('line').attr('x1', ml).attr('x2', W - 8).attr('y1', y(r.avg)).attr('y2', y(r.avg)).attr('stroke', HL.REF).attr('stroke-width', 1.5).attr('stroke-dasharray', '2 3').style('pointer-events', 'none'); });
 dash.draw('dt-lm-item', (tb) => { const r = itemPicked(), rows = itemMonths(r).slice().reverse();   // the latest first
   HL.fillTable(tb, rows, [(d) => HL.fmtM(HL.parseM(d.m)), (d) => HL.usd0(d.planned), (d) => HL.usd0(d.spent), (d, td) => (r.set_aside || r.yearly_bill || r.fund) ? HL.signed(d.spent - r.avg) : signed(d.spent - r.avg, td, !r.want_more)]);
-  for (const tr of tb.children) for (const td of [...tr.children].slice(1)) td.className = (td.className + ' num').trim(); });
+  for (const tr of tb.children) for (const td of [...tr.children].slice(1)) td.className = (td.className + ' num').trim();
+  rows.forEach((d, i) => HL.rowsNote(tb.rows[i].cells[0], d.spent, 'item', r.item, d.m)); });   // each month's rows (#331)
+dash.draw('lm-item-rows', (el) => { const r = itemPicked(); el.replaceChildren(); if (!r || !r.avg_from) return;   // the rows behind the whole chart (#331)
+  el.append(HL.rowsLink('item', r.item, r.avg_from, r.m, `Download the ledger rows behind ${r.item}`)); });
 dash.draw('lm-items', (tb) => {
   const g = dash.data('lm_items'); if (g.status !== 'ok') { tb.replaceChildren(); return; }
   HL.fillTable(tb, g.data, [(r) => r.item, (r) => r.category, (r) => HL.usd0(r.planned), (r) => HL.usd0(r.actual), (r, td) => signed(r.gap, td, true)]);

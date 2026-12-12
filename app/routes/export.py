@@ -1,14 +1,14 @@
-"""Take your data out: /export/ledger.csv, /export/datasets.zip, /export/sources.zip, /export/settings.zip (read-only, any signed-in user), plus the
+"""Take your data out: /export/ledger.csv (whole, or the rows behind one figure, #331), /export/datasets.zip, /export/sources.zip, /export/settings.zip (read-only, any signed-in user), plus the
 editor's "Scan import directory now". Downloads are streamed: the CSV from a server-side cursor, the zips written through a
 non-seekable ZIP writer one file at a time, so memory stays bounded by the biggest single chunk, not the whole export."""
 from __future__ import annotations
-import csv, io, json, zipfile
+import csv, io, json, re, zipfile
 from pathlib import Path
 
 from psycopg.rows import tuple_row
 
 from pipeline import filenames
-from fastapi import APIRouter, Request, Depends
+from fastapi import APIRouter, Request, Depends, HTTPException
 from fastapi.responses import StreamingResponse, RedirectResponse
 
 from ..config import settings
@@ -59,19 +59,50 @@ def _zip_stream(entries):
     if (d := pipe.drain()): yield d
 
 
-def _ledger_rows():
+def _ledger_rows(where: str = "", args: tuple = ()):
     yield _csv_line([h for h, _ in LEDGER_COLS])
     cols = ", ".join(c for _, c in LEDGER_COLS)
     with db.pool.connection() as conn, conn.cursor(name="export_ledger", row_factory=tuple_row) as cur:
         cur.itersize = 2000
-        cur.execute(f"SELECT {cols} FROM ledger ORDER BY budget_month, date, source_file, source_row")
+        cur.execute(f"SELECT {cols} FROM ledger {where} ORDER BY budget_month, date, source_file, source_row", args)
         for r in cur:
             yield _csv_line(["" if v is None else ("1" if v is True else "0" if v is False else v) for v in r])
 
 
+MONTH = re.compile(r"\d{4}-(0[1-9]|1[0-2])")
+
+
+def _figure_filter(q) -> tuple[str, tuple, str]:
+    """The rows behind one dashboard figure (#331): ?item= (a canonical item) or ?category=, and a budget month (?m=) or a span of
+    them (?from=&to=). Returns (WHERE clause, its arguments, the file name). No filter is the whole ledger, as before. The rows go
+    only to a signed-in browser, never to MCP, the review or a webhook (the privacy line, AGENTS.md)."""
+    item, cat = (q.get("item") or "").strip(), (q.get("category") or "").strip()
+    m, lo, hi = (q.get("m") or "").strip(), (q.get("from") or "").strip(), (q.get("to") or "").strip()
+    if not (item or cat or m or lo or hi):
+        return "", (), "ledger.csv"
+    if item and cat:
+        raise HTTPException(400, "give item or category, not both")
+    if m and (lo or hi):
+        raise HTTPException(400, "give m, or from and to, not both")
+    lo, hi = (m, m) if m else (lo, hi)
+    for v in (lo, hi):
+        if v and not MONTH.fullmatch(v):
+            raise HTTPException(400, "a budget month is YYYY-MM")
+    where, args = [], []
+    if item: where.append("canonical_item = %s"); args.append(item)
+    if cat: where.append("category = %s"); args.append(cat)
+    if lo: where.append("budget_month >= %s"); args.append(lo)
+    if hi: where.append("budget_month <= %s"); args.append(hi)
+    slug = re.sub(r"[^a-z0-9]+", "-", (item or cat).lower()).strip("-")
+    span = lo if lo and lo == hi else "-to-".join(v for v in (lo, hi) if v)
+    name = "ledger-" + "-".join(x for x in (slug, span) if x) + ".csv"
+    return "WHERE " + " AND ".join(where), tuple(args), name
+
+
 @router.get("/export/ledger.csv")
-def export_ledger(user=Depends(auth.require_user)):
-    return StreamingResponse(_ledger_rows(), media_type="text/csv; charset=utf-8", headers=_headers("ledger.csv"))
+def export_ledger(request: Request, user=Depends(auth.require_user)):
+    where, args, name = _figure_filter(request.query_params)
+    return StreamingResponse(_ledger_rows(where, args), media_type="text/csv; charset=utf-8", headers=_headers(name))
 
 
 def _dataset_entries():

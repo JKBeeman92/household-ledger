@@ -32,7 +32,7 @@ function lastmonth() {
   const heads = [...detail.querySelectorAll('thead th')], at = heads.findIndex((th) => th.dataset.field === 'suggest')   // the column by its field, not its place
   const cats = [...detail.querySelectorAll('tbody tr')].map((tr) => {
     const td = tr.cells[at], r = td.getBoundingClientRect()
-    return { category: tr.cells[0].textContent, suggest: td.textContent, mark: !!td.querySelector('.key-mark[aria-hidden="true"]'), hidden: (td.querySelector('.visually-hidden') || {}).textContent || null,
+    return { category: (tr.cells[0].firstChild || tr.cells[0]).textContent, suggest: td.textContent, mark: !!td.querySelector('.key-mark[aria-hidden="true"]'), hidden: (td.querySelector('.visually-hidden') || {}).textContent || null,
       suggestInView: r.width > 0 && r.left >= box.left - 1 && r.right <= box.right + 1,   // seen without a sideways swipe inside the box (#238)
       align: getComputedStyle(td).textAlign }
   })
