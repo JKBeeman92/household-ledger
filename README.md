@@ -828,6 +828,9 @@ as a plan change in one press.
   rule's items keep their plan. An irregular fund such as car repairs is still judged month by month; a fund rule for it is the
   issue's second part.
 - The review is given the items worth a look (`items_vs_average`) and may name them. `item_trend` reaches MCP and `datasets.zip`.
+- **One item, month by month** (the card below Detail, #330) draws one item's months across that window: what it spent each
+  budget month, what was planned and its average, with the figures as a table. Pick the item from the list; the page opens on the
+  one furthest from its average, and the browser keeps the pick for the next visit. It reads `item_trend` and `budget_items`, nothing new.
 
 ## Two people at the table
 
