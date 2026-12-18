@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.0](https://github.com/JKBeeman92/household-ledger/compare/v1.2.0...v1.3.0) (2026-12-18)
+
+
+### Features
+
+* **export:** link "Envelopes that missed most" to each envelope's ledger rows ([#343](https://github.com/JKBeeman92/household-ledger/issues/343)) ([ae6738b](https://github.com/JKBeeman92/household-ledger/commit/ae6738b9ce3363b27bf943225f4f0413e2cda250))
+
 ## [1.2.0](https://github.com/JKBeeman92/household-ledger/compare/v1.1.0...v1.2.0) (2026-12-12)
 
 
