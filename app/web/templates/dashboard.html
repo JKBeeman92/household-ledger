@@ -942,7 +942,7 @@ dash.calc('lm_cats', { inputs: ['budget_items', 'goal_config'], title: 'Last mon
 } });
 dash.calc('lm_items', { inputs: ['budget_items'], title: 'Last month envelopes by gap to plan', description: 'For the latest budget month, every budget item with planned, spent and the gap (spent minus planned), largest absolute gap first.', fn: (budget_items) => {
   const last = [...new Set(budget_items.map((r) => r.m))].sort().pop();
-  return budget_items.filter((r) => r.m === last && r.flow !== 'income').map((r) => ({ item: r.item, category: r.category, planned: Number(r.planned), actual: Number(r.actual), gap: Number(r.actual) - Number(r.planned) })).filter((r) => Math.abs(r.gap) >= 1).sort((a, b) => Math.abs(b.gap) - Math.abs(a.gap)).slice(0, 25);
+  return budget_items.filter((r) => r.m === last && r.flow !== 'income').map((r) => ({ m: r.m, item: r.item, category: r.category, planned: Number(r.planned), actual: Number(r.actual), gap: Number(r.actual) - Number(r.planned) })).filter((r) => Math.abs(r.gap) >= 1).sort((a, b) => Math.abs(b.gap) - Math.abs(a.gap)).slice(0, 25);
 } });
 // what counts as giving, housing and savings: the goal_config dataset (from rules.json), or the pipeline defaults before a rebuild has emitted it
 // "good", "off" or "neutral" for a gap: under plan is good for spending, but a shortfall for savings, giving and debt
@@ -2171,6 +2171,7 @@ dash.draw('lm-item-rows', (el) => { const r = itemPicked(); el.replaceChildren()
 dash.draw('lm-items', (tb) => {
   const g = dash.data('lm_items'); if (g.status !== 'ok') { tb.replaceChildren(); return; }
   HL.fillTable(tb, g.data, [(r) => r.item, (r) => r.category, (r) => HL.usd0(r.planned), (r) => HL.usd0(r.actual), (r, td) => signed(r.gap, td, true)]);
+  g.data.forEach((r, i) => { const tr = tb.rows[i]; if (tr) HL.rowsNote(tr.cells[0], r.actual, 'envelope', r.item, r.m); });   // the envelope's own rows (#340)
 });
 
 })();</script>
