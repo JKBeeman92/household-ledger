@@ -149,8 +149,10 @@ A failed start-up import is logged and recorded in the build log; it never stops
 The dashboard never shows a ledger row, but a figure links to the rows behind it: **Ledger rows (CSV)** under a name in Detail's
 *By category* and *Items against their average*, and in *One item, month by month*, downloads `ledger.csv` filtered to that item or
 category and budget month (`/export/ledger.csv?item=Groceries&m=2026-06`). The figure is the sum of `Amount` over the rows with
-`InTotals` 1 (spending is negative there; `AmountReal` is in the Dollars switch's prices). A month with nothing spent has no link. The
-rows go only to your browser, never to MCP, the review or a webhook.
+`InTotals` 1 (spending is negative there; `AmountReal` is in the Dollars switch's prices). Under an envelope in *Envelopes that missed
+most* the link is filtered to that envelope, the budget export's own name (`?envelope=Groceries&m=2026-06`), which the item mapping may
+share with others; its rows sum to the envelope's Spent, rows with `InTotals` 0 included, as reconciliation checks. A month with
+nothing spent has no link. The rows go only to your browser, never to MCP, the review or a webhook.
 The same import is available by hand:
 
 ```sh

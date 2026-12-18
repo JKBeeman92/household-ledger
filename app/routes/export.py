@@ -73,15 +73,17 @@ MONTH = re.compile(r"\d{4}-(0[1-9]|1[0-2])")
 
 
 def _figure_filter(q) -> tuple[str, tuple, str]:
-    """The rows behind one dashboard figure (#331): ?item= (a canonical item) or ?category=, and a budget month (?m=) or a span of
-    them (?from=&to=). Returns (WHERE clause, its arguments, the file name). No filter is the whole ledger, as before. The rows go
+    """The rows behind one dashboard figure (#331): ?item= (a canonical item), ?category= or ?envelope= (a budget envelope, the
+    export's own Item name, #340), and a budget month (?m=) or a span of them (?from=&to=). Returns (WHERE clause, its arguments,
+    the file name). No filter is the whole ledger, as before. An envelope's rows in a month sum to its Spent (reconciliation), the
+    rows outside the totals included; a canonical item can gather several envelopes, so the mapping would not give them. The rows go
     only to a signed-in browser, never to MCP, the review or a webhook (the privacy line, AGENTS.md)."""
-    item, cat = (q.get("item") or "").strip(), (q.get("category") or "").strip()
+    item, cat, env = (q.get("item") or "").strip(), (q.get("category") or "").strip(), (q.get("envelope") or "").strip()
     m, lo, hi = (q.get("m") or "").strip(), (q.get("from") or "").strip(), (q.get("to") or "").strip()
-    if not (item or cat or m or lo or hi):
+    if not (item or cat or env or m or lo or hi):
         return "", (), "ledger.csv"
-    if item and cat:
-        raise HTTPException(400, "give item or category, not both")
+    if sum(map(bool, (item, cat, env))) > 1:
+        raise HTTPException(400, "give one of item, category or envelope")
     if m and (lo or hi):
         raise HTTPException(400, "give m, or from and to, not both")
     lo, hi = (m, m) if m else (lo, hi)
@@ -91,9 +93,10 @@ def _figure_filter(q) -> tuple[str, tuple, str]:
     where, args = [], []
     if item: where.append("canonical_item = %s"); args.append(item)
     if cat: where.append("category = %s"); args.append(cat)
+    if env: where.append("item = %s"); args.append(re.sub(r"\s+", " ", env))   # the build's tidying of the name (build_ledger.norm)
     if lo: where.append("budget_month >= %s"); args.append(lo)
     if hi: where.append("budget_month <= %s"); args.append(hi)
-    slug = re.sub(r"[^a-z0-9]+", "-", (item or cat).lower()).strip("-")
+    slug = re.sub(r"[^a-z0-9]+", "-", (item or cat or env).lower()).strip("-")
     span = lo if lo and lo == hi else "-to-".join(v for v in (lo, hi) if v)
     name = "ledger-" + "-".join(x for x in (slug, span) if x) + ".csv"
     return "WHERE " + " AND ".join(where), tuple(args), name
