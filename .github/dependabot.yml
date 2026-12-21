@@ -3,7 +3,9 @@ updates:
   - package-ecosystem: pip
     directory: /
     schedule: { interval: weekly, day: monday }
-    commit-message: { prefix: "chore(deps)" }
+    # The prefix decides whether a merged update ships (AGENTS.md, "Commits, releases, images"): release-please cuts a patch release
+    # for `fix`, none for `chore`. "Development" is what only requirements-dev.txt lists; a group that mixes both counts as runtime.
+    commit-message: { prefix: "fix(deps)", prefix-development: "chore(deps)" }
     # 0.x packages treat a minor bump as breaking, so their minor bumps are not grouped: they get their own PR. Patches of them
     # still group together, and stable (>=1.0) packages keep one weekly minor+patch PR. Keep the two pattern lists in step when a 0.x dependency is added.
     groups:
@@ -26,7 +28,7 @@ updates:
     commit-message: { prefix: "ci(deps)" }
     groups:
       actions: { patterns: ["*"] }
-  - package-ecosystem: docker
+  - package-ecosystem: docker   # the image's Python: a runtime version too
     directory: /
     schedule: { interval: weekly, day: monday }
-    commit-message: { prefix: "chore(deps)" }
+    commit-message: { prefix: "fix(deps)" }
