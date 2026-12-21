@@ -94,6 +94,17 @@ def test_the_image_drops_pip_and_its_bundled_copy_after_installing():
     assert "pip uninstall -y pip" in install and "ensurepip/_bundled" in install
 
 
+def test_dependabot_titles_make_only_runtime_updates_releasable():
+    # release-please cuts a patch release for `fix` and nothing for `chore` or `ci`
+    updates = yaml.safe_load((ROOT / ".github/dependabot.yml").read_text())["updates"]
+    msg = {u["package-ecosystem"]: u["commit-message"] for u in updates}
+    assert msg == {
+        "pip": {"prefix": "fix(deps)", "prefix-development": "chore(deps)"},
+        "github-actions": {"prefix": "ci(deps)"},
+        "docker": {"prefix": "fix(deps)"},
+    }
+
+
 def test_dependabot_does_not_group_minor_bumps_of_zero_x_packages():
     groups = next(u for u in yaml.safe_load((ROOT / ".github/dependabot.yml").read_text())["updates"] if u["package-ecosystem"] == "pip")["groups"]
     # requirements-dev.txt too: ruff (0.x) was missed there and its 0.16 -> 0.17 bump rode in the minor+patch group (#320)

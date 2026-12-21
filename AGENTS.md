@@ -92,5 +92,7 @@ the database, not in prompts — read them there.
   `CHANGELOG.md`, bumps `version.txt`. `feat` bumps minor, `fix` bumps patch, a breaking change bumps major
   (`docs/INTERFACE.md` says what counts). A `"release-as"` pin in `release-please-config.json` comes out in the first PR after
   the release it names (`tests/test_release_config.py` warns while it equals the released version, and fails once it is behind).
+- **Dependency updates**: Dependabot titles a runtime update (`requirements.txt`, the Dockerfile's base image) `fix(deps)`, so merging it
+  opens a patch release; an update of only dev and test packages is `chore(deps)`, of GitHub Actions `ci(deps)`, and neither releases.
 - **Images**: every push to `main` publishes (amd64 + arm64) `ghcr.io/jkbeeman92/bearings:latest` and `:sha-<short>`; a release additionally
   publishes `:x.y.z`, `:x.y`, `:x`. Deployments that want stability pin `:x`; `:latest` follows `main`.
