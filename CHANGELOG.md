@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.3.1](https://github.com/JKBeeman92/household-ledger/compare/v1.3.0...v1.3.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* **deps:** bump authlib from 1.9.11 to 1.9.12 ([#347](https://github.com/JKBeeman92/household-ledger/issues/347)) ([95c23e2](https://github.com/JKBeeman92/household-ledger/commit/95c23e202f1b15eaf91eb06f62f0bc195994b76d))
+* **deps:** bump fastapi from 0.168.1 to 0.168.3 and python-multipart to 0.0.37 ([#346](https://github.com/JKBeeman92/household-ledger/issues/346)) ([479f181](https://github.com/JKBeeman92/household-ledger/commit/479f181ed157c37f7ec8618f06e62c8605a0b883))
+* **deps:** bump uvicorn from 0.57.0 to 0.58.0 ([#348](https://github.com/JKBeeman92/household-ledger/issues/348)) ([5aa8841](https://github.com/JKBeeman92/household-ledger/commit/5aa8841732673d9186ef213d4691cd93ef17b74d))
+
 ## [1.3.0](https://github.com/JKBeeman92/household-ledger/compare/v1.2.0...v1.3.0) (2026-12-18)
 
 
